@@ -1,5 +1,13 @@
 # Değişiklikler / Changes
 
+## 0.3.0 · Android Preview
+
+- Üst çubuktan açılan yüksek kontrastlı araba modu, geniş oynatma düğmeleri ve elle çıkış eklendi.
+- İsteğe bağlı otomatik geçiş, yalnızca seçilen cihazın Bluetooth medya bağlantısıyla çalışır. Bağlantı ekranı uyandırmaz veya çalmayı başlatmaz.
+- Kullanıcı Drive yardımı yayıncı OAuth kurulumundan ayrıldı. Genel Google erişimi doğrulanmadı. Fiziksel telefon ve araç testleri bekliyor.
+
+**English** • Added a high-contrast car layout and optional automatic switching for one paired A2DP device. No background screen launch or connection-triggered playback. Listener help is separate from publisher OAuth registration. Public Google access and physical vehicle/phone testing remain unverified.
+
 ## 0.2.1 · Android Preview
 
 - Hesap seçimi veya izin ekranı kapandığında, Google boş yanıt döndürdüğünde ya da yetkilendirme başarısız olduğunda açıklama, yeniden deneme ve kurulum bağlantısı gösterilir. Google Cloud kaydı hâlâ gereklidir.

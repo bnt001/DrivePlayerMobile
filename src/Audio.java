@@ -33,6 +33,7 @@ public class Audio extends Service {
   public void onCreate() {
     super.onCreate();
     live = this;
+    CarLink.sync(this);
     manager = getSystemService(AudioManager.class);
     focus =
         new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -316,6 +317,7 @@ public class Audio extends Service {
 
   public void onDestroy() {
     live = null;
+    CarLink.sync(this);
     clear();
     manager.abandonAudioFocusRequest(focus);
     session.release();

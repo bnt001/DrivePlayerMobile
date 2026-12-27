@@ -77,7 +77,7 @@ final class Drive {
         .show();
   }
 
-  static final String setup = "https://github.com/bnt001/DrivePlayerMobile/blob/main/docs/SETUP.md";
+  static final String setup = "https://github.com/bnt001/DrivePlayerMobile/blob/main/docs/DRIVE.md";
 
   static class Problem extends IOException {
     final String detail;
@@ -89,16 +89,17 @@ final class Drive {
 
   static String oauth() {
     return t(
-        "Google Cloud'da Android OAuth istemcisini kaydet. Paket ve SHA-1 eşleşmeli. Test hesabını"
-            + " izin listesine ekle.",
-        "Register the Android OAuth client in Google Cloud. Match the package and SHA-1 and add the"
-            + " test account.");
+        "Drive erişimi bu hesap için henüz hazır olmayabilir. Uygulama yayıncısının Google kaydını"
+            + " ve test erişimini tamamlaması gerekir.",
+        "Drive may not be available for this account yet. The publisher must complete Google"
+            + " registration and test access.");
   }
 
   static String scope() {
     return t(
-        "Drive okuma izni eksik. Google onay ekranında drive.readonly iznini ver.",
-        "Drive read access missing. Grant drive.readonly on the Google consent screen.");
+        "Drive okuma izni eksik. Tekrar dene ve Google izin ekranında okuma erişimini onayla.",
+        "Drive read permission is missing. Retry and approve read access on Google's consent"
+            + " screen.");
   }
 
   static String status(int code) {
@@ -123,14 +124,14 @@ final class Drive {
       case 6:
         hint =
             t(
-                "Hesap iznini ve test kullanıcılarını kontrol et.",
-                "Check account permissions and test users.");
+                "İzin verdiğin hesabı seç veya yayıncıdan test erişimi iste.",
+                "Choose the authorized account or ask the publisher for test access.");
         break;
       default:
         hint =
             t(
-                "Play Hizmetleri'ni ve OAuth kaydını kontrol et.",
-                "Check Play services and OAuth registration.");
+                "Play Hizmetleri’ni kontrol et. Sorun sürerse hata kodunu yayıncıya bildir.",
+                "Check Play services. If this persists, send the code to the publisher.");
     }
     return "Google " + code + " · " + hint;
   }
@@ -161,8 +162,8 @@ final class Drive {
     if (reason.contains("accessNotConfigured") || reason.contains("SERVICE_DISABLED"))
       hint =
           t(
-              "Google Cloud projesinde Google Drive API'yi etkinleştir.",
-              "Enable Google Drive API in the Google Cloud project.");
+              "Drive API kapalı. Yayıncı hizmeti etkinleştirmeli.",
+              "The publisher must enable Google Drive API.");
     else if (reason.contains("insufficientPermissions")
         || reason.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) hint = scope();
     else if (code == 401)
@@ -172,8 +173,8 @@ final class Drive {
     else if (code == 403)
       hint =
           t(
-              "Erişim reddedildi. Dosya iznini, test hesabını ve Drive API'yi kontrol et.",
-              "Access denied. Check file permissions, test user and Drive API.");
+              "Erişim reddedildi. Dosyaya erişebilen hesabı seç veya yayıncıdan yardım al.",
+              "Access denied. Use an account with access to this file or contact the publisher.");
     else if (code == 404)
       hint =
           t(
@@ -196,12 +197,14 @@ final class Drive {
             message
                 + "\n\n"
                 + t(
-                    "İlk bağlantı için Android OAuth kaydı ve etkin Drive API gerekir.",
-                    "First connection requires Android OAuth registration and the Drive API."))
+                    "Kendi Google Cloud projen gerekmez. Yerel dosyaları hesap olmadan"
+                        + " çalabilirsin.",
+                    "No personal Google Cloud project is needed. Local files work without an"
+                        + " account."))
         .setPositiveButton(t("Tekrar dene", "Retry"), (d, i) -> connect())
         .setNegativeButton(t("Kapat", "Close"), null)
         .setNeutralButton(
-            t("Kurulum", "Setup"),
+            t("Yardım", "Help"),
             (d, i) -> {
               try {
                 m.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(setup)));

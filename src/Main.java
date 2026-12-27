@@ -25,6 +25,24 @@ public class Main extends Activity {
   }
 
   LinearLayout root;
+  FrameLayout host;
+  CarScreen car;
+  ImageButton carButton;
+
+  public void onBackPressed() {
+    if (car.shown) car.leave();
+    else super.onBackPressed();
+  }
+
+  public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(request, permissions, results);
+    if (request != CarLink.REQUEST) return;
+    if (results.length > 0
+        && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+        && CarLink.allowed(this)) CarLink.choose(this);
+    else CarLink.denied(this);
+  }
+
   TextView play, title, empty;
   ImageButton shuffle, repeat;
   TextView[] tabs = new TextView[3];
@@ -122,6 +140,9 @@ public class Main extends Activity {
     logo.setTextColor(accent);
     logo.setGravity(Gravity.CENTER_VERTICAL);
     logo.setTypeface(null, 1);
+    carButton = icon(head, 0);
+    mode(carButton, R.drawable.car, false, t("Araba modu", "Car mode"));
+    carButton.setOnClickListener(v -> car.enter());
     label(head, "＋", 24, 0, this::add).setContentDescription(t("Kaynak ekle", "Add source"));
     label(head, "⋮", 26, 0, this::settings).setContentDescription(t("Ayarlar", "Settings"));
     LinearLayout nav = row();
@@ -203,9 +224,13 @@ public class Main extends Activity {
           o.repeat = (o.repeat + 1) % 3;
           save(false);
         });
-    setContentView(root);
+    host = new FrameLayout(this);
+    host.addView(root, -1, -1);
+    car = new CarScreen(this);
+    setContentView(host);
     search.setText(query);
     list.setSelection(position);
+    car.display();
   }
 
   void settings() {
@@ -434,6 +459,7 @@ public class Main extends Activity {
     boolean active = Audio.live != null && Audio.live.playing;
     play.setText(active ? "Ⅱ" : "▶");
     play.setContentDescription(active ? t("Duraklat", "Pause") : t("Çal", "Play"));
+    car.refresh();
   }
 
   Runnable tick =
@@ -453,14 +479,23 @@ public class Main extends Activity {
 
   protected void onStart() {
     super.onStart();
+    CarLink.visible = this;
+    CarLink.sync(this);
     refresh = this::refreshList;
     refreshList();
-    tick.run();
+    if (!car.shown) {
+      handler.removeCallbacks(tick);
+      tick.run();
+    }
   }
 
   protected void onStop() {
     handler.removeCallbacks(tick);
-    refresh = null;
+    if (CarLink.visible == this) {
+      CarLink.visible = null;
+      refresh = null;
+      CarLink.sync(this);
+    }
     super.onStop();
   }
 }

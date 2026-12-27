@@ -4,6 +4,7 @@ import static io.github.bnt001.driveplayermobile.Library.*;
 import static org.junit.Assert.*;
 
 import android.app.*;
+import android.bluetooth.*;
 import android.content.*;
 import android.graphics.*;
 import android.view.*;
@@ -19,8 +20,131 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  @Test
+  public void manualCarControls() {
+    Main m = launch();
+    m.carButton.performClick();
+    assertTrue(m.car.shown);
+    assertFalse(m.car.play.isEnabled());
+    m.car.exit.performClick();
+    assertFalse(m.car.shown);
+    o.titles.put("content://example/test", "Demo");
+    m.refreshList();
+    m.settings();
+    find(content(ShadowDialog.getLatestDialog()), "Araba modunu aç").performClick();
+    idle();
+    assertTrue(m.car.shown);
+    assertEquals(View.GONE, m.root.getVisibility());
+    m.car.play.performClick();
+    assertEquals("open", Shadows.shadowOf(m).getNextStartedService().getAction());
+    m.car.shuffle.performClick();
+    assertTrue(o.shuffle);
+    m.car.repeat.performClick();
+    assertEquals(1, o.repeat);
+    m.car.exit.performClick();
+    assertEquals(View.VISIBLE, m.root.getVisibility());
+  }
+
+  @Test
+  public void permissionRefused() {
+    Main m = launch();
+    Shadows.shadowOf(m.getApplication())
+        .denyPermissions(android.Manifest.permission.BLUETOOTH_CONNECT);
+    m.settings();
+    find(content(ShadowDialog.getLatestDialog()), "Bluetooth cihazı seç").performClick();
+    idle();
+    assertFalse(CarLink.allowed(m));
+    m.onRequestPermissionsResult(
+        CarLink.REQUEST,
+        new String[] {android.Manifest.permission.BLUETOOTH_CONNECT},
+        new int[] {-1});
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Yakındaki cihazlar"));
+    assertFalse(m.car.shown);
+    assertEquals("", CarLink.selected());
+  }
+
+  @Test
+  public void selectedAudioDevice() {
+    Main m = launch();
+    Shadows.shadowOf(m.getApplication())
+        .grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT);
+    BluetoothAdapter a = CarLink.adapter(m);
+    ShadowBluetoothAdapter shadow = Shadows.shadowOf(a);
+    shadow.setEnabled(true);
+    BluetoothDevice car = a.getRemoteDevice("00:11:22:33:44:55"),
+        other = a.getRemoteDevice("00:11:22:33:44:66");
+    Shadows.shadowOf(car).setBondState(BluetoothDevice.BOND_BONDED);
+    Shadows.shadowOf(other).setBondState(BluetoothDevice.BOND_BONDED);
+    shadow.setBondedDevices(java.util.Collections.singleton(car));
+    java.util.List<BluetoothDevice> connected = new java.util.ArrayList<>();
+    connected.add(other);
+    shadow.setProfileProxy(
+        BluetoothProfile.A2DP,
+        new BluetoothProfile() {
+          public java.util.List<BluetoothDevice> getConnectedDevices() {
+            return connected;
+          }
+
+          public int getConnectionState(BluetoothDevice d) {
+            return connected.contains(d) ? 2 : 0;
+          }
+
+          public java.util.List<BluetoothDevice> getDevicesMatchingConnectionStates(int[] states) {
+            return connected;
+          }
+        });
+    try {
+      m.settings();
+      find(content(ShadowDialog.getLatestDialog()), "Bluetooth cihazı seç").performClick();
+      idle();
+      AlertDialog picker = ShadowAlertDialog.getLatestAlertDialog();
+      picker.getListView().performItemClick(null, 0, 0);
+      idle();
+      assertEquals(car.getAddress(), CarLink.selected());
+      assertFalse(m.car.shown);
+      Intent event = new Intent(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+      CarLink.observer.receiver.onReceive(m, event);
+      assertFalse(m.car.shown);
+      connected.add(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      assertTrue(m.car.shown);
+      m.car.exit.performClick();
+      CarLink.observer.receiver.onReceive(m, event);
+      assertFalse(m.car.shown);
+      connected.remove(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      connected.add(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      assertTrue(m.car.shown);
+      connected.remove(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      assertFalse(m.car.shown);
+      m.carButton.performClick();
+      connected.add(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      connected.clear();
+      CarLink.observer.receiver.onReceive(m, event);
+      assertTrue(m.car.shown);
+      assertNull(Shadows.shadowOf(m).getNextStartedService());
+      m.car.exit.performClick();
+      connected.add(car);
+      CarLink.observer.receiver.onReceive(m, event);
+      assertTrue(m.car.shown);
+      CarLink.visible = null;
+      CarLink.sync(m);
+      assertNull(CarLink.observer);
+      assertFalse(CarLink.mode.active());
+      CarLink.visible = m;
+    } finally {
+      CarLink.select(m, "");
+    }
+  }
+
   @org.junit.After
   public void discardTestData() {
+    CarLink.mode.exit();
+    CarLink.mode.link(false);
+    CarLink.visible = null;
     o.titles.clear();
     o.stars.clear();
     o.history.clear();
@@ -117,11 +241,11 @@ public class MobileTest {
     m.onActivityResult(Drive.CONSENT, Activity.RESULT_OK, null);
     assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Google boş"));
     assertEquals("", Drive.user());
-    assertTrue(Drive.status(10).contains("SHA-1"));
+    assertTrue(Drive.status(10).contains("yayıncısının"));
     assertTrue(Drive.apiError(403, "SERVICE_DISABLED").contains("etkinleştir"));
-    assertTrue(Drive.apiError(403, "insufficientPermissions").contains("drive.readonly"));
+    assertTrue(Drive.apiError(403, "insufficientPermissions").contains("okuma izni"));
     english = true;
-    assertTrue(Drive.status(10).contains("Register"));
+    assertTrue(Drive.status(10).contains("publisher"));
     assertFalse(Drive.apiError(403, "secret-test").contains("secret-test"));
   }
 
@@ -237,6 +361,11 @@ public class MobileTest {
     assertTrue(m.shuffle.isSelected());
     assertTrue(m.repeat.isSelected());
     render(m.root, "library");
+    m.carButton.performClick();
+    assertTrue(m.car.shown);
+    render(m.car.screen, "car");
+    m.car.exit.performClick();
+    assertFalse(m.car.shown);
     m.repeat.performClick();
     assertEquals(2, o.repeat);
     m.repeat.performClick();

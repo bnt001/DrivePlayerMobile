@@ -1,4 +1,8 @@
-# Drive Player Mobile • Kurulum / Setup
+# Drive Player Mobile • Yayıncı kurulumu / Publisher setup
+
+[Uygulama kullanıcıları için yardım / Listener help](DRIVE.md)
+
+**Önizleme / Preview** • Yayıncı kaydı ve genel erişim doğrulanmadı. Publisher registration and public access are unverified.
 
 ## Türkçe
 
@@ -22,6 +26,18 @@ Create an Android OAuth client using the package and signing certificate below. 
 | SHA-1 | `E2:BC:17:F7:9A:72:F3:86:F8:66:26:86:49:F0:7B:A1:0D:4A:49:9E` |
 
 [Android AuthorizationClient](https://developer.android.com/identity/authorization) • [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) • [Drive downloads](https://developers.google.com/workspace/drive/api/guides/manage-downloads)
+
+## Genel erişim / Public rollout
+
+**Yayıncı** aynı paket ve imza için Android OAuth istemcisini bir kez kaydeder. Her kullanıcı kendi hesabını seçip Google’a izin verir. Testing yalnızca izinli test hesapları içindir. Bir GitHub sürümü yayımlamak Google erişimini açmaz. Genel erişim öncesinde doğrulanmış alan adı, ana sayfa, gizlilik politikası, destek iletişimi, kapsam gerekçesi ve izin akışını gösteren videoyu hazırla. Google Auth Platform’da yayın durumunu ve Verification Center taleplerini kontrol et. Kısıtlı kapsam için geçerli doğrulama gerekliliklerini tamamlamadan genel erişim vaat etme.
+
+**Publisher** registers one Android OAuth client per package and signing identity. Each listener consents independently. GitHub distribution does not grant Google access. For external production, prepare verified domains, homepage, privacy policy, support contacts, scope justification and a consent demo. Review publishing status and complete applicable restricted-scope verification in Google Auth Platform. Testing status is for allowlisted accounts.
+
+**Veri akışı / Data flow** • Uygulama Google API'lerine doğrudan cihazdan erişir. Yayıncı sunucusu kullanılmaz. Google’ın kısıtlı verilerine üçüncü taraf sunucu üzerinden erişen bir tasarıma geçilirse güvenlik değerlendirmesi ve düzenli yeniden doğrulama gerekebilir. Google'ın değerlendirmesi belirleyicidir. The app talks directly to Google on device. There is no publisher backend. Routing restricted data through a third-party server can require a security assessment and recurring review. Confirm requirements with Google before deployment.
+
+**Alternatif / Alternative** • `drive.file` ile kullanıcı tarafından açıkça seçilen dosyalar için Google Picker tabanlı bir akış tasarlanabilir. Mevcut tüm klasörleri gezme yetkisi sağlamaz ve yine yayıncı kaydı gerektirir. The narrower `drive.file` scope can support a redesigned per-file Picker flow. It does not provide general browsing of existing folders and still requires publisher registration. Android SAF is available now for user-selected documents without app-level Drive OAuth.
+
+[Google verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) • [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 
 ## Derleme / Build
 

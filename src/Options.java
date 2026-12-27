@@ -134,6 +134,17 @@ final class Options {
           save(false);
           apply();
         });
+    heading(t("Araba modu · Park halinde ayarla", "Car mode · Set up while parked"));
+    action(t("Araba modunu aç", "Enter car mode"), () -> m.car.enter());
+    action(t("Bluetooth cihazı seç", "Choose Bluetooth device"), () -> CarLink.choose(m));
+    if (!CarLink.selected().isEmpty()) {
+      String device = CarLink.selected();
+      action(
+          t("Otomatik geçişi kapat", "Disable automatic mode")
+              + " · "
+              + device.substring(Math.max(0, device.length() - 5)),
+          () -> CarLink.select(m, ""));
+    }
     heading(t("Oynatma", "Playback"));
     toggle(t("Sonraki parçayı otomatik çal", "Autoplay next track"), "autoplay", true, false);
     action(
@@ -154,7 +165,7 @@ final class Options {
     action(t("Kaynak ekle", "Add source"), m::add);
     action(
         t("Kitaplığı temizle", "Clear library") + "    ·    " + o.titles.size(), m::clearLibrary);
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.2.1");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.3.0");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     action(t("Güncellemeleri kontrol et", "Check for updates"), m.updates::check);
   }
