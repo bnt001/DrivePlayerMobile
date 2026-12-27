@@ -1,5 +1,15 @@
 # Değişiklikler / Changes
 
+## 0.4.0 · Android Preview
+
+**TR** Alt başlıktan tam ekran oynatıcıya ve kaynak klasöre ulaş. Araç modu sistem çubuklarına göre yerleşir. Ses uzantıları yalnızca görünümde gizlenir. Satırdaki ＋ ile kalıcı liste oluştur, parçayı sıraya ekle veya çevrimdışı kaydet. Klasör indirmeleri iptal edilebilir. Listeyi Android seçicisinden M3U8 olarak dışa aktar. Dosya adları göreli, sesler dahil değil.
+
+Kaynak adı değişikliği telefonda üst klasör iznine, Drive’da önceden uygulamaya yetkilendirilmiş klasöre ve ek onaya bağlıdır. Çoğu Drive klasörü için Drive’da elle değiştir. Google 8 iç hata mesajı güncellendi. Yayıncı OAuth kaydı eksik. Gerçek hesap, sağlayıcılar ve fiziksel cihaz test edilmedi.
+
+**EN** Tap the bottom title for full-screen playback and folder navigation. Car mode respects system bars. Audio extensions are hidden in display names. Use ＋ to manage persistent playlists, queue tracks and save offline. Folder downloads support cancellation. M3U8 export via Android’s picker includes relative names only, without audio.
+
+Source rename requires parent access on device or separate consent for an already app-authorized Drive folder. Most Drive folders need manual rename in Drive. Google 8 internal error guidance updated. Publisher OAuth setup remains incomplete. Real accounts, providers and physical devices remain untested.
+
 ## 0.3.0 · Android Preview
 
 - Üst çubuktan açılan yüksek kontrastlı araba modu, geniş oynatma düğmeleri ve elle çıkış eklendi.

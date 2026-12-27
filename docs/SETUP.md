@@ -10,13 +10,13 @@ Google Drive bağlantısının çalışması için aşağıdaki işlemler uygula
 
 1. [Google Cloud](https://console.cloud.google.com/) projesinde Google Drive API’yi etkinleştir. Google Auth Platform altında Branding bölümüne uygulama adı, destek ve geliştirici iletişim bilgilerini gir.
 2. Audience bölümünde kişisel hesaplar için External ve Testing seç. Test users listesine izin vereceğin Google hesaplarını ekle. Test erişimi süreli olabilir.
-3. Data Access altında yalnızca `https://www.googleapis.com/auth/drive.readonly` ekle. Bu kısıtlı kapsam bütün Drive’ı okuma ve indirme yetkisi verir. Uygulama mevcut klasörlerin içeriğini kendi ekranında listeleyip ses dosyalarını okuyabilmek için bunu kullanır. Daha dar `drive.file` kapsamı önceden yetkilendirilmemiş mevcut klasörleri taramaz. Yazma yetkisi istenmez. Genel dağıtım için Google’ın gerekli doğrulamalarını tamamla.
+3. Data Access altında okuma için `https://www.googleapis.com/auth/drive.readonly` ekle. Bu kısıtlı kapsam bütün Drive’ı okuma ve indirme yetkisi verir. Uygulama mevcut klasörlerin içeriğini kendi ekranında listeleyip ses dosyalarını okuyabilmek için bunu kullanır. Daha dar `drive.file` kapsamı önceden yetkilendirilmemiş mevcut klasörleri taramaz. Dinleme için yazma yetkisi istenmez. Genel dağıtım için Google’ın gerekli doğrulamalarını tamamla.
 4. Clients → Create client → Android seç. Aşağıdaki paket ve SHA-1 değerlerini kullan. Kendi anahtarınla derlediysen kendi sertifika özetini kullan. Masaüstü OAuth istemcisi, istemci sırrı veya JSON dosyası ekleme.
 5. Play Hizmetleri bulunan telefonda **＋ → Google Drive → Hesap seç** yolunu izle. Google’ın iznini onayla. Klasörü aç, bir parçaya dokun veya **Tümünü ekle**. Erişim sona ererse Drive’ı yeniden aç. Hesap değiştirmek için **Ayarlar → Hesabı ayır** seçeneğini kullan. Yetki iptali çevrimdışı kalırsa [Google bağlantılarını](https://myaccount.google.com/connections) kontrol et.
 
 ## English
 
-The publisher enables the Google Drive API in Google Cloud, completes Branding in Google Auth Platform and selects External → Testing for personal accounts. Add authorized accounts under Test users. Under Data Access add only `https://www.googleapis.com/auth/drive.readonly`. This restricted scope can view and download all Drive files. It supports browsing existing folders and playing their audio without write access. Complete any required Google verification before public rollout.
+The publisher enables the Google Drive API in Google Cloud, completes Branding in Google Auth Platform and selects External → Testing for personal accounts. Add authorized accounts under Test users. Under Data Access add `https://www.googleapis.com/auth/drive.readonly`. This restricted scope can view and download all Drive files. It supports browsing existing folders and playing their audio without write access. Complete any required Google verification before public rollout.
 
 Create an Android OAuth client using the package and signing certificate below. For custom builds register your own signing fingerprint. No desktop client, secret or JSON belongs in the app. With Google Play services installed, tap **＋ → Google Drive → Choose account** and grant access. Open a folder and tap a track or **Add all**. Reopen Drive to renew permission. Use **Settings → Disconnect** before switching accounts. If revocation failed, check [Google connections](https://myaccount.google.com/connections).
 
@@ -61,3 +61,9 @@ Testler / Tests — `gradle testDebugUnitTest`. Çıktı / output — `build/Dri
 GitHub sürüm etiketi `vX.Y.Z`, APK yolu `release/DrivePlayerMobile.apk`, sürüm açıklamasında ayrı satırda `APK SHA-256` ve 64 haneli özet gerekir. Her sürümde versionCode artmalıdır.
 
 Publish a tag vX.Y.Z with a matching versionName, increasing versionCode and an APK at the path above. Include APK SHA-256 followed by the 64-digit digest on its own line in the release notes. The app checks the latest 30 release entries and downloads only from this repository at the selected tag. Android verifies the package during installation.
+
+### İsteğe bağlı ad değişikliği / Optional rename
+
+Yayıncı ad değiştirmeyi desteklemek için Data Access bölümüne `https://www.googleapis.com/auth/drive.file` eklemeli. Hesap bağlarken istenmez. Klasörü listelemek bu izni sağlamaz. Google Picker entegre edilmediği için çoğu mevcut klasörde Drive üzerinden elle ad değişikliği gerekir.
+
+Publishers should also declare [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) for rename. Only confirmed rename requests for folders with [isAppAuthorized and canRename](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) can trigger this consent. Browsing alone does not authorize a folder. No Google Picker integration yet. Export uses Android’s document provider separately.

@@ -105,6 +105,16 @@ final class Drive {
   static String status(int code) {
     String hint;
     switch (code) {
+      case 8:
+        hint =
+            t(
+                "Google yetkilendirmesinde iç hata (INTERNAL_ERROR). Tekrar dene. Ağını ve Google"
+                    + " Play Hizmetleri güncellemelerini kontrol et. Sürerse yayıncıya Google 8"
+                    + " kodunu bildir. Yayıncı OAuth kaydı henüz doğrulanmadı.",
+                "Google authorization returned INTERNAL_ERROR. Retry, check your network and Play"
+                    + " services updates. If it persists, report Google 8 to the publisher."
+                    + " Publisher OAuth registration is unverified.");
+        break;
       case 10:
       case 12500:
         hint = oauth();
@@ -322,8 +332,8 @@ final class Drive {
         .setTitle(t("Drive bağlantısını kes?", "Disconnect Drive?"))
         .setMessage(
             t(
-                "Drive parçaları kitaplıktan çıkarılır. Drive dosyaları korunur.",
-                "Remove Drive entries from the library. Files on Drive stay intact."))
+                "Drive kayıtları ve çevrimdışı kopyaları kaldırılır. Drive dosyaları korunur.",
+                "Remove Drive entries and offline copies. Original Drive files remain intact."))
         .setNegativeButton(android.R.string.cancel, null)
         .setPositiveButton(
             t("Bağlantıyı kes", "Disconnect"),
@@ -332,6 +342,7 @@ final class Drive {
                 m.stopService(new Intent(m, Audio.class));
                 o.current = "";
               }
+              Offline.clear(m, true);
               prefs.edit().remove("account").apply();
               o.titles.keySet().removeIf(k -> k.startsWith("drive:"));
               o.queue.removeIf(k -> k.startsWith("drive:"));
@@ -431,7 +442,7 @@ final class Drive {
         } else if (mime.startsWith("audio/")
             && f.optJSONObject("capabilities") != null
             && f.getJSONObject("capabilities").optBoolean("canDownload")) {
-          labels.add("♫  " + name);
+          labels.add("♫  " + Catalog.display(name));
           ids.add("drive:" + id);
           tracks.put("drive:" + id, name);
         }
@@ -514,13 +525,27 @@ final class Drive {
           (d, i) -> {
             String key = page.ids.get(i);
             if (key.startsWith("drive:")) {
+              Catalog.attach("drive:" + folder, title, Collections.singleton(key));
               insert(Collections.singletonMap(key, page.tracks.get(key)));
               m.command("open", key);
             } else
               browse(key, page.labels.get(i).substring(3), () -> browse(folder, title, parent));
           });
     if (!page.tracks.isEmpty())
-      dialog.setPositiveButton(t("Tümünü ekle", "Add all"), (d, i) -> insert(page.tracks));
+      dialog.setPositiveButton(
+          t("Tümünü ekle", "Add all"),
+          (d, i) -> {
+            Catalog.attach("drive:" + folder, title, page.tracks.keySet());
+            insert(page.tracks);
+          });
+    if (!page.tracks.isEmpty())
+      dialog.setNegativeButton(
+          t("İndir", "Download"),
+          (d, i) -> {
+            Catalog.attach("drive:" + folder, title, page.tracks.keySet());
+            insert(page.tracks);
+            Offline.start(m, new ArrayList<>(page.tracks.keySet()));
+          });
     dialog.show();
   }
 

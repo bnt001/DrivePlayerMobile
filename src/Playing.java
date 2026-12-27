@@ -1,0 +1,300 @@
+package io.github.bnt001.driveplayermobile;
+
+import static io.github.bnt001.driveplayermobile.Library.*;
+
+import android.animation.ValueAnimator;
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.*;
+import android.text.TextUtils;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.*;
+
+final class Playing {
+  final Main m;
+  Dialog dialog;
+  LinearLayout page;
+  Cover art;
+  TextView title, folder, toggle, time, download;
+  SeekBar position;
+  String shown = "";
+
+  Playing(Main m) {
+    this.m = m;
+  }
+
+  static void insets(View v, int base) {
+    v.setPadding(base, base, base, base);
+    if (Build.VERSION.SDK_INT >= 30) {
+      v.setOnApplyWindowInsetsListener(
+          (view, i) -> {
+            Insets a =
+                i.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.mandatorySystemGestures());
+            view.setPadding(a.left + base, a.top + base, a.right + base, a.bottom + base);
+            return i;
+          });
+      v.post(
+          () -> {
+            WindowInsets i = v.getRootWindowInsets();
+            if (i != null) v.dispatchApplyWindowInsets(i);
+            v.requestApplyInsets();
+          });
+    } else v.setFitsSystemWindows(true);
+  }
+
+  static void reveal(View v) {
+    if (!ValueAnimator.areAnimatorsEnabled()) return;
+    v.animate().cancel();
+    v.setAlpha(.25f);
+    v.setTranslationY(14 * v.getResources().getDisplayMetrics().density);
+    v.animate().alpha(1).translationY(0).setDuration(175).start();
+  }
+
+  static class Cover extends View {
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    String key = "";
+    Bitmap bitmap;
+
+    Cover(Context c) {
+      super(c);
+    }
+
+    void bind(String id) {
+      if (key.equals(id)) return;
+      key = id;
+      bitmap = null;
+      invalidate();
+      if (id.isEmpty() || id.startsWith("demo:")) return;
+      Context app = getContext().getApplicationContext();
+      worker.execute(
+          () -> {
+            File saved = Offline.file(app, id);
+            if (id.startsWith("drive:") && saved == null) return;
+            MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try {
+              if (saved != null) r.setDataSource(saved.getAbsolutePath());
+              else if (id.startsWith("content:")
+                  && "com.android.externalstorage.documents".equals(Uri.parse(id).getAuthority()))
+                r.setDataSource(app, Uri.parse(id));
+              else return;
+              byte[] bytes = r.getEmbeddedPicture();
+              if (bytes == null || bytes.length > 4194304) return;
+              BitmapFactory.Options opt = new BitmapFactory.Options();
+              opt.inJustDecodeBounds = true;
+              BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
+              int edge = Math.max(opt.outWidth, opt.outHeight);
+              if (edge <= 0 || edge > 16000) return;
+              opt.inJustDecodeBounds = false;
+              opt.inSampleSize = 1;
+              while (edge / opt.inSampleSize > 640) opt.inSampleSize *= 2;
+              Bitmap b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opt);
+              if (b != null)
+                new Handler(Looper.getMainLooper())
+                    .post(
+                        () -> {
+                          if (key.equals(id) && isAttachedToWindow()) {
+                            bitmap = b;
+                            invalidate();
+                          }
+                        });
+            } catch (Exception ignored) {
+            } finally {
+              try {
+                r.release();
+              } catch (Exception ignored) {
+              }
+            }
+          });
+    }
+
+    protected void onDraw(Canvas c) {
+      float s = Math.min(getWidth(), getHeight()) * .94f;
+      if (s < 1) return;
+      c.save();
+      c.translate((getWidth() - s) / 2, (getHeight() - s) / 2);
+      c.scale(s / 400, s / 400);
+      Path clip = new Path();
+      clip.addRoundRect(0, 0, 400, 400, 32, 32, Path.Direction.CW);
+      c.clipPath(clip);
+      if (bitmap != null) {
+        int w = bitmap.getWidth(), h = bitmap.getHeight(), side = Math.min(w, h);
+        c.drawBitmap(
+            bitmap,
+            new Rect((w - side) / 2, (h - side) / 2, (w + side) / 2, (h + side) / 2),
+            new RectF(0, 0, 400, 400),
+            p);
+      } else {
+        int base = Math.floorMod(key.hashCode(), 110) + 150;
+        int a = Color.HSVToColor(new float[] {base, .64f, .95f}),
+            b = Color.HSVToColor(new float[] {base + 56, .7f, .65f});
+        p.setShader(
+            new LinearGradient(
+                0, 0, 400, 380, new int[] {a, b, 0xff100d25}, null, Shader.TileMode.CLAMP));
+        c.drawPaint(p);
+        p.setShader(null);
+        p.setColor(0x990c102b);
+        c.drawCircle(271, 163, 193, p);
+        p.setStyle(Paint.Style.STROKE);
+        for (int i = 68; i < 192; i += 5) {
+          p.setStrokeWidth(1.3f);
+          p.setColor(i % 2 == 0 ? 0x35ffffff : 0x15ffffff);
+          c.drawCircle(271, 163, i, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(a);
+        c.drawCircle(271, 163, 63, p);
+        p.setColor(0xff16162a);
+        c.drawCircle(271, 163, 11, p);
+        p.setColor(Color.WHITE);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(15);
+        p.setLetterSpacing(.15f);
+        c.drawText("DRIVE  /  PLAYER", 23, 41, p);
+        for (int i = 0; i < 42; i++) {
+          float h = 6 + Math.abs((float) Math.sin(i * .54 + base)) * 32;
+          float x = 25 + i * 8.5f;
+          c.drawRoundRect(x, 337 - h, x + 4, 337 + h, 2, 2, p);
+        }
+      }
+      c.restore();
+    }
+  }
+
+  TextView text(LinearLayout layout, String s, int size, int height, Runnable action) {
+    TextView v = new TextView(m);
+    v.setText(s);
+    v.setTextSize(size);
+    v.setGravity(Gravity.CENTER);
+    v.setTextColor(Color.WHITE);
+    v.setTypeface(null, 1);
+    v.setMaxLines(1);
+    v.setEllipsize(TextUtils.TruncateAt.END);
+    if (action != null) v.setOnClickListener(x -> action.run());
+    if (layout.getOrientation() == LinearLayout.HORIZONTAL)
+      layout.addView(v, new LinearLayout.LayoutParams(0, m.dp(height), 1));
+    else layout.addView(v, -1, m.dp(height));
+    return v;
+  }
+
+  void open() {
+    if (o.current.isEmpty() || !o.titles.containsKey(o.current) || m.car.shown) return;
+    shown = "";
+    dialog = new Dialog(m, android.R.style.Theme_Material_NoActionBar);
+    boolean landscape =
+        m.getResources().getConfiguration().screenWidthDp
+            > m.getResources().getConfiguration().screenHeightDp;
+    page = new LinearLayout(m);
+    page.setOrientation(landscape ? 0 : 1);
+    page.setBackgroundColor(m.bg);
+    art = new Cover(m);
+    page.addView(art, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
+    LinearLayout column = new LinearLayout(m);
+    column.setOrientation(1);
+    column.setGravity(Gravity.CENTER);
+    if (landscape) {
+      ScrollView scroll = new ScrollView(m);
+      scroll.setFillViewport(true);
+      scroll.addView(column);
+      page.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.3f));
+    } else page.addView(column, -1, -2);
+    LinearLayout head = new LinearLayout(m);
+    text(head, "⌄  " + t("Çalıyor", "Now playing"), 15, 48, () -> dialog.dismiss())
+        .setTextColor(m.accent);
+    text(head, "＋  " + t("Liste", "Playlist"), 15, 48, () -> m.shelf.addTo(o.current));
+    if (landscape) column.addView(head, -1, -2);
+    else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
+    title = text(column, "", 26, 44, null);
+    folder =
+        text(
+            column,
+            "",
+            16,
+            48,
+            () -> {
+              dialog.dismiss();
+              m.shelf.go(o.current);
+            });
+    folder.setTextColor(m.accent);
+    position = new SeekBar(m);
+    position.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
+    position.setOnSeekBarChangeListener(
+        new SeekBar.OnSeekBarChangeListener() {
+          public void onStartTrackingTouch(SeekBar s) {}
+
+          public void onProgressChanged(SeekBar s, int n, boolean user) {}
+
+          public void onStopTrackingTouch(SeekBar s) {
+            if (Audio.live != null && Audio.live.ready) Audio.live.seek(s.getProgress());
+          }
+        });
+    column.addView(position, -1, m.dp(40));
+    time = text(column, "", 13, 22, null);
+    time.setTextColor(m.muted);
+    LinearLayout buttons = new LinearLayout(m);
+    column.addView(buttons, -1, -2);
+    text(buttons, "|◀", 24, 70, () -> m.command("prev", null))
+        .setContentDescription(t("Önceki", "Previous"));
+    toggle = text(buttons, "▶", 30, 70, () -> m.command("toggle", null));
+    toggle.setTextColor(m.bg);
+    toggle.setBackground(m.round(m.accent));
+    text(buttons, "▶|", 24, 70, () -> m.command("next", null))
+        .setContentDescription(t("Sonraki", "Next"));
+    download = text(column, "", 15, 52, () -> m.shelf.download(o.current));
+    download.setTextColor(m.accent);
+    dialog.setContentView(page);
+    dialog.show();
+    insets(page, m.dp(16));
+    refresh();
+    reveal(page);
+  }
+
+  void close() {
+    if (dialog != null && dialog.isShowing()) dialog.dismiss();
+  }
+
+  void refresh() {
+    if (dialog == null || !dialog.isShowing()) return;
+    if (!o.titles.containsKey(o.current)) {
+      close();
+      return;
+    }
+    if (!shown.equals(o.current)) {
+      shown = o.current;
+      art.bind(shown);
+      reveal(art);
+      title.setText(Catalog.title(shown));
+      folder.setText(Catalog.folderName(shown) + (Catalog.parents.containsKey(shown) ? "  ›" : ""));
+      folder.setEnabled(Catalog.parents.containsKey(shown));
+    }
+    toggle.setText(m.play.getText());
+    toggle.setContentDescription(m.play.getContentDescription());
+    download.setText(
+        Offline.has(shown)
+            ? t("✓  İndirildi · Kopyayı sil", "✓  Downloaded · Remove copy")
+            : t("↓  Çevrimdışı indir", "↓  Save offline"));
+    tick();
+  }
+
+  static String clock(int ms) {
+    return String.format(Locale.ROOT, "%d:%02d", ms / 60000, ms / 1000 % 60);
+  }
+
+  void tick() {
+    if (dialog == null || !dialog.isShowing() || position.isPressed()) return;
+    position.setEnabled(m.seek.isEnabled());
+    position.setMax(m.seek.getMax());
+    position.setProgress(m.seek.getProgress());
+    time.setText(
+        position.isEnabled()
+            ? clock(position.getProgress()) + "    /    " + clock(position.getMax())
+            : "–:––");
+  }
+}

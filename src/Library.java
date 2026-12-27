@@ -40,6 +40,8 @@ public class Library extends Application {
       for (int i = 0; i < q.length(); i++) o.queue.add(q.getString(i));
     } catch (JSONException ignored) {
     }
+    Catalog.load();
+    Offline.clean(this);
     o.current = prefs.getString("current", "");
     o.refill();
   }
@@ -47,6 +49,7 @@ public class Library extends Application {
   static void save(boolean tracks) {
     SharedPreferences.Editor e = prefs.edit();
     if (tracks) {
+      Catalog.persist();
       JSONArray data = new JSONArray();
       o.titles.forEach((id, title) -> data.put(new JSONArray().put(id).put(title)));
       e.putString("tracks", data.toString());
@@ -82,7 +85,7 @@ public class Library extends Application {
         if (name != null
             && (!tree
                 || String.valueOf(c.getString(2)).startsWith("audio/")
-                || name.matches("(?i).*\\.(mp3|flac|wav|ogg|opus|m4a|aac)$"))) {
+                || Catalog.AUDIO.matcher(name).find())) {
           Uri id = tree ? DocumentsContract.buildDocumentUriUsingTree(uri, c.getString(0)) : uri;
           found.put(id.toString(), name);
         }

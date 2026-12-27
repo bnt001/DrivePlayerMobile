@@ -137,6 +137,22 @@ public class Audio extends Service {
         });
     worker.execute(
         () -> {
+          java.io.File local = Offline.file(this, id);
+          if (local != null) {
+            try {
+              if (local.length() > 0) {
+                prepare(
+                    p,
+                    ParcelFileDescriptor.open(local, ParcelFileDescriptor.MODE_READ_ONLY),
+                    0,
+                    local.length());
+                return;
+              }
+              prefs.edit().remove(Offline.PREFIX + id).apply();
+            } catch (java.io.IOException missing) {
+              prefs.edit().remove(Offline.PREFIX + id).apply();
+            }
+          }
           if (id.startsWith("drive:")) {
             try {
               Drive.play(this, p, id);
@@ -267,7 +283,7 @@ public class Audio extends Service {
   }
 
   void update() {
-    String title = o.titles.get(o.current);
+    String title = Catalog.title(o.current);
     session.setMetadata(
         new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)

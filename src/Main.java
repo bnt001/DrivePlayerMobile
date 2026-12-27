@@ -15,12 +15,17 @@ import java.util.*;
 public class Main extends Activity {
   int bg = 0xff14131d, panel = 0xff242130, muted = 0xffbdb8cf;
   int accent, tab;
+  final Shelf shelf = new Shelf(this);
+  final Playing playing = new Playing(this);
+  TextView shelves;
   final Drive drive = new Drive(this);
   final Updates updates = new Updates(this);
   boolean compact, large;
 
   protected void onSaveInstanceState(Bundle state) {
     state.putString("pendingAccount", drive.pending);
+    state.putString("export", shelf.exporting);
+    shelf.edit.saveState(state);
     super.onSaveInstanceState(state);
   }
 
@@ -95,6 +100,10 @@ public class Main extends Activity {
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    if (state != null) {
+      shelf.exporting = state.getString("export");
+      shelf.edit.restore(state);
+    }
     if (state != null) drive.pending = state.getString("pendingAccount");
     render();
   }
@@ -160,6 +169,7 @@ public class Main extends Activity {
                 refreshList();
               });
     }
+    shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
     search = new EditText(this);
     search.setSingleLine();
     search.setHint(t("Parça ara", "Search tracks"));
@@ -189,7 +199,7 @@ public class Main extends Activity {
     list.setDividerHeight(dp(6));
     list.setAdapter(adapter);
     LinearLayout info = row();
-    title = label(info, "", 16, 1, null);
+    title = label(info, "", 16, 1, playing::open);
     title.setTextColor(accent);
     seek = new SeekBar(this);
     seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
@@ -241,8 +251,8 @@ public class Main extends Activity {
     new AlertDialog.Builder(this)
         .setMessage(
             t(
-                "Favoriler ve sıra da silinir. Dosyalar korunur.",
-                "Also clears favorites and queue. Files are kept."))
+                "Listeler, favoriler, sıra ve çevrimdışı kopyalar silinir. Kaynaklar korunur.",
+                "Clears playlists, favorites, queue and offline copies. Original files are kept."))
         .setPositiveButton(
             t("Temizle", "Clear"),
             (a, b) -> {
@@ -253,6 +263,8 @@ public class Main extends Activity {
                 } catch (SecurityException ignored) {
                 }
               o.current = "";
+              Offline.clear(this, false);
+              Catalog.lists.clear();
               o.titles.clear();
               o.stars.clear();
               o.queue.clear();
@@ -316,6 +328,16 @@ public class Main extends Activity {
 
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == Shelf.EXPORT || request == FolderEdit.PARENT || request == FolderEdit.CONSENT) {
+      if (result != RESULT_OK || data == null) {
+        shelf.toast(t("İşlem iptal edildi", "Operation cancelled"));
+        return;
+      }
+      if (request == Shelf.EXPORT && data.getData() != null) shelf.write(data.getData());
+      else if (request == FolderEdit.PARENT) shelf.edit.local(data);
+      else if (request == FolderEdit.CONSENT) shelf.edit.consent(data);
+      return;
+    }
     if (request == 212) {
       updates.resume();
       return;
@@ -341,8 +363,18 @@ public class Main extends Activity {
               scan(getContentResolver(), u, request == 101, found);
             } catch (RuntimeException ignored) {
             }
+          Uri tree = selected.isEmpty() ? null : selected.get(0);
+          String folder =
+              request == 101 && tree != null && android.provider.DocumentsContract.isTreeUri(tree)
+                  ? android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                          tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+                      .toString()
+                  : null;
+          String folderName =
+              folder == null ? "" : FolderEdit.label(getContentResolver(), Uri.parse(folder));
           handler.post(
               () -> {
+                if (folder != null) Catalog.attach(folder, folderName, found.keySet());
                 o.titles.putAll(found);
                 o.refill();
                 save(true);
@@ -398,7 +430,7 @@ public class Main extends Activity {
           }
           TextView name = (TextView) r.getChildAt(0);
           ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(2);
-          name.setText((id.equals(o.current) ? "▶  " : "♫  ") + o.titles.get(id));
+          name.setText((id.equals(o.current) ? "▶  " : "♫  ") + Catalog.title(id));
           name.setTextColor(id.equals(o.current) ? accent : 0xfffaf8ff);
           name.setOnClickListener(
               v -> {
@@ -417,12 +449,22 @@ public class Main extends Activity {
           q.setImageResource(tab == 2 ? R.drawable.minus : R.drawable.plus);
           q.setColorFilter(muted);
           q.setContentDescription(
-              tab == 2 ? t("Sıradan çıkar", "Dequeue") : t("Sıraya ekle", "Enqueue"));
+              tab == 2
+                  ? t("Sıradan çıkar", "Dequeue")
+                  : t("Çalma listesi ve işlemler", "Playlist and actions"));
           q.setOnClickListener(
               v -> {
                 if (tab == 2) o.queue.remove(id);
-                else if (!o.queue.contains(id)) o.queue.add(id);
+                else {
+                  shelf.addTo(id);
+                  return;
+                }
                 save(false);
+              });
+          name.setOnLongClickListener(
+              v -> {
+                shelf.addTo(id);
+                return true;
               });
           return r;
         }
@@ -441,7 +483,10 @@ public class Main extends Activity {
             ? t("＋  Müzik ekle\n\nDrive veya telefon", "＋  Add music\n\nDrive or phone")
             : t("Liste boş", "List empty"));
     adapter.notifyDataSetChanged();
-    title.setText(o.titles.getOrDefault(o.current, t("Parça seçilmedi", "No track selected")));
+    title.setText(
+        o.titles.containsKey(o.current)
+            ? (Offline.has(o.current) ? "↓  " : "") + Catalog.title(o.current) + "   ⌃"
+            : t("Parça seçilmedi", "No track selected"));
     mode(
         shuffle,
         R.drawable.shuffle,
@@ -460,6 +505,7 @@ public class Main extends Activity {
     play.setText(active ? "Ⅱ" : "▶");
     play.setContentDescription(active ? t("Duraklat", "Pause") : t("Çal", "Play"));
     car.refresh();
+    playing.refresh();
   }
 
   Runnable tick =
@@ -473,6 +519,7 @@ public class Main extends Activity {
               seek.setProgress(a.player.getCurrentPosition());
             } else seek.setProgress(0);
           }
+          playing.tick();
           handler.postDelayed(this, 750);
         }
       };

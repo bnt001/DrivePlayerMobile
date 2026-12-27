@@ -21,3 +21,11 @@
 4. For Google error 10 or a disabled API, report the version and error code to the publisher. Never share passwords, tokens or private links.
 
 **For narrower access**, use **＋ → Local files**. Select individual audio files through Android, including Drive if its provider is available. If the provider is absent or does not support persistent read access, open authorized local copies.
+
+### Google 8 · INTERNAL_ERROR
+
+Google yetkilendirme işlemi bir iç hata döndürdü. Tekrar dene, bağlantıyı ve Play Hizmetleri güncellemelerini kontrol et. Kod 8 tek başına nedeni göstermez. Sürerse sürüm ve kodu yayıncıya ilet. Bu sürümde yayıncı OAuth kaydı tamamlanmadı. Yayıncının paket, imza SHA-1, test kullanıcıları ve API ayarlarını kontrol etmesi gerekir.
+
+Google authorization returned an internal error. Retry, check connectivity and Play services updates, then report the version and code if it persists. Code 8 alone cannot establish the cause. Publisher registration remains incomplete. The publisher must check package, SHA-1, test users and API configuration.
+
+[Google CommonStatusCodes](https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes) · [AuthorizationClient](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)

@@ -140,11 +140,170 @@ public class MobileTest {
     }
   }
 
+  void clickItem(int n) {
+    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+    d.getListView().performItemClick(null, n, n);
+    idle();
+  }
+
+  void plus(Main m, int index) {
+    ((ViewGroup) m.adapter.getView(index, null, m.list)).getChildAt(2).performClick();
+    idle();
+  }
+
+  @Test
+  public void playlistEntryAndExport() throws Exception {
+    Main m = launch();
+    o.titles.put("demo:1", "İlk.MP3");
+    o.titles.put("demo:2", "Tone.FLAC");
+    save(true);
+    plus(m, 0);
+    clickItem(0);
+    AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+    EditText input = findInput(content(editor));
+    input.setText("Yol");
+    editor.getButton(-1).performClick();
+    idle();
+    plus(m, 1);
+    clickItem(4);
+    plus(m, 1);
+    clickItem(4);
+    Catalog.load();
+    assertEquals(java.util.Arrays.asList("demo:1", "demo:2"), Catalog.lists.get("Yol"));
+    assertEquals("İlk", Catalog.title("demo:1"));
+    assertEquals("İlk.MP3", o.titles.get("demo:1"));
+    String text = Catalog.m3u(Catalog.lists.get("Yol"));
+    assertTrue(text.contains("./İlk.MP3"));
+    assertFalse(text.contains("demo:"));
+    m.shelves.performClick();
+    clickItem(3);
+    clickItem(1);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    Intent export = Shadows.shadowOf(m).getNextStartedActivity();
+    assertEquals(Intent.ACTION_CREATE_DOCUMENT, export.getAction());
+    assertEquals("Yol.m3u8", export.getStringExtra(Intent.EXTRA_TITLE));
+  }
+
+  EditText findInput(View v) {
+    if (v instanceof EditText) return (EditText) v;
+    if (v instanceof ViewGroup)
+      for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+        EditText found = findInput(((ViewGroup) v).getChildAt(i));
+        if (found != null) return found;
+      }
+    return null;
+  }
+
+  @Test
+  public void offlineCopyAndDelete() throws Exception {
+    Main m = launch();
+    File original = new File(m.getCacheDir(), "tone.wav");
+    java.nio.ByteBuffer wav =
+        java.nio.ByteBuffer.allocate(1644).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    wav.put("RIFF".getBytes())
+        .putInt(1636)
+        .put("WAVEfmt ".getBytes())
+        .putInt(16)
+        .putShort((short) 1)
+        .putShort((short) 1)
+        .putInt(8000)
+        .putInt(16000)
+        .putShort((short) 2)
+        .putShort((short) 16)
+        .put("data".getBytes())
+        .putInt(1600);
+    for (int i = 0; i < 800; i++)
+      wav.putShort((short) (1000 * Math.sin(i * 2 * Math.PI * 440 / 8000)));
+    java.nio.file.Files.write(original.toPath(), wav.array());
+    String id = android.net.Uri.fromFile(original).toString();
+    o.titles.put(id, original.getName());
+    save(true);
+    plus(m, 0);
+    clickItem(2);
+    Offline.jobs.submit(() -> {}).get();
+    idle();
+    File local = Offline.file(m, id);
+    assertNotNull(local);
+    assertArrayEquals(wav.array(), java.nio.file.Files.readAllBytes(local.toPath()));
+    Offline.start(m, java.util.Collections.singletonList(id));
+    Offline.jobs.submit(() -> {}).get();
+    idle();
+    assertEquals(local, Offline.file(m, id));
+    m.shelf.download(id);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    Offline.jobs.submit(() -> {}).get();
+    assertFalse(local.exists());
+    assertTrue(original.exists());
+    assertThrows(
+        InterruptedIOException.class,
+        () ->
+            Offline.copy(
+                new ByteArrayInputStream(wav.array()),
+                local,
+                1644,
+                (n, total) -> {
+                  throw new InterruptedIOException();
+                }));
+    assertThrows(
+        IOException.class,
+        () ->
+            Offline.copy(
+                new ByteArrayInputStream(wav.array()), local, Long.MAX_VALUE, (n, total) -> {}));
+  }
+
+  @Test
+  public void folderNavigationAndRenameGuards() throws Exception {
+    Main m = launch();
+    o.current = "demo:1";
+    o.titles.put(o.current, "Kuzey.opus");
+    Catalog.attach("drive:folder", "Road", o.titles.keySet());
+    save(true);
+    m.title.performClick();
+    idle();
+    assertEquals("Kuzey", m.playing.title.getText().toString());
+    assertTrue(m.playing.folder.getText().toString().contains("Road"));
+    m.playing.folder.performClick();
+    idle();
+    assertEquals(4, ShadowAlertDialog.getLatestAlertDialog().getListView().getCount());
+    assertFalse(Catalog.valid("../escape"));
+    assertFalse(Catalog.valid("bad\nline"));
+    assertTrue(Catalog.valid("Şehir"));
+    JSONObject info =
+        new JSONObject()
+            .put("mimeType", Drive.FOLDER)
+            .put("capabilities", new JSONObject().put("canRename", true));
+    assertFalse(FolderEdit.writable(info));
+    assertTrue(FolderEdit.writable(info.put("isAppAuthorized", true)));
+    assertTrue(Drive.status(8).contains("INTERNAL_ERROR"));
+    assertEquals("Demo.mix", Catalog.display("Demo.mix.m4a"));
+    assertEquals("Demo.mix", Catalog.display("Demo.mix"));
+  }
+
+  @Test
+  public void carInsets() {
+    Main m = launch();
+    m.carButton.performClick();
+    idle();
+    WindowInsets i =
+        new WindowInsets.Builder()
+            .setInsetsIgnoringVisibility(WindowInsets.Type.statusBars(), Insets.of(0, 112, 0, 0))
+            .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 52))
+            .build();
+    m.car.screen.dispatchApplyWindowInsets(i);
+    assertTrue(m.car.screen.getPaddingTop() >= 112);
+    assertTrue(m.car.screen.getPaddingBottom() >= 52);
+  }
+
   @org.junit.After
   public void discardTestData() {
     CarLink.mode.exit();
     CarLink.mode.link(false);
     CarLink.visible = null;
+    Catalog.parents.clear();
+    Catalog.folders.clear();
+    Catalog.lists.clear();
     o.titles.clear();
     o.stars.clear();
     o.history.clear();
@@ -356,11 +515,17 @@ public class MobileTest {
     o.current = "demo:Kuzey";
     o.stars.add(o.current);
     o.stars.add("demo:Okyanus");
+    Catalog.attach("demo:folder", "Gün Batımı", o.titles.keySet());
     m.shuffle.performClick();
     m.repeat.performClick();
     assertTrue(m.shuffle.isSelected());
     assertTrue(m.repeat.isSelected());
     render(m.root, "library");
+    m.title.performClick();
+    idle();
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+    render(m.playing.page, "playing");
+    m.playing.close();
     m.carButton.performClick();
     assertTrue(m.car.shown);
     render(m.car.screen, "car");
