@@ -1,5 +1,13 @@
 # Değişiklikler / Changes
 
+## 0.2.1 · Android Preview
+
+- Hesap seçimi veya izin ekranı kapandığında, Google boş yanıt döndürdüğünde ya da yetkilendirme başarısız olduğunda açıklama, yeniden deneme ve kurulum bağlantısı gösterilir. Google Cloud kaydı hâlâ gereklidir.
+- Sık liste, büyük parça adları ve dil değişikliklerinde ayarlar açık kalır.
+- Arka plan, kart ve vurgu için renk paletleri, HEX girişi, kontrast kontrolü, canlı önizleme ve kalıcı özel tema eklendi.
+
+**English** • Account cancellation, empty responses and authorization failures now show guidance with retry and setup actions. Google Cloud registration remains required. Settings stays open during language, density and font changes. Preview, save or reset custom colors with swatches, HEX and contrast checks.
+
 ## 0.2.0 · Android Preview
 
 - Google Drive için hesap seçimi, izin, klasör gezintisi ve bağlantıyı kesme eklendi. Yerel dosya seçimi ayrıldı.

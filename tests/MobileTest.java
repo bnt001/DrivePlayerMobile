@@ -19,6 +19,126 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  @org.junit.After
+  public void discardTestData() {
+    o.titles.clear();
+    o.stars.clear();
+    o.history.clear();
+    o.queue.clear();
+    o.bag.clear();
+    o.current = "";
+    o.repeat = 0;
+    o.shuffle = false;
+    english = false;
+    mint = false;
+    refresh = null;
+  }
+
+  Main launch() {
+    return Robolectric.buildActivity(Main.class).setup().get();
+  }
+
+  void idle() {
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+  }
+
+  ViewGroup content(Dialog d) {
+    return (ViewGroup) d.findViewById(android.R.id.content);
+  }
+
+  TextView find(View v, String prefix) {
+    if (v instanceof TextView && ((TextView) v).getText().toString().startsWith(prefix))
+      return (TextView) v;
+    if (v instanceof ViewGroup) {
+      ViewGroup group = (ViewGroup) v;
+      for (int i = 0; i < group.getChildCount(); i++) {
+        TextView found = find(group.getChildAt(i), prefix);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  @Test
+  public void liveAppearance() {
+    Main m = launch();
+    m.search.setText("test");
+    m.settings();
+    Dialog d = ShadowDialog.getLatestDialog();
+    find(content(d), "Sık liste").performClick();
+    find(content(d), "Büyük parça").performClick();
+    assertTrue(m.compact && m.large);
+    find(content(d), "Dil").performClick();
+    idle();
+    assertTrue(d.isShowing());
+    assertSame(d, ShadowDialog.getLatestDialog());
+    assertNotNull(find(content(d), "Appearance"));
+    assertEquals("test", m.search.getText().toString());
+    assertEquals("Search tracks", m.search.getHint().toString());
+    find(content(d), "Language").performClick();
+    idle();
+    assertNotNull(find(content(d), "Görünüm"));
+    assertTrue(d.isShowing());
+  }
+
+  @Test
+  public void customColors() {
+    Main m = launch();
+    m.settings();
+    Dialog d = ShadowDialog.getLatestDialog();
+    find(content(d), "Özel renkler").performClick();
+    AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+    EditText field = (EditText) find(content(editor), "#C5A8FF");
+    field.setText("#000000");
+    assertFalse(editor.getButton(-1).isEnabled());
+    field.setText("#ZZZ");
+    assertFalse(editor.getButton(-1).isEnabled());
+    editor.getButton(-3).performClick();
+    assertEquals("#C5A8FF", field.getText().toString());
+    field.setText("#83FFD0");
+    editor.getButton(-1).performClick();
+    idle();
+    assertTrue(d.isShowing());
+    assertEquals(0xff83ffd0, m.accent);
+    assertEquals(m.accent, launch().accent);
+  }
+
+  @Test
+  public void consentCancellation() {
+    Main m = launch();
+    m.settings();
+    find(content(ShadowDialog.getLatestDialog()), "Google Drive bağla").performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    m.onActivityResult(Drive.CHOOSE, Activity.RESULT_CANCELED, null);
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Hesap seçimi iptal"));
+    m.onActivityResult(Drive.CONSENT, Activity.RESULT_CANCELED, null);
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "İzin ekranı"));
+    m.onActivityResult(Drive.CONSENT, Activity.RESULT_OK, null);
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Google boş"));
+    assertEquals("", Drive.user());
+    assertTrue(Drive.status(10).contains("SHA-1"));
+    assertTrue(Drive.apiError(403, "SERVICE_DISABLED").contains("etkinleştir"));
+    assertTrue(Drive.apiError(403, "insufficientPermissions").contains("drive.readonly"));
+    english = true;
+    assertTrue(Drive.status(10).contains("Register"));
+    assertFalse(Drive.apiError(403, "secret-test").contains("secret-test"));
+  }
+
+  @Test
+  public void addDriveFolder() throws Exception {
+    Main m = launch();
+    Drive.Page page = new Drive.Page();
+    page.parse(
+        new JSONArray(
+            "[{id:'ok',name:'Tone',mimeType:'audio/wav',capabilities:{canDownload:true}}]"));
+    m.drive.showPage("root", "Demo", null, page);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    assertEquals("Tone", o.titles.get("drive:ok"));
+    assertTrue(m.visible.contains("drive:ok"));
+  }
+
   @Test
   public void updates() throws Exception {
     assertTrue(Updates.newer("v0.10.0", "0.2.1"));
@@ -125,6 +245,11 @@ public class MobileTest {
     Dialog d = ShadowDialog.getLatestDialog();
     assertTrue(d.isShowing());
     render(((ViewGroup) d.findViewById(android.R.id.content)).getChildAt(0), "settings");
+    find(content(d), "Özel renkler").performClick();
+    AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+    EditText color = (EditText) find(content(editor), "#C5A8FF");
+    color.setText("#76CBFF");
+    render(editor.getWindow().getDecorView(), "colors");
   }
 
   void render(View v, String name) throws Exception {

@@ -70,65 +70,246 @@ final class Drive {
                         null, null, new String[] {"com.google"}, null, null, null, null),
                     CHOOSE);
               } catch (Exception e) {
-                authError();
+                explain(describe(e));
               }
             })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
   }
 
-  void authError() {
-    if (!m.isDestroyed() && !m.isFinishing())
-      new AlertDialog.Builder(m)
-          .setTitle("Google Drive")
-          .setMessage(
-              t(
-                  "Bağlantı kurulamadı. Play Hizmetleri, Drive API, Android OAuth istemcisi ve test"
-                      + " hesabını kontrol et.",
-                  "Connection failed. Check Play services, Drive API, Android OAuth client and test"
-                      + " account."))
-          .setPositiveButton(android.R.string.ok, null)
-          .show();
+  static final String setup = "https://github.com/bnt001/DrivePlayerMobile/blob/main/docs/SETUP.md";
+
+  static class Problem extends IOException {
+    final String detail;
+
+    Problem(String safe) {
+      detail = safe;
+    }
+  }
+
+  static String oauth() {
+    return t(
+        "Google Cloud'da Android OAuth istemcisini kaydet. Paket ve SHA-1 eşleşmeli. Test hesabını"
+            + " izin listesine ekle.",
+        "Register the Android OAuth client in Google Cloud. Match the package and SHA-1 and add the"
+            + " test account.");
+  }
+
+  static String scope() {
+    return t(
+        "Drive okuma izni eksik. Google onay ekranında drive.readonly iznini ver.",
+        "Drive read access missing. Grant drive.readonly on the Google consent screen.");
+  }
+
+  static String status(int code) {
+    String hint;
+    switch (code) {
+      case 10:
+      case 12500:
+        hint = oauth();
+        break;
+      case 7:
+      case 15:
+        hint = t("Ağı kontrol edip tekrar dene.", "Check your network and retry.");
+        break;
+      case 16:
+      case 12501:
+        hint = t("Google izin işlemi iptal edildi.", "Google authorization was cancelled.");
+        break;
+      case 4:
+        hint = t("Google hesabını yeniden seç.", "Select your Google account again.");
+        break;
+      case 5:
+      case 6:
+        hint =
+            t(
+                "Hesap iznini ve test kullanıcılarını kontrol et.",
+                "Check account permissions and test users.");
+        break;
+      default:
+        hint =
+            t(
+                "Play Hizmetleri'ni ve OAuth kaydını kontrol et.",
+                "Check Play services and OAuth registration.");
+    }
+    return "Google " + code + " · " + hint;
+  }
+
+  static String describe(Throwable e) {
+    if (e instanceof java.util.concurrent.ExecutionException && e.getCause() != null)
+      e = e.getCause();
+    if (e instanceof Problem) return ((Problem) e).detail;
+    if (e instanceof com.google.android.gms.common.api.ApiException)
+      return status(((com.google.android.gms.common.api.ApiException) e).getStatusCode());
+    if (e instanceof Expired)
+      return t(
+          "Oturum yenilenemedi. Google Drive'a tekrar bağlan.",
+          "Session expired. Reconnect Google Drive.");
+    if (e instanceof java.net.SocketTimeoutException
+        || e instanceof UnknownHostException
+        || e instanceof java.util.concurrent.TimeoutException)
+      return t(
+          "Bağlantı zaman aşımı. İnterneti kontrol et.",
+          "Connection timed out. Check your network.");
+    return t(
+        "İşlem tamamlanamadı. Bağlantı ve Play Hizmetleri'ni kontrol et.",
+        "Request failed. Check network and Play services.");
+  }
+
+  static String apiError(int code, String reason) {
+    String hint;
+    if (reason.contains("accessNotConfigured") || reason.contains("SERVICE_DISABLED"))
+      hint =
+          t(
+              "Google Cloud projesinde Google Drive API'yi etkinleştir.",
+              "Enable Google Drive API in the Google Cloud project.");
+    else if (reason.contains("insufficientPermissions")
+        || reason.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) hint = scope();
+    else if (code == 401)
+      hint = t("Yetki süresi doldu. Tekrar bağlan.", "Authorization expired. Reconnect.");
+    else if (code == 429 || reason.contains("rateLimit") || reason.contains("RateLimit"))
+      hint = t("İstek sınırı doldu. Daha sonra dene.", "Request limit reached. Retry later.");
+    else if (code == 403)
+      hint =
+          t(
+              "Erişim reddedildi. Dosya iznini, test hesabını ve Drive API'yi kontrol et.",
+              "Access denied. Check file permissions, test user and Drive API.");
+    else if (code == 404)
+      hint =
+          t(
+              "Öğe yok veya erişim kaldırıldı. Klasörü yeniden aç.",
+              "Item missing or unavailable. Reopen the folder.");
+    else hint = t("Drive isteği başarısız. Tekrar dene.", "Drive request failed. Retry.");
+    return "Drive API · HTTP " + code + "\n" + hint;
+  }
+
+  boolean alive() {
+    return !m.isDestroyed() && !m.isFinishing();
+  }
+
+  void explain(String message) {
+    pending = null;
+    if (!alive()) return;
+    new AlertDialog.Builder(m)
+        .setTitle("Google Drive")
+        .setMessage(
+            message
+                + "\n\n"
+                + t(
+                    "İlk bağlantı için Android OAuth kaydı ve etkin Drive API gerekir.",
+                    "First connection requires Android OAuth registration and the Drive API."))
+        .setPositiveButton(t("Tekrar dene", "Retry"), (d, i) -> connect())
+        .setNegativeButton(t("Kapat", "Close"), null)
+        .setNeutralButton(
+            t("Kurulum", "Setup"),
+            (d, i) -> {
+              try {
+                m.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(setup)));
+              } catch (ActivityNotFoundException e) {
+                Toast.makeText(m, setup, Toast.LENGTH_LONG).show();
+              }
+            })
+        .show();
   }
 
   void authorize(String name) {
     pending = name;
-    Identity.getAuthorizationClient(m)
-        .authorize(request(name))
-        .addOnSuccessListener(
-            m,
-            r -> {
-              try {
-                if (r.hasResolution())
-                  m.startIntentSenderForResult(
-                      r.getPendingIntent().getIntentSender(), CONSENT, null, 0, 0, 0);
-                else authorized(r);
-              } catch (Exception e) {
-                authError();
-              }
-            })
-        .addOnFailureListener(m, e -> authError());
+    AlertDialog progress =
+        new AlertDialog.Builder(m)
+            .setTitle("Google Drive")
+            .setMessage(t("Google izni kontrol ediliyor…", "Checking Google authorization…"))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    Runnable timeout =
+        () -> {
+          if (alive() && progress.isShowing()) {
+            progress.dismiss();
+            explain(describe(new java.util.concurrent.TimeoutException()));
+          }
+        };
+    m.handler.postDelayed(timeout, 30000);
+    progress.setOnDismissListener(d -> m.handler.removeCallbacks(timeout));
+    try {
+      Identity.getAuthorizationClient(m)
+          .authorize(request(name))
+          .addOnCompleteListener(
+              task -> {
+                if (!alive() || !progress.isShowing()) return;
+                progress.dismiss();
+                if (task.isCanceled()) {
+                  explain(status(16));
+                  return;
+                }
+                if (!task.isSuccessful()) {
+                  explain(describe(task.getException()));
+                  return;
+                }
+                try {
+                  AuthorizationResult r = task.getResult();
+                  if (r.hasResolution())
+                    m.startIntentSenderForResult(
+                        r.getPendingIntent().getIntentSender(), CONSENT, null, 0, 0, 0);
+                  else authorized(r);
+                } catch (Exception e) {
+                  explain(describe(e));
+                }
+              });
+    } catch (Exception e) {
+      progress.dismiss();
+      explain(describe(e));
+    }
   }
 
-  void result(int code, Intent data) {
+  void result(int code, int result, Intent data) {
     try {
-      if (code == CHOOSE) {
-        String name = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
-        if (name == null || name.isEmpty()) throw new IllegalArgumentException();
-        authorize(name);
-      } else authorized(Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data));
+      if (code == CONSENT && data != null) {
+        AuthorizationResult r =
+            Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data);
+        if (result == Activity.RESULT_OK) {
+          authorized(r);
+          return;
+        }
+      }
+      if (result != Activity.RESULT_OK) {
+        explain(
+            code == CHOOSE
+                ? t("Hesap seçimi iptal edildi.", "Account selection cancelled.")
+                : t("İzin ekranı tamamlanmadan kapandı. ", "Consent closed before completion. ")
+                    + oauth());
+        return;
+      }
+      if (data == null) {
+        explain(t("Google boş yanıt döndürdü. ", "Google returned no result. ") + oauth());
+        return;
+      }
+      String name = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+      String type = data.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE);
+      if (name == null || name.isEmpty() || (type != null && !type.equals("com.google"))) {
+        explain(status(4));
+        return;
+      }
+      authorize(name);
     } catch (Exception e) {
-      authError();
+      explain(describe(e));
     }
   }
 
   void authorized(AuthorizationResult r) {
-    if (pending == null || r.getAccessToken() == null || !r.getGrantedScopes().contains(SCOPE)) {
-      authError();
+    if (pending == null || r == null) {
+      explain(status(4));
+      return;
+    }
+    if (r.getGrantedScopes() == null || !r.getGrantedScopes().contains(SCOPE)) {
+      explain(scope());
+      return;
+    }
+    if (r.getAccessToken() == null || r.getAccessToken().isEmpty()) {
+      explain(oauth());
       return;
     }
     prefs.edit().putString("account", pending).apply();
-    browse("root", "Drive", null);
+    pending = null;
+    browse("root", t("Drive'ım", "My Drive"), null);
   }
 
   void disconnect() {
@@ -184,6 +365,9 @@ final class Drive {
       AuthorizationResult auth = Tasks.await(client.authorize(request(name)), 30, TimeUnit.SECONDS);
       String token = auth.getAccessToken();
       if (token == null || auth.hasResolution() || !name.equals(user())) throw new Expired();
+      if (auth.getGrantedScopes() == null || !auth.getGrantedScopes().contains(SCOPE))
+        throw new Problem(scope());
+      if (!url.startsWith(API)) throw new SecurityException();
       HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
       h.setInstanceFollowRedirects(false);
       h.setConnectTimeout(15000);
@@ -191,8 +375,20 @@ final class Drive {
       h.setRequestProperty("Authorization", "Bearer " + token);
       int status = h.getResponseCode();
       if (status == 200) return h;
-      h.disconnect();
-      if (status != 401) throw new IOException();
+      String reason = "";
+      try (InputStream error = h.getErrorStream()) {
+        if (error != null) {
+          ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+          byte[] buf = new byte[2048];
+          int n;
+          while (bytes.size() < 16384 && (n = error.read(buf)) != -1) bytes.write(buf, 0, n);
+          reason = bytes.toString("UTF-8");
+        }
+      } catch (IOException ignored) {
+      } finally {
+        h.disconnect();
+      }
+      if (status != 401 || attempt == 1) throw new Problem(apiError(status, reason));
       Tasks.await(
           client.clearToken(ClearTokenRequest.builder().setToken(token).build()),
           15,
@@ -245,7 +441,7 @@ final class Drive {
     AlertDialog loading =
         new AlertDialog.Builder(m)
             .setTitle(title)
-            .setView(new ProgressBar(m))
+            .setMessage(t("Klasörler ve ses dosyaları aranıyor…", "Looking for folders and audio…"))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     java.util.concurrent.atomic.AtomicBoolean cancelled =
@@ -283,49 +479,61 @@ final class Drive {
                 () -> {
                   if (m.isDestroyed() || !loading.isShowing() || !user().equals(name)) return;
                   loading.dismiss();
-                  AlertDialog.Builder dialog =
-                      new AlertDialog.Builder(m)
-                          .setTitle(title + " · " + page.tracks.size())
-                          .setNegativeButton(android.R.string.cancel, null);
-                  if (parent != null) dialog.setNeutralButton("↑", (d, i) -> parent.run());
-                  if (page.ids.isEmpty())
-                    dialog.setMessage(
-                        t("Klasör veya ses bulunamadı.", "No folders or audio found."));
-                  else
-                    dialog.setItems(
-                        page.labels.toArray(new String[0]),
-                        (d, i) -> {
-                          String key = page.ids.get(i);
-                          if (key.startsWith("drive:")) {
-                            insert(Collections.singletonMap(key, page.tracks.get(key)));
-                            m.command("open", key);
-                          } else
-                            browse(
-                                key,
-                                page.labels.get(i).substring(3),
-                                () -> browse(folder, title, parent));
-                        });
-                  if (!page.tracks.isEmpty())
-                    dialog.setPositiveButton(
-                        t("Tümünü ekle", "Add all"), (d, i) -> insert(page.tracks));
-                  dialog.show();
+                  showPage(folder, title, parent, page);
                 });
           } catch (Exception ex) {
             m.runOnUiThread(
                 () -> {
                   if (!m.isDestroyed() && loading.isShowing()) {
                     loading.dismiss();
-                    authError();
+                    explain(describe(ex));
                   }
                 });
           }
         });
   }
 
+  void showPage(String folder, String title, Runnable parent, Page page) {
+    AlertDialog.Builder dialog =
+        new AlertDialog.Builder(m)
+            .setTitle(title + " · " + page.tracks.size())
+            .setNegativeButton(android.R.string.cancel, null);
+    if (parent != null) dialog.setNeutralButton(t("↑ Üst", "↑ Up"), (d, i) -> parent.run());
+    if (page.ids.isEmpty())
+      dialog.setMessage(
+          t(
+              "Bu klasörde çalınabilir ses veya alt klasör yok. Hesabı ve dosya izinlerini kontrol"
+                  + " et.",
+              "No playable audio or subfolders here. Check the account and file permissions."));
+    else
+      dialog.setItems(
+          page.labels.toArray(new String[0]),
+          (d, i) -> {
+            String key = page.ids.get(i);
+            if (key.startsWith("drive:")) {
+              insert(Collections.singletonMap(key, page.tracks.get(key)));
+              m.command("open", key);
+            } else
+              browse(key, page.labels.get(i).substring(3), () -> browse(folder, title, parent));
+          });
+    if (!page.tracks.isEmpty())
+      dialog.setPositiveButton(t("Tümünü ekle", "Add all"), (d, i) -> insert(page.tracks));
+    dialog.show();
+  }
+
   void insert(Map<String, String> tracks) {
     m.tab = 0;
     m.search.setText("");
+    int before = o.titles.size();
     o.titles.putAll(tracks);
+    int count = o.titles.size() - before;
+    Toast.makeText(
+            m,
+            count == 0
+                ? t("Zaten kitaplıkta", "Already in library")
+                : count + t(" parça eklendi", " tracks added"),
+            Toast.LENGTH_SHORT)
+        .show();
     o.refill();
     save(true);
   }
@@ -342,7 +550,8 @@ final class Drive {
       int n;
       while ((n = stream.read(buf)) != -1) {
         if (p != service.player || !name.equals(user())) return;
-        if ((size += n) > 268435456L) throw new IOException();
+        if ((size += n) > 268435456L)
+          throw new Problem(t("Parça 256 MiB sınırını aşıyor.", "Track exceeds 256 MiB."));
         out.write(buf, 0, n);
       }
       if (!name.equals(user()) || size == 0) throw new IOException();

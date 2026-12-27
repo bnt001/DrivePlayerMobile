@@ -78,6 +78,17 @@ public class Main extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     if (state != null) drive.pending = state.getString("pendingAccount");
+    render();
+  }
+
+  ListView list;
+
+  void render() {
+    String query = search == null ? "" : search.getText().toString();
+    int position = list == null ? 0 : list.getFirstVisiblePosition();
+    if (list != null) list.setAdapter(null);
+    bg = 0xff14131d;
+    panel = 0xff242130;
     if (prefs.getBoolean("oled", false)) {
       bg = 0xff000000;
       panel = 0xff151515;
@@ -85,6 +96,12 @@ public class Main extends Activity {
     compact = prefs.getBoolean("compact", false);
     large = prefs.getBoolean("large", false);
     accent = mint ? 0xff6de8c3 : 0xffc5a8ff;
+    if (prefs.getBoolean("custom", false)) {
+      int[] colors = Palette.saved();
+      bg = colors[0];
+      panel = colors[1];
+      accent = colors[2];
+    }
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
     root.setBackgroundColor(bg);
@@ -138,7 +155,7 @@ public class Main extends Activity {
             refreshList();
           }
         });
-    ListView list = new ListView(this);
+    list = new ListView(this);
     empty = new TextView(this);
     empty.setGravity(Gravity.CENTER);
     empty.setTextColor(muted);
@@ -187,10 +204,8 @@ public class Main extends Activity {
           save(false);
         });
     setContentView(root);
-    if (prefs.getBoolean("reopen", false)) {
-      prefs.edit().remove("reopen").apply();
-      settings();
-    }
+    search.setText(query);
+    list.setSelection(position);
   }
 
   void settings() {
@@ -280,11 +295,11 @@ public class Main extends Activity {
       updates.resume();
       return;
     }
-    if (result != RESULT_OK || data == null) return;
     if (request == Drive.CHOOSE || request == Drive.CONSENT) {
-      drive.result(request, data);
+      drive.result(request, result, data);
       return;
     }
+    if (result != RESULT_OK || data == null) return;
     if (request != 100 && request != 101) return;
     ArrayList<Uri> selected = new ArrayList<>();
     ClipData clip = data.getClipData();

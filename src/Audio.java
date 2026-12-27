@@ -140,7 +140,13 @@ public class Audio extends Service {
             try {
               Drive.play(this, p, id);
             } catch (Exception ex) {
-              main.post(() -> failed(p));
+              main.post(
+                  () -> {
+                    if (p != player) return;
+                    Toast.makeText(this, Drive.describe(ex), Toast.LENGTH_LONG).show();
+                    clear();
+                    stopSelf();
+                  });
             }
             return;
           }
