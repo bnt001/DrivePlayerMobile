@@ -8,7 +8,7 @@ import org.robolectric.*;
 import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 35, application = Library.class, manifest = Config.NONE)
+@Config(sdk = 35, application = Library.class)
 public class Smoke {
   @Test
   public void launch() {

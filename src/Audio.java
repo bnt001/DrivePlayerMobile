@@ -124,7 +124,10 @@ public class Audio extends Service {
         });
     p.setOnCompletionListener(
         m -> {
-          if (m == player) step(1, true);
+          if (m == player) {
+            if (prefs.getBoolean("autoplay", true)) step(1, true);
+            else stopSelf();
+          }
         });
     p.setOnErrorListener(
         (m, a, b) -> {
@@ -133,6 +136,14 @@ public class Audio extends Service {
         });
     worker.execute(
         () -> {
+          if (id.startsWith("drive:")) {
+            try {
+              Drive.play(this, p, id);
+            } catch (Exception ex) {
+              main.post(() -> failed(p));
+            }
+            return;
+          }
           try (android.content.res.AssetFileDescriptor fd =
               getContentResolver().openAssetFileDescriptor(Uri.parse(id), "r")) {
             if (fd == null) throw new java.io.IOException();
@@ -186,7 +197,13 @@ public class Audio extends Service {
   void failed(MediaPlayer p) {
     if (p != player) return;
     Toast.makeText(
-            this, t("Açılamadı. Dosyayı tekrar seçin.", "Cannot open. Select the file again."), 1)
+            this,
+            o.current.startsWith("drive:")
+                ? t(
+                    "Drive açılamadı. Ağı kontrol et ve Drive bağlantısını yenile.",
+                    "Check network and reconnect Drive.")
+                : t("Açılamadı. Dosyayı tekrar seçin.", "Cannot open. Select the file again."),
+            1)
         .show();
     clear();
     stopSelf();

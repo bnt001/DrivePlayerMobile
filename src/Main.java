@@ -13,10 +13,20 @@ import android.widget.*;
 import java.util.*;
 
 public class Main extends Activity {
-  final int bg = 0xff14131d, panel = 0xff242130, muted = 0xffbdb8cf;
+  int bg = 0xff14131d, panel = 0xff242130, muted = 0xffbdb8cf;
   int accent, tab;
+  final Drive drive = new Drive(this);
+  final Updates updates = new Updates(this);
+  boolean compact, large;
+
+  protected void onSaveInstanceState(Bundle state) {
+    state.putString("pendingAccount", drive.pending);
+    super.onSaveInstanceState(state);
+  }
+
   LinearLayout root;
-  TextView play, title, shuffle, repeat, empty;
+  TextView play, title, empty;
+  ImageButton shuffle, repeat;
   TextView[] tabs = new TextView[3];
   SeekBar seek;
   EditText search;
@@ -67,6 +77,13 @@ public class Main extends Activity {
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    if (state != null) drive.pending = state.getString("pendingAccount");
+    if (prefs.getBoolean("oled", false)) {
+      bg = 0xff000000;
+      panel = 0xff151515;
+    }
+    compact = prefs.getBoolean("compact", false);
+    large = prefs.getBoolean("large", false);
     accent = mint ? 0xff6de8c3 : 0xffc5a8ff;
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
@@ -150,84 +167,81 @@ public class Main extends Activity {
           }
         });
     LinearLayout bar = row();
-    shuffle =
-        label(
-            bar,
-            t("Karışık", "Shuffle"),
-            12,
-            1,
-            () -> {
-              o.shuffle = !o.shuffle;
-              o.refill();
-              save(false);
-            });
+    shuffle = icon(bar, 1);
+    shuffle.setOnClickListener(
+        v -> {
+          o.shuffle = !o.shuffle;
+          o.refill();
+          save(false);
+        });
     label(bar, "|◀", 18, 0, () -> command("prev", null))
         .setContentDescription(t("Önceki", "Previous"));
     play = label(bar, "▶", 21, 1, () -> command("toggle", null));
     highlight(play, true);
     label(bar, "▶|", 18, 0, () -> command("next", null))
         .setContentDescription(t("Sonraki", "Next"));
-    repeat =
-        label(
-            bar,
-            "",
-            12,
-            1,
-            () -> {
-              o.repeat = (o.repeat + 1) % 3;
-              save(false);
-            });
+    repeat = icon(bar, 1);
+    repeat.setOnClickListener(
+        v -> {
+          o.repeat = (o.repeat + 1) % 3;
+          save(false);
+        });
     setContentView(root);
+    if (prefs.getBoolean("reopen", false)) {
+      prefs.edit().remove("reopen").apply();
+      settings();
+    }
   }
 
   void settings() {
+    new Options(this).show();
+  }
+
+  void clearLibrary() {
     new AlertDialog.Builder(this)
-        .setTitle(t("Ayarlar", "Settings"))
-        .setItems(
-            new String[] {
-              english ? "Türkçe" : "English",
-              mint ? t("Mor tema", "Lilac theme") : t("Nane tema", "Mint theme"),
-              t("Çalmayı durdur", "Stop playback"),
-              t("Kitaplığı temizle", "Clear library")
-            },
-            (d, i) -> {
-              if (i == 3) {
-                new AlertDialog.Builder(this)
-                    .setMessage(
-                        t(
-                            "Favoriler ve sıra da silinir. Dosyalar korunur.",
-                            "Also clears favorites and queue. Files are kept."))
-                    .setPositiveButton(
-                        t("Temizle", "Clear"),
-                        (a, b) -> {
-                          stopService(new Intent(this, Audio.class));
-                          for (UriPermission p : getContentResolver().getPersistedUriPermissions())
-                            try {
-                              getContentResolver().releasePersistableUriPermission(p.getUri(), 1);
-                            } catch (SecurityException ignored) {
-                            }
-                          o.current = "";
-                          o.titles.clear();
-                          o.stars.clear();
-                          o.queue.clear();
-                          o.history.clear();
-                          o.refill();
-                          save(true);
-                        })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-                return;
-              }
-              if (i == 2) {
-                stopService(new Intent(this, Audio.class));
-                return;
-              }
-              if (i == 0) english = !english;
-              else mint = !mint;
-              save(false);
-              recreate();
+        .setMessage(
+            t(
+                "Favoriler ve sıra da silinir. Dosyalar korunur.",
+                "Also clears favorites and queue. Files are kept."))
+        .setPositiveButton(
+            t("Temizle", "Clear"),
+            (a, b) -> {
+              stopService(new Intent(this, Audio.class));
+              for (UriPermission p : getContentResolver().getPersistedUriPermissions())
+                try {
+                  getContentResolver().releasePersistableUriPermission(p.getUri(), 1);
+                } catch (SecurityException ignored) {
+                }
+              o.current = "";
+              o.titles.clear();
+              o.stars.clear();
+              o.queue.clear();
+              o.history.clear();
+              o.refill();
+              save(true);
             })
+        .setNegativeButton(android.R.string.cancel, null)
         .show();
+  }
+
+  ImageButton icon(LinearLayout row, int weight) {
+    ImageButton button = new ImageButton(this);
+    button.setBackground(null);
+    button.setScaleType(ImageView.ScaleType.CENTER);
+    LinearLayout.LayoutParams lp =
+        new LinearLayout.LayoutParams(weight == 0 ? dp(48) : 0, dp(48), weight);
+    lp.setMargins(dp(2), 0, dp(2), 0);
+    row.addView(button, lp);
+    return button;
+  }
+
+  void mode(ImageButton v, int image, boolean selected, String description) {
+    v.setBackground(round(selected ? accent : panel));
+    v.setSelected(selected);
+    v.setContentDescription(description);
+    v.setTooltipText(description);
+    v.setImageResource(image);
+    v.setColorFilter(selected ? bg : muted);
   }
 
   void add() {
@@ -235,10 +249,14 @@ public class Main extends Activity {
         .setTitle(t("Kaynak ekle", "Add source"))
         .setItems(
             new String[] {
-              t("Google Drive veya yerel dosyalar", "Google Drive or local files"),
-              t("Klasör seç", "Choose folder")
+              "Google Drive", t("Yerel dosyalar", "Local files"), t("Klasör seç", "Choose folder")
             },
             (d, i) -> {
+              if (i == 0) {
+                drive.connect();
+                return;
+              }
+              i--;
               Intent intent =
                   new Intent(
                       i == 0 ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -258,7 +276,16 @@ public class Main extends Activity {
 
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == 212) {
+      updates.resume();
+      return;
+    }
     if (result != RESULT_OK || data == null) return;
+    if (request == Drive.CHOOSE || request == Drive.CONSENT) {
+      drive.result(request, data);
+      return;
+    }
+    if (request != 100 && request != 101) return;
     ArrayList<Uri> selected = new ArrayList<>();
     ClipData clip = data.getClipData();
     if (clip != null)
@@ -323,15 +350,14 @@ public class Main extends Activity {
           LinearLayout r = (LinearLayout) old;
           if (r == null) {
             r = new LinearLayout(Main.this);
-            r.setPadding(dp(8), dp(5), dp(4), dp(5));
+            r.setPadding(dp(8), dp(compact ? 0 : 6), dp(4), dp(compact ? 0 : 6));
             r.setBackground(round(panel));
-            label(r, "", 16, 1, null).setGravity(Gravity.CENTER_VERTICAL);
-            label(r, "", 22, 0, null);
-            label(r, "", 20, 0, null);
+            label(r, "", large ? 19 : 16, 1, null).setGravity(Gravity.CENTER_VERTICAL);
+            icon(r, 0);
+            icon(r, 0);
           }
-          TextView name = (TextView) r.getChildAt(0),
-              star = (TextView) r.getChildAt(1),
-              q = (TextView) r.getChildAt(2);
+          TextView name = (TextView) r.getChildAt(0);
+          ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(2);
           name.setText((id.equals(o.current) ? "▶  " : "♫  ") + o.titles.get(id));
           name.setTextColor(id.equals(o.current) ? accent : 0xfffaf8ff);
           name.setOnClickListener(
@@ -339,15 +365,17 @@ public class Main extends Activity {
                 if (tab == 2) o.queue.remove(id);
                 command("open", id);
               });
-          star.setText(o.stars.contains(id) ? "♥" : "♡");
-          star.setTextColor(accent);
+          star.setImageResource(o.stars.contains(id) ? R.drawable.liked : R.drawable.heart);
+          star.setSelected(o.stars.contains(id));
+          star.setColorFilter(accent);
           star.setContentDescription(t("Favori", "Favorite"));
           star.setOnClickListener(
               v -> {
                 if (!o.stars.add(id)) o.stars.remove(id);
                 save(false);
               });
-          q.setText(tab == 2 ? "−" : "＋");
+          q.setImageResource(tab == 2 ? R.drawable.minus : R.drawable.plus);
+          q.setColorFilter(muted);
           q.setContentDescription(
               tab == 2 ? t("Sıradan çıkar", "Dequeue") : t("Sıraya ekle", "Enqueue"));
           q.setOnClickListener(
@@ -374,10 +402,20 @@ public class Main extends Activity {
             : t("Liste boş", "List empty"));
     adapter.notifyDataSetChanged();
     title.setText(o.titles.getOrDefault(o.current, t("Parça seçilmedi", "No track selected")));
-    highlight(shuffle, o.shuffle);
-    highlight(repeat, o.repeat != 0);
-    repeat.setText(
-        o.repeat == 2 ? "↻ 1" : o.repeat == 1 ? t("↻ Tümü", "↻ All") : t("Tekrar", "Repeat"));
+    mode(
+        shuffle,
+        R.drawable.shuffle,
+        o.shuffle,
+        t("Karışık", "Shuffle") + " · " + (o.shuffle ? t("Açık", "On") : t("Kapalı", "Off")));
+    mode(
+        repeat,
+        o.repeat == 2 ? R.drawable.one : R.drawable.repeat,
+        o.repeat != 0,
+        t("Tekrar", "Repeat")
+            + " · "
+            + (o.repeat == 2
+                ? t("Tek parça", "One")
+                : o.repeat == 1 ? t("Tümü", "All") : t("Kapalı", "Off")));
     boolean active = Audio.live != null && Audio.live.playing;
     play.setText(active ? "Ⅱ" : "▶");
     play.setContentDescription(active ? t("Duraklat", "Pause") : t("Çal", "Play"));

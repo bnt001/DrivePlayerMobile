@@ -2,8 +2,9 @@ package io.github.bnt001.driveplayermobile;
 
 import java.util.*;
 
-public class Test {
-  public static void main(String[] args) {
+public class OrderTest {
+  @org.junit.Test
+  public void order() {
     Order o = new Order();
     assert o.step(1, false) == null;
     for (String s : new String[] {"A", "B", "C"}) o.titles.put(s, s);

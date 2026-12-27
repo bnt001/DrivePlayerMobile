@@ -1,0 +1,4 @@
+Drive Player Mobile • MIT (see LICENSE.txt)
+AndroidX • Android Open Source Project • Apache License 2.0
+Kotlin standard library and kotlinx.coroutines • JetBrains and contributors • Apache License 2.0
+Google Play services • Google • https://developers.google.com/android/guides/terms
