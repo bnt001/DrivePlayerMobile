@@ -93,7 +93,20 @@ public class Main extends Activity {
     return v;
   }
 
+  void selectedFeedback(View v, boolean selected) {
+    if (selected != v.isSelected()
+        && v.isShown()
+        && !car.shown
+        && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+      v.animate().cancel();
+      v.setAlpha(.62f);
+      v.animate().alpha(1).setDuration(130).start();
+    }
+    v.setSelected(selected);
+  }
+
   void highlight(TextView v, boolean active) {
+    selectedFeedback(v, active);
     v.setBackground(round(active ? accent : panel));
     v.setTextColor(active ? bg : muted);
   }
@@ -289,7 +302,7 @@ public class Main extends Activity {
 
   void mode(ImageButton v, int image, boolean selected, String description) {
     v.setBackground(round(selected ? accent : panel));
-    v.setSelected(selected);
+    selectedFeedback(v, selected);
     v.setContentDescription(description);
     v.setTooltipText(description);
     v.setImageResource(image);
@@ -328,6 +341,17 @@ public class Main extends Activity {
 
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == Portable.TREE || request == Portable.WRITE) {
+      Portable job = shelf.pending;
+      shelf.pending = null;
+      if (job == null || result != RESULT_OK || data == null)
+        shelf.toast(
+            t(
+                "Aktarım iptal edildi. Gerekirse yeniden dene.",
+                "Export cancelled. Retry if needed."));
+      else job.result(request, data);
+      return;
+    }
     if (request == Shelf.EXPORT || request == FolderEdit.PARENT || request == FolderEdit.CONSENT) {
       if (result != RESULT_OK || data == null) {
         shelf.toast(t("İşlem iptal edildi", "Operation cancelled"));
@@ -483,10 +507,15 @@ public class Main extends Activity {
             ? t("＋  Müzik ekle\n\nDrive veya telefon", "＋  Add music\n\nDrive or phone")
             : t("Liste boş", "List empty"));
     adapter.notifyDataSetChanged();
+    String lastTitle = title.getText().toString();
     title.setText(
         o.titles.containsKey(o.current)
             ? (Offline.has(o.current) ? "↓  " : "") + Catalog.title(o.current) + "   ⌃"
             : t("Parça seçilmedi", "No track selected"));
+    if (!car.shown
+        && title.isShown()
+        && !lastTitle.isEmpty()
+        && !lastTitle.contentEquals(title.getText())) Playing.reveal(title);
     mode(
         shuffle,
         R.drawable.shuffle,

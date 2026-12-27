@@ -165,7 +165,7 @@ final class Options {
     action(t("Kaynak ekle", "Add source"), m::add);
     action(
         t("Kitaplığı temizle", "Clear library") + "    ·    " + o.titles.size(), m::clearLibrary);
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.4.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.4.1");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     action(t("Güncellemeleri kontrol et", "Check for updates"), m.updates::check);
   }

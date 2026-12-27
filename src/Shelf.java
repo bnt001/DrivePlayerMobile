@@ -16,6 +16,7 @@ final class Shelf {
   static final int EXPORT = 430;
   final Main m;
   final FolderEdit edit;
+  Portable pending;
   String exporting;
 
   Shelf(Main m) {
@@ -227,7 +228,8 @@ final class Shelf {
                 t("M3U8 dışa aktar", "Export M3U8"),
                 t("Çevrimdışı indir", "Save offline"),
                 t("Listeden çıkar", "Remove track"),
-                t("Listeyi sil", "Delete playlist")));
+                t("Listeyi sil", "Delete playlist"),
+                t("Parçaları ve listeyi dışa aktar", "Export tracks and playlist")));
     for (String id : ids) options.add("♫  " + title(id));
     menu(
         name,
@@ -257,13 +259,14 @@ final class Shelf {
           else if (i == 3)
             menu(
                 name,
-                options.subList(5, options.size()),
+                options.subList(6, options.size()),
                 index -> {
                   ids.remove(index);
                   persist();
                   playlist(name);
                 });
-          else play(ids, i - 5);
+          else if (i == 5) new Portable(m, name, ids).choose();
+          else play(ids, i - 6);
         });
   }
 

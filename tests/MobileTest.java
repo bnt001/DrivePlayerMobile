@@ -6,7 +6,12 @@ import static org.junit.Assert.*;
 import android.app.*;
 import android.bluetooth.*;
 import android.content.*;
+import android.database.MatrixCursor;
 import android.graphics.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
@@ -183,6 +188,110 @@ public class MobileTest {
     Intent export = Shadows.shadowOf(m).getNextStartedActivity();
     assertEquals(Intent.ACTION_CREATE_DOCUMENT, export.getAction());
     assertEquals("Yol.m3u8", export.getStringExtra(Intent.EXTRA_TITLE));
+  }
+
+  static class Destination extends ContentProvider {
+    final java.util.Map<String, File> files = new java.util.LinkedHashMap<>();
+    File root;
+
+    public boolean onCreate() {
+      return true;
+    }
+
+    public Bundle call(String method, String arg, Bundle extras) {
+      assertEquals("android:createDocument", method);
+      String name = extras.getString("_display_name");
+      File f = new File(root, name);
+      assertFalse(f.exists());
+      if (DocumentsContract.Document.MIME_TYPE_DIR.equals(extras.getString("mime_type"))) {
+        assertTrue(f.mkdir());
+        root = f;
+      } else files.put(name, f);
+      Bundle b = new Bundle();
+      b.putParcelable("uri", DocumentsContract.buildDocumentUri("test.export", name));
+      return b;
+    }
+
+    public MatrixCursor query(Uri u, String[] cols, String s, String[] args, String order) {
+      MatrixCursor c = new MatrixCursor(cols);
+      c.addRow(new Object[] {u.getLastPathSegment(), 0L});
+      return c;
+    }
+
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+      return ParcelFileDescriptor.open(
+          files.get(uri.getLastPathSegment()),
+          ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_WRITE_ONLY);
+    }
+
+    public String getType(Uri u) {
+      return null;
+    }
+
+    public Uri insert(Uri u, ContentValues v) {
+      throw new AssertionError();
+    }
+
+    public int update(Uri u, ContentValues v, String s, String[] a) {
+      throw new AssertionError();
+    }
+
+    public int delete(Uri u, String s, String[] a) {
+      throw new AssertionError();
+    }
+  }
+
+  @Test
+  public void portableEntry() throws Exception {
+    Main m = launch();
+    Destination dest = new Destination();
+    android.content.pm.ProviderInfo info = new android.content.pm.ProviderInfo();
+    info.authority = "test.export";
+    dest.attachInfo(m, info);
+    dest.root = m.getCacheDir();
+    ShadowContentResolver.registerProviderInternal("test.export", dest);
+    java.util.ArrayList<String> ids = new java.util.ArrayList<>();
+    for (int i = 0; i < 2; i++) {
+      String id = "drive:test" + i;
+      ids.add(id);
+      o.titles.put(id, "Tone.wav");
+      String uuid = java.util.UUID.randomUUID().toString();
+      Offline.dir(m).mkdirs();
+      java.nio.file.Files.write(
+          new File(Offline.dir(m), uuid).toPath(), new byte[] {1, 2, (byte) i});
+      prefs.edit().putString(Offline.PREFIX + id, uuid).apply();
+    }
+    Catalog.lists.put("Road", ids);
+    m.shelves.performClick();
+    clickItem(3);
+    clickItem(5);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    assertEquals(
+        Intent.ACTION_OPEN_DOCUMENT_TREE, Shadows.shadowOf(m).getNextStartedActivity().getAction());
+    m.onActivityResult(
+        Portable.TREE,
+        Activity.RESULT_OK,
+        new Intent().setData(DocumentsContract.buildTreeDocumentUri("test.export", "root")));
+    Offline.jobs.submit(() -> {}).get();
+    idle();
+    assertEquals(3, dest.files.size());
+    assertEquals(
+        "#EXTM3U\n./001 - Tone.wav\n./002 - Tone.wav\n",
+        new String(
+            java.nio.file.Files.readAllBytes(dest.files.get("Playlist.m3u8").toPath()), "UTF-8"));
+    assertArrayEquals(
+        new byte[] {1, 2, 1},
+        java.nio.file.Files.readAllBytes(dest.files.get("002 - Tone.wav").toPath()));
+    assertTrue(Offline.has(ids.get(0)));
+    Portable p = new Portable(m, "Road", ids);
+    assertFalse(Portable.filename(1, "../x\n.mp3").contains("/"));
+    assertNotEquals(p.folder, dest.root.getName());
+    assertThrows(
+        IOException.class,
+        () -> p.copy(new ByteArrayInputStream(new byte[] {1}), new ByteArrayOutputStream(), 2));
+    p.cancelled = true;
+    assertThrows(InterruptedIOException.class, () -> p.export(null));
   }
 
   EditText findInput(View v) {

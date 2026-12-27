@@ -1,5 +1,15 @@
 # Değişiklikler / Changes
 
+## 0.4.1 · Android Preview
+
+**TR** Listeler → liste adı → Parçaları ve listeyi dışa aktar → Klasör seç. Yeni klasöre numaralı ses kopyaları ve en son göreli Playlist.m3u8 yazılır. Kaynaklar korunur. Yalnız M3U8 seçeneği de duruyor. İptal veya bağlantı kesintisinde kısmi dosyalar kalabilir. Mini oynatıcı, sekmeler ve mod düğmelerine kısa geçişler eklendi. Sistem animasyon ayarı ve araç modu gözetilir.
+
+**EN** Lists → playlist name → Export tracks and playlist → Choose folder. A new folder holds numbered audio copies and a relative Playlist.m3u8 written last. Originals stay intact. M3U8-only export remains available. Cancellation or interruption can leave partial files. Mini-player, tabs and mode buttons now have brief transitions respecting system animation preferences and car mode.
+
+**Drive** Android klasör sağlayıcısı destekliyorsa hedef olarak seçilebilir. Bağlı hesapta doğrudan Drive yükleme ayrı onay ve drive.file izni ister. Yayıncı OAuth kaydı eksik. Fiziksel cihaz ve gerçek Drive denenmedi.
+
+Use Drive as a destination if its Android provider supports folder selection. Direct upload on a connected account requires separate confirmation and drive.file consent. Publisher OAuth setup is incomplete. No physical device or live Drive verification.
+
 ## 0.4.0 · Android Preview
 
 **TR** Alt başlıktan tam ekran oynatıcıya ve kaynak klasöre ulaş. Araç modu sistem çubuklarına göre yerleşir. Ses uzantıları yalnızca görünümde gizlenir. Satırdaki ＋ ile kalıcı liste oluştur, parçayı sıraya ekle veya çevrimdışı kaydet. Klasör indirmeleri iptal edilebilir. Listeyi Android seçicisinden M3U8 olarak dışa aktar. Dosya adları göreli, sesler dahil değil.

@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.4.0/release/DrivePlayerMobile.apk)　·　[0.4.0 Preview](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.4.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.4.1/release/DrivePlayerMobile.apk)　·　[0.4.1 Preview](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.4.1)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -14,7 +14,7 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.4.0 önizlemesi** • Kendi Google Cloud projen gerekmez. Drive erişimi için yayıncının kaydı ve test hesabı izni henüz doğrulanmadı. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.4.1 önizlemesi** • Kendi Google Cloud projen gerekmez. Drive erişimi için yayıncının kaydı ve test hesabı izni henüz doğrulanmadı. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 <div align="center">
 <img src="docs/library.png" width="23%" alt="OLED kitaplık ve oynatma düğmeleri / OLED library and playback controls">
@@ -29,12 +29,14 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 - Alt çubuktaki ada dokun. Tam ekrandaki klasör adına dokunup **Kaynağı aç** seçeneğini kullan. Klasör yoksa eski kaynağı klasör olarak yeniden ekle. Yerel kapak bulunamazsa plak çizimi gösterilir.
 - Satırdaki **＋** ile liste oluştur veya mevcut listeye ekle. **Listeler → Klasörler** bölümünde klasörü, **＋** ile tek parçayı indir. **Listeler → İndirilenler** içinden çevrimdışı çal. Uygulama içindeki kopyayı silmek kaynağı etkilemez. Uygulamayı kaldırınca kopyalar silinir.
+- **Listeler → liste adı → Parçaları ve listeyi dışa aktar → Klasör seç** ile telefonda veya klasör erişimi sunan bir sağlayıcıda yeni klasör oluştur. Çevrimdışı kopyalar önceliklidir. Numaralanmış parçalarla birlikte Playlist.m3u8 dosyasını aynı klasörde tut. Paylaşılan klasördekiler sesleri görebilir. Aktarım boyunca uygulamayı açık tut. İptal veya hata sonrası yarım klasör kalabilir.
+- **Google Drive** düğmesi bağlı hesaba ayrı onayla doğrudan yüklemeyi dener. Bu deneysel seçenek için yayıncı OAuth kaydı ve `drive.file` izni gerekir. Bu sürümde gerçek hesapla doğrulanmadı.
 - Listeyi M3U8 olarak Android dosya seçicisinden telefona veya görünüyorsa Drive’a kaydet. Yalnızca göreli dosya adları aktarılır. Başka oynatıcıda kullanmak için aynı adlı ses dosyalarını listenin yanına koy.
 - Kaynak klasör adını değiştirmek dosya sağlayıcısındaki adı da değiştirir. Telefonda üst klasör izni gerekir. Drive’da yalnızca önceden uygulamaya yetkilendirilmiş klasörlerde ek izinle çalışabilir. Diğerlerini Drive’da yeniden adlandırıp tekrar ekle.
 
 ### İlk kullanım
 
-1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.3.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
+1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.4.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
 2. **＋ → Google Drive** ile hesabını seç ve okuma iznini incele. Klasörde bir parçaya dokun veya **Tümünü ekle** ile doğrudan içindeki ses dosyalarını ekle. Yeni dosyalar için klasörü yeniden aç.
 3. **＋ → Yerel dosyalar** veya **Klasör seç** ile Android’in seçicisini kullan. Birden fazla klasör ekleyebilirsin. Arama ve favoriler listeyi filtreler.
 4. Alt sırada çapraz oklar karışık çalmayı açar. Döngü simgesi kapalı, tümü ve tek parça arasında geçiş yapar. Etkin seçenek vurgu rengini alır.
@@ -68,7 +70,7 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 > **Preview** • The publisher must [register the Android OAuth client](docs/SETUP.md) and allow the test account. Playback with a real Google account and physical installation remain unverified. Local playback needs no Google account.
 
-- **Install** the APK above. Update official 0.1.0–0.3.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
+- **Install** the APK above. Update official 0.1.0–0.4.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
 - **＋ → Google Drive** opens Google account selection. Review the permission, browse a folder and tap a track or **Add all**. Reopen a folder to import new tracks. Subfolders are separate.
 - **Local files / Choose folder** use Android’s system picker. Add multiple folders, search by name, filter favorites and manage your queue.
 - **Playback** uses crossed arrows for shuffle and a loop for repeat off, all or one. Active modes use the accent color.
@@ -79,6 +81,8 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 - Tap the bottom title for full-screen playback, then the folder name → **Open source**. Re-add older sources as folders if the link is missing. Local embedded artwork falls back to a record illustration.
 - Use **＋** on a row to create or extend a playlist or save a track offline. Use **Lists → Folders** for folder downloads and **Lists → Downloads** for offline playback. Removing a copy leaves the original intact. Uninstalling removes private copies.
+- **Lists → playlist name → Export tracks and playlist → Choose folder** creates a fresh folder on your phone or a provider supporting folder access. Offline copies take priority. Keep the numbered audio files next to Playlist.m3u8. People with access to the destination may see the audio. Keep the app open. Cancellation or errors can leave a partial folder.
+- **Google Drive** attempts direct upload to a connected account after separate confirmation. This experimental option requires publisher OAuth registration and `drive.file` consent. Live access remains unverified.
 - Export a playlist via the system picker to your phone or Drive if listed. M3U8 contains relative filenames only. Place matching audio files beside it for another player.
 - Renaming affects the original folder. Grant access to its parent on Android. Drive requires separate consent and an already app-authorized folder. Otherwise rename in Drive and reimport.
 
