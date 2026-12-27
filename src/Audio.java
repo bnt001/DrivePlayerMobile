@@ -1,0 +1,304 @@
+package io.github.bnt001.driveplayermobile;
+
+import static android.media.session.PlaybackState.*;
+import static io.github.bnt001.driveplayermobile.Library.*;
+
+import android.app.*;
+import android.content.*;
+import android.media.*;
+import android.media.session.*;
+import android.net.Uri;
+import android.os.*;
+import android.widget.Toast;
+
+public class Audio extends Service {
+  static Audio live;
+  volatile MediaPlayer player;
+  MediaSession session;
+  AudioManager manager;
+  AudioFocusRequest focus;
+  boolean ready, playing;
+  Handler main = new Handler(Looper.getMainLooper());
+  BroadcastReceiver noisy =
+      new BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) {
+          pause();
+        }
+      };
+
+  public IBinder onBind(Intent intent) {
+    return null;
+  }
+
+  public void onCreate() {
+    super.onCreate();
+    live = this;
+    manager = getSystemService(AudioManager.class);
+    focus =
+        new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setOnAudioFocusChangeListener(
+                change -> {
+                  if (change < 0) pause();
+                })
+            .build();
+    if (Build.VERSION.SDK_INT >= 33)
+      registerReceiver(
+          noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), RECEIVER_NOT_EXPORTED);
+    else registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+    getSystemService(NotificationManager.class)
+        .createNotificationChannel(new NotificationChannel("audio", "Drive Player", 2));
+    session = new MediaSession(this, "Drive Player");
+    session.setCallback(
+        new MediaSession.Callback() {
+          public void onPlay() {
+            resume();
+          }
+
+          public void onPause() {
+            pause();
+          }
+
+          public void onStop() {
+            stopSelf();
+          }
+
+          public void onSkipToNext() {
+            step(1, false);
+          }
+
+          public void onSkipToPrevious() {
+            step(-1, false);
+          }
+
+          public void onSeekTo(long ms) {
+            seek((int) ms);
+          }
+        });
+    session.setActive(true);
+  }
+
+  public int onStartCommand(Intent i, int flags, int id) {
+    String action = i.getAction();
+    if ("open".equals(action)) {
+      o.current = i.getStringExtra("id");
+      o.history.clear();
+      o.refill();
+      load();
+    } else if ("next".equals(action)) step(1, false);
+    else if ("prev".equals(action)) step(-1, false);
+    else if (playing) pause();
+    else resume();
+    return START_NOT_STICKY;
+  }
+
+  void step(int d, boolean automatic) {
+    String id = o.step(d, automatic);
+    if (id == null) {
+      stopSelf();
+      return;
+    }
+    o.current = id;
+    load();
+  }
+
+  void clear() {
+    ready = playing = false;
+    if (player != null) player.release();
+    player = null;
+  }
+
+  void load() {
+    clear();
+    update();
+    save(false);
+    String id = o.current;
+    MediaPlayer p = new MediaPlayer();
+    player = p;
+    p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+    p.setOnPreparedListener(
+        m -> {
+          if (m == player) {
+            ready = true;
+            resume();
+          }
+        });
+    p.setOnCompletionListener(
+        m -> {
+          if (m == player) step(1, true);
+        });
+    p.setOnErrorListener(
+        (m, a, b) -> {
+          failed(m);
+          return true;
+        });
+    worker.execute(
+        () -> {
+          try (android.content.res.AssetFileDescriptor fd =
+              getContentResolver().openAssetFileDescriptor(Uri.parse(id), "r")) {
+            if (fd == null) throw new java.io.IOException();
+            // Some cloud providers return a non-seekable pipe. Stage only this track.
+            try {
+              android.system.Os.lseek(
+                  fd.getFileDescriptor(), 0, android.system.OsConstants.SEEK_CUR);
+            } catch (android.system.ErrnoException e) {
+              java.io.File tmp = java.io.File.createTempFile("track", ".tmp", getCacheDir());
+              try (java.io.InputStream in = fd.createInputStream();
+                  java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                long total = 0;
+                while ((count = in.read(buffer)) != -1) {
+                  if (p != player) return;
+                  if ((total += count) > 268435456L) throw new java.io.IOException();
+                  out.write(buffer, 0, count);
+                }
+                final ParcelFileDescriptor staged =
+                    ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY);
+                prepare(p, staged, 0, total);
+              } finally {
+                tmp.delete();
+              }
+              return;
+            }
+            final ParcelFileDescriptor copy = ParcelFileDescriptor.dup(fd.getFileDescriptor());
+            long offset = fd.getStartOffset(), length = fd.getLength();
+            prepare(p, copy, offset, length);
+          } catch (Exception ex) {
+            main.post(() -> failed(p));
+          }
+        });
+  }
+
+  void prepare(MediaPlayer p, ParcelFileDescriptor copy, long offset, long length) {
+    main.post(
+        () -> {
+          try (ParcelFileDescriptor f = copy) {
+            if (p != player) return;
+            if (length < 0) p.setDataSource(f.getFileDescriptor());
+            else p.setDataSource(f.getFileDescriptor(), offset, length);
+            p.prepareAsync();
+          } catch (Exception ex) {
+            failed(p);
+          }
+        });
+  }
+
+  void failed(MediaPlayer p) {
+    if (p != player) return;
+    Toast.makeText(
+            this, t("Açılamadı. Dosyayı tekrar seçin.", "Cannot open. Select the file again."), 1)
+        .show();
+    clear();
+    stopSelf();
+  }
+
+  void resume() {
+    if (player == null) {
+      load();
+      return;
+    }
+    if (!ready || playing) return;
+    update();
+    if (manager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+      stopSelf();
+      return;
+    }
+    player.start();
+    playing = true;
+    update();
+  }
+
+  void pause() {
+    if (!ready) {
+      stopSelf();
+      return;
+    }
+    if (playing) {
+      player.pause();
+      playing = false;
+      manager.abandonAudioFocusRequest(focus);
+      update();
+      stopForeground(STOP_FOREGROUND_DETACH);
+    }
+  }
+
+  void seek(int ms) {
+    if (ready) {
+      player.seekTo(ms);
+      update();
+      if (!playing) stopForeground(STOP_FOREGROUND_DETACH);
+    }
+  }
+
+  Notification.Action button(String action, int icon, String label) {
+    return new Notification.Action.Builder(
+            android.graphics.drawable.Icon.createWithResource(this, icon),
+            label,
+            PendingIntent.getService(
+                this,
+                0,
+                new Intent(this, Audio.class).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE))
+        .build();
+  }
+
+  void update() {
+    String title = o.titles.get(o.current);
+    session.setMetadata(
+        new MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, ready ? player.getDuration() : -1)
+            .build());
+    session.setPlaybackState(
+        new PlaybackState.Builder()
+            .setActions(
+                ACTION_PLAY
+                    | ACTION_PAUSE
+                    | ACTION_PLAY_PAUSE
+                    | ACTION_SKIP_TO_NEXT
+                    | ACTION_SKIP_TO_PREVIOUS
+                    | ACTION_SEEK_TO
+                    | ACTION_STOP)
+            .setState(
+                !ready ? STATE_BUFFERING : playing ? STATE_PLAYING : STATE_PAUSED,
+                ready ? player.getCurrentPosition() : 0,
+                playing ? 1f : 0f)
+            .build());
+    Notification n =
+        new Notification.Builder(this, "audio")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(title)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this,
+                    0,
+                    new Intent(this, Main.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_IMMUTABLE))
+            .addAction(
+                button("prev", android.R.drawable.ic_media_previous, t("Önceki", "Previous")))
+            .addAction(
+                button(
+                    "toggle",
+                    playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                    playing ? t("Duraklat", "Pause") : t("Çal", "Play")))
+            .addAction(button("next", android.R.drawable.ic_media_next, t("Sonraki", "Next")))
+            .setStyle(
+                new Notification.MediaStyle()
+                    .setMediaSession(session.getSessionToken())
+                    .setShowActionsInCompactView(0, 1, 2))
+            .build();
+    startForeground(1, n);
+    if (refresh != null) refresh.run();
+  }
+
+  public void onDestroy() {
+    live = null;
+    clear();
+    manager.abandonAudioFocusRequest(focus);
+    session.release();
+    unregisterReceiver(noisy);
+    getSystemService(NotificationManager.class).cancel(1);
+    if (refresh != null) refresh.run();
+    super.onDestroy();
+  }
+}
