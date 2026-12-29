@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.6 · Android Beta
+
+**Türkçe**
+
+- Tam ekran kontrol kartı gezinme alanının 16 dp üzerinde durur. Kare kapak boyutu korunur. Glass indirme düğmesi iki durumda da diğer yardımcı düğmelerle aynı yüzeye sahip.
+- Tam ekrandan araç moduna geçiş anlık. Sıra oynatıcının üzerinde açılır.
+- Füme, Bordo, Gece mavisi, Petrol, Ametist ve Bronz önceki altı görselin yerini aldı. Eski seçim aynı konumdaki yeni görsele geçer. Fotoğrafın ve kayıtlı görünürlük ayarın korunur.
+- Arka plan karartması azaltıldı. Kayıtlı değer yoksa fotoğraf ve hazır 3B görseller %92 görünürlükle başlar.
+
+**English**
+
+- Full player controls sit 16 dp above the navigation area. Square artwork keeps its size. The Glass download button matches the other secondary controls in both states.
+- Enter car mode instantly from the full player. The queue still opens over the player.
+- Smoke, Burgundy, Midnight blue, Teal, Amethyst and Bronze replace the previous six designs. An existing preset maps to the same position. Your photo and saved visibility value stay intact.
+- Lighter dimming for backgrounds. Photos and 3D wallpapers start at 92% visibility unless you have saved a preference.
+
 ## 0.10.0-beta.5 · Android Beta
 
 **Türkçe**

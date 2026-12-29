@@ -17,12 +17,12 @@ final class Backdrop {
   static final ExecutorService disk = Executors.newSingleThreadExecutor();
   static Bitmap photo;
   static final int[] artwork = {
-    R.drawable.orbit0,
-    R.drawable.orbit1,
-    R.drawable.orbit2,
-    R.drawable.ribbons,
-    R.drawable.orbit3,
-    R.drawable.orbit4
+    R.drawable.veil0,
+    R.drawable.veil1,
+    R.drawable.veil2,
+    R.drawable.veil3,
+    R.drawable.veil4,
+    R.drawable.veil5
   };
   static int cacheId;
   static Bitmap cached;
@@ -58,7 +58,9 @@ final class Backdrop {
   static int generation;
 
   static int choice() {
-    return Math.max(0, Math.min(15, prefs.getInt("wall", 0)));
+    // Existing wallpaper slots 10–15 now resolve to the new local collection.
+    int value = prefs.getInt("wall", 0);
+    return value >= 0 && value <= 15 ? value : 0;
   }
 
   static AtomicFile file(Context c) {
@@ -97,7 +99,7 @@ final class Backdrop {
     Sheet panel = new Sheet(m).setTitle(t("Arka plan", "Background"));
     panel.setView(scroll);
     android.app.AlertDialog dialog = panel.create();
-    int[][] sections = {{14, 15, 10, 11, 12, 13}, {PHOTO}, {5, 6, 7, 8, 9, 0, 1, 2, 3}, {16}};
+    int[][] sections = {{10, 11, 12, 13, 14, 15}, {PHOTO}, {5, 6, 7, 8, 9, 0, 1, 2, 3}, {16}};
     String[] titles = {
       t("3B koleksiyonu", "3D collection"),
       t("Kendi fotoğrafın", "Your photo"),
@@ -177,6 +179,11 @@ final class Backdrop {
     panel.style(dialog);
   }
 
+  static int visibility(int id) {
+    return Math.max(
+        0, Math.min(100, prefs.getInt("visibility", id == PHOTO || id >= 10 ? 92 : 70)));
+  }
+
   static void paint(Main m, View v) {
     int id = choice();
     if (id == 0 && !m.frost) {
@@ -217,10 +224,7 @@ final class Backdrop {
             }
           };
     } else field = sky(id == PHOTO ? 0 : id);
-    field.setAlpha(
-        id == 0
-            ? 255
-            : prefs.getInt("visibility", 70) * (id == PHOTO ? 100 : id >= 10 ? 132 : 255) / 100);
+    field.setAlpha(id == 0 ? 255 : visibility(id) * (id == PHOTO ? 196 : 255) / 100);
     v.setBackground(
         new LayerDrawable(new Drawable[] {new ColorDrawable(id == 0 ? m.bg : Color.BLACK), field}));
   }
@@ -350,12 +354,12 @@ final class Backdrop {
       t("Nane", "Mint"),
       t("Şeftali", "Peach"),
       t("Leylak", "Lilac"),
-      t("Buz sarmalı", "Ice spiral"),
-      t("Mercan örgüsü", "Coral twist"),
-      t("Yeşim düğümü", "Jade knot"),
-      t("Cam şeritler", "Glass ribbons"),
-      t("Gün halkaları", "Solar rings"),
-      t("Kutup ışığı", "Aurora"),
+      t("Füme", "Smoke"),
+      t("Bordo", "Burgundy"),
+      t("Gece mavisi", "Midnight blue"),
+      t("Petrol", "Teal"),
+      t("Ametist", "Amethyst"),
+      t("Bronz", "Bronze"),
       t("Sıfırla ve yerel kopyayı sil", "Reset and delete local copy")
     };
 
@@ -374,7 +378,7 @@ final class Backdrop {
     slider.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
     slider.setContentDescription(title);
     slider.setMax(100);
-    slider.setProgress(prefs.getInt("visibility", 70));
+    slider.setProgress(visibility(choice()));
     label.setText(title + "  " + slider.getProgress() + "%");
     slider.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {

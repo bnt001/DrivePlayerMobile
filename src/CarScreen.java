@@ -231,6 +231,7 @@ final class CarScreen {
     boolean active = CarLink.mode.active();
     if (active && screen == null) build();
     if (active != shown) {
+      boolean fromPlayer = active && m.playing.dialog != null && m.playing.dialog.isShowing();
       m.transition.cancel();
       shown = active;
       if (music != null) music.dismiss();
@@ -249,7 +250,7 @@ final class CarScreen {
         if (active) Playing.insets(screen, m.dp(12));
       }
       View incoming = active ? screen : m.root;
-      m.transition.enter(incoming, 0, 0, active ? .96f : 1.035f, 440);
+      if (!fromPlayer) m.transition.enter(incoming, 0, 0, active ? .96f : 1.035f, 440);
       if (!active && CarLink.visible == m) {
         m.refreshList();
         m.handler.removeCallbacks(m.tick);

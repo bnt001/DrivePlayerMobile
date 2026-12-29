@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.5/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.5](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.5)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.6/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.6](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.6)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -23,9 +23,13 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.10.0-beta.5** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.6** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
+
+[Kısa ekran / Short screen](docs/short-player.png) · [Uzun ekran / Tall screen](docs/tall-player.png)
+
+Kontrol kartı gezinme çubuğunun üstüne sabitlendi. Araç moduna tam ekrandan anında geçebilirsin. Eski altı hazır duvar kâğıdı aynı konumda yeni tasarımlarla değiştirildi. Kişisel fotoğraflar ve kayıtlı ayarlar korunur.
 
 [Tam ekranda sıra / Queue over player](docs/now-queue.png) · [Arka plan galerisi / Wallpaper gallery](docs/palettes.png)
 
@@ -33,7 +37,7 @@ Sıra simgesine dokun. Oynatıcı açık kalır. Geri ile sırayı kapatabilirsi
 
 **Ayarlar → Arka plan** menüsünde altı çevrimdışı 3B görseli önizleyebilirsin. **Fotoğraf seç** ile galeriden tek resim al, iki parmakla yakınlaştır, sürükle ve döndür. Yalnız **Uygula** seçimi kaydeder. Eski cihazlarda sistemin desteklediği seçici açılır.
 
-<img src="docs/ice.png" width="23%" alt="Buz sarmalı / Ice spiral"> <img src="docs/square.png" width="23%" alt="Kare kapak / Square artwork"> <img src="docs/editor.png" width="23%" alt="Düzenleme / Editor"> <img src="docs/car-music.png" width="23%" alt="Araçta müzik / Car browser">
+<img src="docs/ice.png" width="23%" alt="Füme / Smoke"> <img src="docs/square.png" width="23%" alt="Kare kapak / Square artwork"> <img src="docs/editor.png" width="23%" alt="Düzenleme / Editor"> <img src="docs/car-music.png" width="23%" alt="Araçta müzik / Car browser">
 
 Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
@@ -71,7 +75,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.10.0-beta.5 kullanım rehberi
+### 0.10.0-beta.6 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
@@ -161,6 +165,8 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 ### [Glass](#glass)
 
+Full player controls sit above the navigation bar. Car mode opens instantly from the full player. Six original designs replace the old presets in place. Photos and saved visibility are preserved.
+
 **Settings → Background** previews six offline 3D wallpapers. Choose a single gallery image, pinch to zoom, drag and rotate. Only **Apply** saves the selection. Older devices use an available system picker.
 
 **[Appearance → Background](docs/background.png)** offers Graphite, Midnight, Twilight and a single photo picker. Adjust visibility live from 0 to 100%. A dark layer remains for contrast. Photos stay private on the device, scaled to at most 1440 pixels and excluded from backup. No gallery permission or upload. Reset keeps the original intact. OLED defaults to pure black.
@@ -171,7 +177,7 @@ On earlier betas enable previews and check for updates. The full player uses thr
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.10.0-beta.5
+### Using 0.10.0-beta.6
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.
@@ -229,4 +235,4 @@ Google’s read-only scope allows viewing and downloading all Drive files. The a
 
 ## Görsel kaynakları / Artwork credits
 
-[“Iridescent Glass Ribbons Wallpaper”](https://budgetpixel.com/images/iridescent-glass-ribbons-wallpaper-d1e1868b) — BudgetPixel AI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dikey ekran için döndürülüp küçültüldü ve WebP’ye çevrildi. Rotated, resized and converted to WebP. [Tüm görseller / All credits](src/main/assets/CREDITS.txt).
+[Altı özgün 3B görsel / Six original 3D wallpapers](src/main/assets/CREDITS.txt) · MIT

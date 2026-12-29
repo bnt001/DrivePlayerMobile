@@ -313,21 +313,19 @@ final class Playing {
     page = new LinearLayout(m);
     page.setOrientation(landscape ? 0 : 1);
     Glass.backdrop(m, page);
-    art = new Cover(m);
-    art.circular = false;
     int side =
         m.dp(Math.min(220, Math.round(m.getResources().getConfiguration().screenWidthDp * .56f)));
-    if (landscape) {
-      FrameLayout slot = new FrameLayout(m);
-      slot.addView(art, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
-      page.addView(slot, new LinearLayout.LayoutParams(0, -1, 1));
-    } else {
-      page.addView(new View(m), new LinearLayout.LayoutParams(-1, 0, 1));
-      LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
-      square.gravity = Gravity.CENTER_HORIZONTAL;
-      square.bottomMargin = m.dp(22);
-      page.addView(art, square);
-    }
+    art =
+        new Cover(m) {
+          protected void onMeasure(int width, int height) {
+            int edge =
+                Math.min(side, Math.min(MeasureSpec.getSize(width), MeasureSpec.getSize(height)));
+            setMeasuredDimension(edge, edge);
+          }
+        };
+    FrameLayout slot = new FrameLayout(m);
+    slot.addView(art, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+    page.addView(slot, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
     LinearLayout column = new LinearLayout(m);
     column.setOrientation(1);
     column.setGravity(Gravity.CENTER);
@@ -337,8 +335,9 @@ final class Playing {
       scroll.addView(column);
       page.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.3f));
     } else {
-      page.addView(column, -1, -2);
-      page.addView(new View(m), new LinearLayout.LayoutParams(-1, 0, 1));
+      LinearLayout.LayoutParams dock = new LinearLayout.LayoutParams(-1, -2);
+      dock.bottomMargin = m.dp(6);
+      page.addView(column, dock);
     }
     LinearLayout head = new LinearLayout(m);
     text(head, t("Küçült", "Minimize"), 15, 48, () -> dialog.dismiss()).setTextColor(m.accent);
@@ -347,8 +346,13 @@ final class Playing {
       head.setBackground(new Glass(m, false));
       if (!landscape) {
         column.setBackground(new Glass(m, true));
-        column.setPadding(m.dp(5), 0, m.dp(5), 0);
+        column.setPadding(m.dp(6), 0, m.dp(6), m.dp(6));
       }
+    }
+    if (!m.frost && (Backdrop.choice() == Backdrop.PHOTO || Backdrop.choice() >= 10)) {
+      head.setBackground(m.round(m.panel));
+      column.setBackground(m.round(m.bg));
+      column.setPadding(m.dp(6), 0, m.dp(6), m.dp(6));
     }
     if (landscape) column.addView(head, -1, -2);
     else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
@@ -419,6 +423,14 @@ final class Playing {
     repeat.setOnClickListener(v -> m.repeat.performClick());
     download = m.icon(actions, 1);
     download.setOnClickListener(v -> m.shelf.download(o.current));
+    m.search.clearFocus();
+    m.getSystemService(android.view.inputmethod.InputMethodManager.class)
+        .hideSoftInputFromWindow(m.root.getWindowToken(), 0);
+    dialog
+        .getWindow()
+        .setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     dialog.setContentView(page);
     dialog.getWindow().setWindowAnimations(0);
     dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
@@ -581,12 +593,16 @@ final class Playing {
     toggle.setImageResource(
         Audio.live != null && Audio.live.playing ? R.drawable.pause : R.drawable.start);
     toggle.setContentDescription(m.play.getContentDescription());
-    download.setImageResource(Offline.has(shown) ? R.drawable.saved : R.drawable.download);
-    download.setColorFilter(m.accent);
-    download.setContentDescription(
-        Offline.has(shown)
-            ? t("✓  İndirildi · Kopyayı sil", "✓  Downloaded · Remove copy")
-            : t("↓  Çevrimdışı indir", "↓  Save offline"));
+    boolean saved = Offline.has(shown);
+    m.mode(
+        download,
+        saved ? R.drawable.saved : R.drawable.download,
+        false,
+        saved
+            ? t("İndirildi · Kopyayı sil", "Downloaded · Remove copy")
+            : t("Çevrimdışı indir", "Save offline"));
+    download.setActivated(saved);
+    if (saved) download.setColorFilter(m.accent);
     tick();
   }
 

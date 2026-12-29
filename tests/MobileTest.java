@@ -2035,6 +2035,7 @@ public class MobileTest {
       find(settings.body, "Arka plan").performClick();
       wall(i + 10);
       assertEquals(10 + i, Backdrop.choice());
+      assertEquals(92, Backdrop.visibility(10 + i));
     }
     settings.dialog.dismiss();
     o.current = "demo:0";
@@ -2131,5 +2132,77 @@ public class MobileTest {
     assertEquals(1, f.zoom, 0);
     find(content(f.dialog), "Vazgeç").performClick();
     assertEquals(0, Backdrop.choice());
+  }
+
+  private void verifyDock(Main m, String name) throws Exception {
+    prefs.edit().putBoolean("glass", true).putInt("wall", 12).apply();
+    m.render();
+    o.current = "demo:blue";
+    o.titles.put(o.current, "Gece Yolculuğu");
+    Catalog.attach("demo:f", "Sahil", o.titles.keySet());
+    m.refreshList();
+    m.search.requestFocus();
+    m.title.performClick();
+    settle();
+    Playing p = m.playing;
+    assertFalse(m.search.hasFocus());
+    assertEquals(
+        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN,
+        p.dialog.getWindow().getAttributes().softInputMode
+            & WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE);
+    WindowInsets insets =
+        new WindowInsets.Builder()
+            .setInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars(), Insets.of(0, m.dp(26), 0, m.dp(24)))
+            .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, m.dp(26), 0, m.dp(24)))
+            .build();
+    p.page.dispatchApplyWindowInsets(insets);
+    assertTrue(p.download.getBackground() instanceof Glass);
+    prefs.edit().putString(Offline.PREFIX + o.current, "test-copy").apply();
+    p.refresh();
+    assertTrue(p.download.isActivated());
+    assertTrue(p.download.getBackground() instanceof Glass);
+    assertTrue(p.download.getContentDescription().toString().contains("İndirildi"));
+    render(p.page, name);
+    View card = (View) p.title.getParent();
+    assertEquals(m.dp(40), p.page.getHeight() - card.getBottom());
+    assertEquals(p.art.getWidth(), p.art.getHeight());
+    assertTrue(p.art.getWidth() <= m.dp(220) && p.art.getWidth() > 0);
+    ViewGroup controls = (ViewGroup) p.download.getParent();
+    for (int i = 0; i < 5; i++) {
+      View control = controls.getChildAt(i);
+      assertTrue(control.getHeight() >= m.dp(48));
+      assertTrue(control.getWidth() >= m.dp(48));
+      assertNotNull(control.getBackground());
+    }
+    controls.getChildAt(2).performClick();
+    assertTrue(m.car.shown);
+    assertNull(m.transition.owner);
+    assertEquals(1, m.car.screen.getAlpha(), 0);
+    m.onBackPressed();
+    m.title.performClick();
+    p.queue.performClick();
+    assertTrue(p.panel.isShowing());
+    p.panel.onBackPressed();
+    idle();
+    assertTrue(p.dialog.isShowing());
+    controls = (ViewGroup) p.download.getParent();
+    controls.getChildAt(2).performClick();
+    assertTrue(m.car.shown);
+    assertNull(m.transition.owner);
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h850dp-xhdpi")
+  public void tallDock() throws Exception {
+    verifyDock(launch(), "tall-player");
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h600dp-xhdpi")
+  public void shortDock() throws Exception {
+    verifyDock(launch(), "short-player");
   }
 }
