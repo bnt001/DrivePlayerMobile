@@ -49,8 +49,9 @@ final class FolderPicker {
         names.add(page.labels.get(i).substring(3));
       }
     ListView rows = new ListView(m);
+    Sheet sheet = new Sheet(m);
     AlertDialog dialog =
-        new AlertDialog.Builder(m)
+        sheet
             .setTitle(name)
             .setView(rows)
             .setNegativeButton(android.R.string.cancel, null)
@@ -60,6 +61,7 @@ final class FolderPicker {
       dialog.setButton(
           -3, t("↑ Üst", "↑ Up"), (android.content.DialogInterface.OnClickListener) null);
     dialog.show();
+    sheet.style(dialog);
     Runnable count =
         () -> {
           Button add = dialog.getButton(-1);
@@ -102,6 +104,9 @@ final class FolderPicker {
             LinearLayout row = new LinearLayout(dialog.getContext());
             row.setGravity(Gravity.CENTER_VERTICAL);
             CheckBox pick = new CheckBox(row.getContext());
+            pick.setButtonTintList(android.content.res.ColorStateList.valueOf(m.accent));
+            pick.setTextColor(0xfffaf8ff);
+            row.setBackground(m.round(m.panel));
             pick.setText(i == 0 ? t("Bu klasördeki parçalar", "Tracks in this folder") : label);
             pick.setChecked(chosen.containsKey(key));
             pick.setMinHeight(m.dp(56));
@@ -115,6 +120,7 @@ final class FolderPicker {
             if (i != 0) {
               TextView open = new TextView(row.getContext());
               open.setText("›");
+              open.setTextColor(m.accent);
               open.setTextSize(32);
               open.setGravity(Gravity.CENTER);
               open.setContentDescription(t("Alt klasörleri aç · ", "Browse subfolders · ") + label);
@@ -135,7 +141,7 @@ final class FolderPicker {
     if (!valid()) return;
     AtomicBoolean stop = new AtomicBoolean();
     AlertDialog progress =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle("Google Drive")
             .setMessage(t("Klasörler okunuyor…", "Reading folders…"))
             .setNegativeButton(android.R.string.cancel, (d, i) -> stop.set(true))
@@ -173,7 +179,7 @@ final class FolderPicker {
                 () -> {
                   if (stop.get() || !progress.isShowing() || !valid()) return;
                   progress.dismiss();
-                  new AlertDialog.Builder(m)
+                  new Sheet(m)
                       .setTitle(t("Kitaplık değişmedi", "Library unchanged"))
                       .setMessage(Drive.diagnosis(error, "FOLDERS"))
                       .setPositiveButton(

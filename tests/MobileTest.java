@@ -375,7 +375,8 @@ public class MobileTest {
     assertTrue(m.playing.folder.getText().toString().contains("Road"));
     m.playing.folder.performClick();
     idle();
-    assertEquals(4, ShadowAlertDialog.getLatestAlertDialog().getListView().getCount());
+    assertEquals(4, m.tab);
+    assertEquals(1, m.visible.size());
     assertFalse(Catalog.valid("../escape"));
     assertFalse(Catalog.valid("bad\nline"));
     assertTrue(Catalog.valid("Şehir"));
@@ -685,11 +686,13 @@ public class MobileTest {
     assertEquals("drive:b", Catalog.parents.get("drive:y"));
     m.folderTab.performClick();
     idle();
-    ListView folders = ShadowAlertDialog.getLatestAlertDialog().getListView();
-    assertEquals(4, folders.getCount());
-    assertTrue(folders.getItemAtPosition(1).toString().contains("1"));
-    clickItem(1);
-    assertEquals(4, ShadowAlertDialog.getLatestAlertDialog().getListView().getCount());
+    assertEquals(3, m.list.getCount());
+    assertEquals(Integer.valueOf(1), m.sources.counts.get("drive:a"));
+    m.sources.getView(1, null, m.list).performClick();
+    assertEquals(4, m.tab);
+    assertEquals(1, m.visible.size());
+    m.sources.back.performClick();
+    assertEquals(3, m.tab);
   }
 
   @Test
@@ -806,6 +809,102 @@ public class MobileTest {
 
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h780dp-xhdpi")
+  public void compactFoldersQueue() throws Exception {
+    prefs.edit().putBoolean("oled", true).apply();
+    Main m = launch();
+    o.current = "demo:1";
+    o.titles.put(o.current, "Gece Treni.mp3");
+    o.titles.put("demo:2", "Kuzey.wav");
+    o.titles.put("demo:3", "Yol.m4a");
+    Catalog.attach("drive:sample", "Akşam Yolu", java.util.Arrays.asList(o.current, "demo:2"));
+    Catalog.attach("demo:local", "Hafta Sonu", java.util.Collections.singleton("demo:3"));
+    o.queue.add("demo:2");
+    save(true);
+    m.folderTab.performClick();
+    idle();
+    render(m.root, "folders");
+    assertEquals(3, m.tab);
+    assertTrue(m.folderTab.isSelected());
+    assertEquals(2, m.list.getCount());
+    assertEquals(View.VISIBLE, m.mini.getVisibility());
+    for (View v : new View[] {m.shuffle, m.repeat, m.queue, m.play, m.previous, m.next}) {
+      assertTrue(v.getWidth() >= m.dp(48));
+      assertTrue(v.getHeight() >= m.dp(48));
+      assertTrue(v.getRight() <= ((View) v.getParent()).getWidth());
+    }
+    m.list.getChildAt(0).performClick();
+    idle();
+    assertEquals(4, m.tab);
+    assertEquals(2, m.visible.size());
+    m.sources.action.performClick();
+    idle();
+    AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+    assertEquals(3, sheet.getListView().getCount());
+    assertEquals(
+        Gravity.BOTTOM, sheet.getWindow().getAttributes().gravity & Gravity.VERTICAL_GRAVITY_MASK);
+    sheet.dismiss();
+    m.queue.performClick();
+    assertTrue(m.queue.isSelected());
+    assertEquals(1, m.visible.size());
+    m.title.performClick();
+    idle();
+    assertTrue(m.playing.queue.isSelected());
+    m.playing.close();
+    m.onBackPressed();
+    assertEquals(4, m.tab);
+    m.title.performClick();
+    idle();
+    assertFalse(m.playing.queue.isSelected());
+    m.playing.queue.performClick();
+    idle();
+    assertEquals(2, m.tab);
+    assertFalse(m.playing.dialog.isShowing());
+    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(2).performClick();
+    assertTrue(o.queue.isEmpty());
+    assertTrue(o.titles.containsKey("demo:2"));
+    m.sources.back.performClick();
+    m.sources.back.performClick();
+    assertEquals(3, m.tab);
+    m.sources.action.performClick();
+    idle();
+    AlertDialog add = ShadowAlertDialog.getLatestAlertDialog();
+    assertEquals(3, add.getListView().getCount());
+    assertEquals(m.accent, add.getButton(-2).getCurrentTextColor());
+    View panel = add.getWindow().getDecorView();
+    panel.measure(
+        View.MeasureSpec.makeMeasureSpec(m.dp(340), View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(m.dp(690), View.MeasureSpec.AT_MOST));
+    panel.layout(0, 0, panel.getMeasuredWidth(), panel.getMeasuredHeight());
+    assertTrue(panel.getHeight() > m.dp(180));
+    Bitmap img = Bitmap.createBitmap(panel.getWidth(), panel.getHeight(), Bitmap.Config.ARGB_8888);
+    panel.draw(new Canvas(img));
+    try (FileOutputStream out = new FileOutputStream("build/screens/source-panel.png")) {
+      img.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+    add.dismiss();
+    english = true;
+    prefs
+        .edit()
+        .putBoolean("custom", true)
+        .putInt("background", 0xff071e2b)
+        .putInt("surface", 0xff103149)
+        .putInt("accent", 0xff76cbff)
+        .apply();
+    m.render();
+    idle();
+    m.carButton.performClick();
+    idle();
+    assertEquals(0xff76cbff, m.car.cover.theme);
+    assertEquals("Exit", m.car.exit.getText().toString());
+    render(m.car.screen, "car-custom");
+    m.car.exit.performClick();
+    m.queue.performClick();
+    assertTrue(m.queue.getContentDescription().toString().startsWith("Queue"));
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
   public void screens() throws Exception {
     prefs.edit().putBoolean("oled", true).commit();
     Main m = Robolectric.buildActivity(Main.class).setup().get();
@@ -829,6 +928,7 @@ public class MobileTest {
     m.repeat.performClick();
     assertTrue(m.shuffle.isSelected());
     assertTrue(m.repeat.isSelected());
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
     render(m.root, "library");
     m.title.performClick();
     idle();
@@ -856,11 +956,13 @@ public class MobileTest {
   }
 
   void render(View v, String name) throws Exception {
+    int width = v.getResources().getConfiguration().screenWidthDp * 2,
+        height = v.getResources().getConfiguration().screenHeightDp * 2;
     v.measure(
-        View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
-        View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
-    v.layout(0, 0, 780, 1688);
-    Bitmap b = Bitmap.createBitmap(780, 1688, Bitmap.Config.ARGB_8888);
+        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+    v.layout(0, 0, width, height);
+    Bitmap b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
     v.draw(new Canvas(b));
     File dir = new File("build/screens");
     dir.mkdirs();

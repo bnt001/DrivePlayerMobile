@@ -98,7 +98,7 @@ final class Offline {
     ProgressBar bar = new ProgressBar(m, null, android.R.attr.progressBarStyleHorizontal);
     bar.setMax(100);
     AlertDialog d =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(t("Çevrimdışı kaydet", "Save offline"))
             .setMessage(t("Alan kontrol ediliyor…", "Checking storage…"))
             .setView(bar)
@@ -204,7 +204,7 @@ final class Offline {
                   d.dismiss();
                   m.refreshList();
                   if (!cancelled.get())
-                    new AlertDialog.Builder(m)
+                    new Sheet(m)
                         .setTitle(t("İndirilenler", "Downloads"))
                         .setMessage(result)
                         .setPositiveButton(android.R.string.ok, null)

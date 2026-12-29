@@ -22,7 +22,7 @@ final class Playing {
   Cover art;
   TextView title, folder, toggle, time, download;
   SeekBar position;
-  ImageButton shuffle, repeat;
+  ImageButton shuffle, repeat, queue;
   String shown = "";
 
   Playing(Main m) {
@@ -63,6 +63,7 @@ final class Playing {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     String key = "";
     Bitmap bitmap;
+    int theme;
 
     Cover(Context c) {
       super(c);
@@ -136,6 +137,10 @@ final class Playing {
         int base = Math.floorMod(key.hashCode(), 110) + 150;
         int a = Color.HSVToColor(new float[] {base, .64f, .95f}),
             b = Color.HSVToColor(new float[] {base + 56, .7f, .65f});
+        if (theme != 0) {
+          a = theme;
+          b = Main.tint(0xff09091a, theme, .33f);
+        }
         p.setShader(
             new LinearGradient(
                 0, 0, 400, 380, new int[] {a, b, 0xff100d25}, null, Shader.TileMode.CLAMP));
@@ -158,7 +163,7 @@ final class Playing {
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(15);
         p.setLetterSpacing(.15f);
-        c.drawText("DRIVE  /  PLAYER", 23, 41, p);
+        if (theme == 0) c.drawText("DRIVE  /  PLAYER", 23, 41, p);
         for (int i = 0; i < 42; i++) {
           float h = 6 + Math.abs((float) Math.sin(i * .54 + base)) * 32;
           float x = 25 + i * 8.5f;
@@ -253,7 +258,16 @@ final class Playing {
         .setContentDescription(t("Sonraki", "Next"));
     repeat = m.icon(buttons, 0);
     repeat.setOnClickListener(v -> m.repeat.performClick());
-    download = text(column, "", 15, 52, () -> m.shelf.download(o.current));
+    LinearLayout actions = new LinearLayout(m);
+    actions.setGravity(Gravity.CENTER_VERTICAL);
+    column.addView(actions, -1, -2);
+    queue = m.icon(actions, 0);
+    queue.setOnClickListener(
+        v -> {
+          close();
+          if (m.tab != 2) m.openQueue();
+        });
+    download = text(actions, "", 15, 52, () -> m.shelf.download(o.current));
     download.setTextColor(m.accent);
     dialog.setContentView(page);
     dialog.show();
@@ -286,6 +300,7 @@ final class Playing {
         o.repeat == 2 ? R.drawable.one : R.drawable.repeat,
         o.repeat != 0,
         m.repeat.getContentDescription().toString());
+    m.mode(queue, R.drawable.queue, m.tab == 2, m.queue.getContentDescription().toString());
     toggle.setText(Audio.live != null && Audio.live.playing ? "Ⅱ" : "▶");
     toggle.setContentDescription(m.play.getContentDescription());
     download.setText(

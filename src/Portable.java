@@ -53,7 +53,7 @@ final class Portable {
 
   void choose() {
     AlertDialog.Builder b =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(folder)
             .setMessage(
                 t(
@@ -82,7 +82,7 @@ final class Portable {
   }
 
   void confirm() {
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle(owner)
         .setMessage(
             t(
@@ -173,7 +173,7 @@ final class Portable {
 
   void start(String token) {
     dialog =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(t("Dışa aktarılıyor", "Exporting"))
             .setMessage(folder)
             .setNegativeButton(android.R.string.cancel, (d, i) -> cancelled = true)

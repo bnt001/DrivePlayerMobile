@@ -99,7 +99,7 @@ final class Updates {
             m.runOnUiThread(
                 () -> {
                   if (alive())
-                    new AlertDialog.Builder(m)
+                    new Sheet(m)
                         .setTitle(tag + (pre ? t(" · Önizleme", " · Preview") : ""))
                         .setMessage(
                             t(
@@ -195,7 +195,7 @@ final class Updates {
   void install(File verified) {
     try {
       if (!m.getPackageManager().canRequestPackageInstalls()) {
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(t("Kurulum izni", "Installation permission"))
             .setMessage(
                 t(

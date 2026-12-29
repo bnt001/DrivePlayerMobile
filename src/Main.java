@@ -23,6 +23,11 @@ public class Main extends Activity {
   boolean compact, large;
 
   protected void onSaveInstanceState(Bundle state) {
+    state.putInt("tab", tab);
+    state.putString("source", source);
+    state.putInt("returnTab", returnTab);
+    state.putString("returnSource", returnSource);
+    state.putString("returnQuery", returnQuery);
     state.putBoolean("checkingDrive", drive.checkingPermission());
     if (!drive.checkingPermission()) state.putString("pendingAccount", drive.pending);
     state.putString("export", shelf.exporting);
@@ -37,6 +42,9 @@ public class Main extends Activity {
 
   public void onBackPressed() {
     if (car.shown) car.leave();
+    else if (tab == 2) leaveQueue();
+    else if (tab == 3) section(0, null);
+    else if (tab == 4) section(3, null);
     else super.onBackPressed();
   }
 
@@ -54,7 +62,53 @@ public class Main extends Activity {
   Playing.Cover miniCover;
   LinearLayout mini;
   ImageButton shuffle, repeat;
-  TextView[] tabs = new TextView[3];
+  TextView[] tabs = new TextView[2];
+  ImageButton queue;
+  LinearLayout bar;
+  final Sources sources = new Sources(this);
+  int returnTab;
+  String source, returnSource, returnQuery;
+
+  static int tint(int base, int accent, float fraction) {
+    return android.graphics.Color.rgb(
+        (int)
+            (android.graphics.Color.red(base) * (1 - fraction)
+                + android.graphics.Color.red(accent) * fraction),
+        (int)
+            (android.graphics.Color.green(base) * (1 - fraction)
+                + android.graphics.Color.green(accent) * fraction),
+        (int)
+            (android.graphics.Color.blue(base) * (1 - fraction)
+                + android.graphics.Color.blue(accent) * fraction));
+  }
+
+  void section(int index, String key) {
+    tab = index;
+    source = key;
+    search.setText("");
+    search.clearFocus();
+    getSystemService(android.view.inputmethod.InputMethodManager.class)
+        .hideSoftInputFromWindow(root.getWindowToken(), 0);
+    refreshList();
+    list.setSelection(0);
+  }
+
+  void leaveQueue() {
+    section(returnTab, returnSource);
+    if (returnQuery != null) search.setText(returnQuery);
+  }
+
+  void openQueue() {
+    if (tab == 2) {
+      leaveQueue();
+      return;
+    }
+    returnTab = tab;
+    returnSource = source;
+    returnQuery = search.getText().toString();
+    section(2, null);
+  }
+
   ProgressBar seek;
   EditText search;
   ArrayList<String> visible = new ArrayList<>();
@@ -118,6 +172,11 @@ public class Main extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     if (state != null) {
+      tab = state.getInt("tab");
+      source = state.getString("source");
+      returnTab = state.getInt("returnTab");
+      returnSource = state.getString("returnSource");
+      returnQuery = state.getString("returnQuery");
       shelf.exporting = state.getString("export");
       shelf.edit.restore(state);
     }
@@ -179,8 +238,8 @@ public class Main extends Activity {
     label(head, "＋", 24, 0, this::add).setContentDescription(t("Kaynak ekle", "Add source"));
     label(head, "⋮", 26, 0, this::settings).setContentDescription(t("Ayarlar", "Settings"));
     LinearLayout nav = row();
-    String[] names = {t("Tümü", "All"), t("Favoriler", "Favorites"), t("Sıra", "Queue")};
-    for (int i = 0; i < 3; i++) {
+    String[] names = {t("Tümü", "All"), t("Favoriler", "Favorites")};
+    for (int i = 0; i < tabs.length; i++) {
       int n = i;
       tabs[i] =
           label(
@@ -189,12 +248,11 @@ public class Main extends Activity {
               14,
               1,
               () -> {
-                tab = n;
-                refreshList();
+                section(n, null);
               });
     }
     shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
-    folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, shelf::folders);
+    folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, () -> section(3, null));
     for (int i = 0; i < nav.getChildCount(); i++)
       ((TextView) nav.getChildAt(i))
           .setAutoSizeTextTypeUniformWithConfiguration(
@@ -204,21 +262,14 @@ public class Main extends Activity {
     search.setSingleLine();
     search.setHint(t("Parça ara", "Search tracks"));
     search.setTextSize(16);
-    search.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+    GradientDrawable field = round(panel);
+    field.setStroke(dp(1), tint(panel, accent, .24f));
+    search.setBackground(field);
+    search.setPadding(dp(15), 0, dp(10), 0);
+    search.setHintTextColor(muted);
+    search.setTextColor(0xfffaf8ff);
+    sources.attach(tools);
     tools.addView(search, new LinearLayout.LayoutParams(0, dp(48), 1));
-    shuffle = icon(tools, 0);
-    shuffle.setOnClickListener(
-        v -> {
-          o.shuffle = !o.shuffle;
-          o.refill();
-          save(false);
-        });
-    repeat = icon(tools, 0);
-    repeat.setOnClickListener(
-        v -> {
-          o.repeat = (o.repeat + 1) % 3;
-          save(false);
-        });
     search.addTextChangedListener(
         new TextWatcher() {
           public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -234,7 +285,11 @@ public class Main extends Activity {
     empty.setGravity(Gravity.CENTER);
     empty.setTextColor(muted);
     empty.setTextSize(17);
-    empty.setOnClickListener(v -> add());
+    empty.setOnClickListener(
+        v -> {
+          if (tab == 2) section(0, null);
+          else add();
+        });
     root.addView(empty, new LinearLayout.LayoutParams(-1, 0, 1));
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
     list.setEmptyView(empty);
@@ -244,7 +299,7 @@ public class Main extends Activity {
     mini = new LinearLayout(this);
     mini.setOrientation(1);
     mini.setBackground(round(panel));
-    LinearLayout bar = new LinearLayout(this);
+    bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     bar.setPadding(dp(7), 0, dp(4), 0);
     mini.addView(bar, -1, dp(66));
@@ -283,6 +338,25 @@ public class Main extends Activity {
     LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, dp(4));
     line.setMargins(dp(12), 0, dp(12), dp(4));
     mini.addView(seek, line);
+    LinearLayout foot = new LinearLayout(this);
+    foot.setGravity(Gravity.CENTER_VERTICAL);
+    foot.setPadding(dp(7), 0, dp(7), dp(3));
+    mini.addView(foot, -1, dp(52));
+    shuffle = icon(foot, 1);
+    shuffle.setOnClickListener(
+        v -> {
+          o.shuffle = !o.shuffle;
+          o.refill();
+          save(false);
+        });
+    repeat = icon(foot, 1);
+    repeat.setOnClickListener(
+        v -> {
+          o.repeat = (o.repeat + 1) % 3;
+          save(false);
+        });
+    queue = icon(foot, 1);
+    queue.setOnClickListener(v -> openQueue());
     LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(-1, -2);
     box.setMargins(0, dp(8), 0, dp(6));
     root.addView(mini, box);
@@ -300,7 +374,7 @@ public class Main extends Activity {
   }
 
   void clearLibrary() {
-    new AlertDialog.Builder(this)
+    new Sheet(this)
         .setMessage(
             t(
                 "Listeler, favoriler, sıra ve çevrimdışı kopyalar silinir. Kaynaklar korunur.",
@@ -349,17 +423,23 @@ public class Main extends Activity {
   }
 
   void mode(ImageButton v, int image, boolean selected, String description) {
-    v.setBackground(round(selected ? accent : panel));
+    GradientDrawable tile = round(selected ? accent : panel);
+    if (v == shuffle || v == queue || v == repeat) {
+      tile = round(selected ? tint(panel, accent, .13f) : panel);
+      if (selected) tile.setStroke(dp(1), accent);
+    }
+    v.setBackground(tile);
     selectedFeedback(v, selected);
     v.setContentDescription(description);
     v.setTooltipText(description);
     v.setImageResource(image);
-    v.setColorFilter(selected ? bg : muted);
+    v.setColorFilter(selected ? (v == shuffle || v == queue || v == repeat ? accent : bg) : muted);
   }
 
   void add() {
-    new AlertDialog.Builder(this)
+    new Sheet(this)
         .setTitle(t("Kaynak ekle", "Add source"))
+        .setNegativeButton(t("Kapat", "Close"), null)
         .setItems(
             new String[] {
               "Google Drive", t("Yerel dosyalar", "Local files"), t("Klasör seç", "Choose folder")
@@ -496,16 +576,38 @@ public class Main extends Activity {
             r = new LinearLayout(Main.this);
             r.setPadding(dp(8), dp(compact ? 0 : 6), dp(4), dp(compact ? 0 : 6));
             r.setBackground(round(panel));
-            label(r, "", large ? 19 : 16, 1, null).setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout texts = new LinearLayout(Main.this);
+            texts.setOrientation(1);
+            texts.setGravity(Gravity.CENTER_VERTICAL);
+            texts.setPadding(dp(9), 0, 0, 0);
+            r.addView(texts, new LinearLayout.LayoutParams(0, dp(compact ? 48 : 56), 1));
+            for (int j = 0; j < 2; j++) {
+              TextView line = new TextView(Main.this);
+              line.setSingleLine();
+              line.setEllipsize(TextUtils.TruncateAt.END);
+              line.setTextSize(j == 0 ? (large ? 19 : 16) : 13);
+              line.setTypeface(null, j == 0 ? 1 : 0);
+              texts.addView(line, -1, -2);
+            }
             icon(r, 0);
             icon(r, 0);
           }
-          TextView name = (TextView) r.getChildAt(0);
+          LinearLayout name = (LinearLayout) r.getChildAt(0);
           ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(2);
-          name.setText((id.equals(o.current) ? "▶  " : "♫  ") + Catalog.title(id));
-          name.setTextColor(id.equals(o.current) ? accent : 0xfffaf8ff);
+          TextView track = (TextView) name.getChildAt(0), detail = (TextView) name.getChildAt(1);
+          boolean current = id.equals(o.current);
+          track.setText((current ? "▶  " : "") + Catalog.title(id));
+          track.setTextColor(current ? accent : 0xfffaf8ff);
+          detail.setVisibility(compact ? View.GONE : View.VISIBLE);
+          detail.setText(Catalog.folderName(id));
+          detail.setTextColor(accent);
+          name.setFocusable(true);
           name.setOnClickListener(
               v -> {
+                if (tab == 4) {
+                  shelf.play(new ArrayList<>(visible), i);
+                  return;
+                }
                 if (tab == 2) o.queue.remove(id);
                 command("open", id);
               });
@@ -544,20 +646,30 @@ public class Main extends Activity {
 
   void refreshList() {
     visible.clear();
+    if (tab == 4 && !Catalog.folders.containsKey(source)) tab = 3;
+    sources.update();
     String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
     for (String id : tab == 2 ? o.queue : o.titles.keySet()) {
-      if ((tab != 1 || o.stars.contains(id))
+      if (tab != 3
+          && (tab != 4 || source.equals(Catalog.parents.get(id)))
+          && (tab != 1 || o.stars.contains(id))
           && o.titles.get(id).toLowerCase(Locale.ROOT).contains(query)) visible.add(id);
     }
-    for (int i = 0; i < 3; i++) highlight(tabs[i], i == tab);
+    for (int i = 0; i < tabs.length; i++) highlight(tabs[i], i == tab);
     empty.setText(
         o.titles.isEmpty()
             ? t("＋  Müzik ekle\n\nDrive veya telefon", "＋  Add music\n\nDrive or phone")
             : t("Liste boş", "List empty"));
+    if (tab == 2)
+      empty.setText(t("Sıra boş · ＋ ile parça ekle", "Queue empty · Add a track with ＋"));
+    if (tab == 3) empty.setText(t("＋  Kaynak ekle", "＋  Add source"));
+    if (tab == 4) empty.setText(t("Parça bulunamadı", "No tracks found"));
     adapter.notifyDataSetChanged();
     String lastTitle = title.getText().toString();
     boolean has = o.titles.containsKey(o.current);
-    mini.setVisibility(has ? View.VISIBLE : View.GONE);
+    bar.setVisibility(has ? View.VISIBLE : View.GONE);
+    seek.setVisibility(has ? View.VISIBLE : View.GONE);
+    mode(queue, R.drawable.queue, tab == 2, t("Sıra", "Queue") + " · " + o.queue.size());
     miniCover.bind(has ? o.current : "");
     title.setText(has ? Catalog.title(o.current) : "");
     subtitle.setText(

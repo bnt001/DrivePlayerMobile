@@ -1,0 +1,124 @@
+package io.github.bnt001.driveplayermobile;
+
+import static io.github.bnt001.driveplayermobile.Library.*;
+
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+
+// Folders use the same viewport and persistent transport as the track list.
+final class Sources extends BaseAdapter {
+  final Main m;
+  final ArrayList<String> ids = new ArrayList<>();
+  final Map<String, Integer> counts = new HashMap<>();
+  LinearLayout header;
+  TextView back, heading, action;
+
+  Sources(Main main) {
+    m = main;
+  }
+
+  void attach(LinearLayout tools) {
+    header = new LinearLayout(m);
+    tools.addView(header, new LinearLayout.LayoutParams(0, -1, 1));
+    header.setGravity(Gravity.CENTER_VERTICAL);
+    back = m.label(header, "‹", 30, 0, () -> m.onBackPressed());
+    back.setContentDescription(t("Geri", "Back"));
+    heading = m.label(header, "", 18, 1, null);
+    heading.setGravity(Gravity.CENTER_VERTICAL);
+    heading.setTypeface(null, 1);
+    heading.setPadding(m.dp(8), 0, 0, 0);
+    heading.setAccessibilityHeading(true);
+    action =
+        m.label(
+            header,
+            "＋",
+            23,
+            0,
+            () -> {
+              if (m.tab == 3) m.add();
+              else if (m.tab == 4) m.shelf.actions(m.source);
+            });
+  }
+
+  void update() {
+    boolean overview = m.tab == 3, detail = m.tab == 4, queue = m.tab == 2;
+    m.highlight(m.folderTab, overview || detail);
+    m.search.setVisibility(m.tab < 2 ? View.VISIBLE : View.GONE);
+    header.setVisibility(m.tab >= 2 ? View.VISIBLE : View.GONE);
+    if (overview) {
+      ids.clear();
+      ids.addAll(Catalog.folders.keySet());
+      counts.clear();
+      for (String key : Catalog.parents.values()) counts.merge(key, 1, Integer::sum);
+      notifyDataSetChanged();
+    }
+    heading.setText(
+        overview
+            ? t("Klasörler", "Folders") + "  ·  " + ids.size()
+            : queue
+                ? t("Çalma sırası", "Queue") + "  ·  " + o.queue.size()
+                : detail ? Catalog.folders.get(m.source) : "");
+    action.setVisibility(queue ? View.GONE : View.VISIBLE);
+    action.setText(overview ? "＋" : "⋯");
+    action.setContentDescription(
+        overview ? t("Kaynak ekle", "Add source") : t("Klasör işlemleri", "Folder actions"));
+    action.setTextColor(m.accent);
+    BaseAdapter active = overview ? this : m.adapter;
+    if (m.list.getAdapter() != active) m.list.setAdapter(active);
+  }
+
+  public int getCount() {
+    return ids.size();
+  }
+
+  public String getItem(int i) {
+    return ids.get(i);
+  }
+
+  public long getItemId(int i) {
+    return i;
+  }
+
+  public View getView(int i, View old, ViewGroup parent) {
+    String key = ids.get(i);
+    LinearLayout row = new LinearLayout(m);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    row.setPadding(m.dp(14), m.dp(13), m.dp(8), m.dp(13));
+    row.setBackground(m.round(m.panel));
+    ImageView icon = new ImageView(m);
+    icon.setImageResource(R.drawable.folder);
+    icon.setScaleType(ImageView.ScaleType.CENTER);
+    icon.setColorFilter(m.accent);
+    icon.setBackground(m.round(Main.tint(m.panel, m.accent, .14f)));
+    row.addView(icon, m.dp(48), m.dp(48));
+    LinearLayout info = new LinearLayout(m);
+    info.setOrientation(1);
+    info.setPadding(m.dp(14), 0, 0, 0);
+    row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+    TextView name = new TextView(m);
+    name.setText(Catalog.folders.get(key));
+    name.setTextSize(m.large ? 20 : 17);
+    name.setTypeface(null, 1);
+    name.setTextColor(0xfffaf8ff);
+    name.setMaxLines(2);
+    name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    info.addView(name);
+    TextView detail = new TextView(m);
+    detail.setTextSize(14);
+    detail.setTextColor(m.accent);
+    int n = counts.getOrDefault(key, 0);
+    detail.setText(
+        (key.startsWith("drive:") ? "Google Drive" : t("Cihaz", "Device"))
+            + "   ·   "
+            + n
+            + t(" parça", n == 1 ? " track" : " tracks"));
+    info.addView(detail);
+    TextView arrow = m.label(row, "›", 27, 0, null);
+    arrow.setTextColor(m.muted);
+    arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    row.setFocusable(true);
+    row.setOnClickListener(v -> m.section(4, key));
+    return row;
+  }
+}

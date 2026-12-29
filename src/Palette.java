@@ -123,7 +123,7 @@ final class Palette {
     error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     body.addView(error);
     dialog =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(t("Özel renkler", "Custom colors"))
             .setView(scroll)
             .setPositiveButton(

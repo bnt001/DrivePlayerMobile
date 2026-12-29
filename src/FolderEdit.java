@@ -92,7 +92,7 @@ final class FolderEdit {
                           + " uygulamaların bağlantıları etkilenebilir.",
                       "Select the parent folder and grant write access. This changes the source"
                           + " name and can affect links in other apps.");
-          new AlertDialog.Builder(m)
+          new Sheet(m)
               .setTitle(t("Kaynağı yeniden adlandır", "Rename source"))
               .setMessage(folders.get(key) + " → " + name + "\n\n" + hint)
               .setPositiveButton(
@@ -256,7 +256,7 @@ final class FolderEdit {
                       || !Drive.user().equals(owner)) return;
                   if (!ok) {
                     String source = key;
-                    new AlertDialog.Builder(m)
+                    new Sheet(m)
                         .setTitle("Google Drive")
                         .setMessage(
                             t(

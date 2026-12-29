@@ -2,7 +2,7 @@ package io.github.bnt001.driveplayermobile;
 
 import static io.github.bnt001.driveplayermobile.Library.*;
 
-import android.graphics.Color;
+import android.graphics.*;
 import android.text.TextUtils;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
@@ -11,12 +11,61 @@ import android.widget.*;
 final class CarScreen {
   final Main m;
   LinearLayout screen;
-  TextView title, play, exit, previous, next;
+  TextView title, exit;
+  ImageButton play, previous, next;
   ImageButton shuffle, repeat;
   boolean shown;
   Playing.Cover cover;
   TextView folder;
-  static final int MINT = 0xff79ffd0, CARD = 0xff20262b;
+
+  // A stationary album dial. Nothing moves or polls while driving.
+  final class Dial extends Playing.Cover {
+    final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Path circle = new Path();
+
+    Dial() {
+      super(m);
+      theme = m.accent;
+    }
+
+    protected void onDraw(Canvas canvas) {
+      float x = getWidth() / 2f, y = getHeight() / 2f, r = Math.min(x, y) * .96f;
+      if (r <= 1) return;
+      rim.setColor(m.panel);
+      canvas.drawCircle(x, y, r, rim);
+      rim.setStrokeWidth(Math.max(1, r * .009f));
+      rim.setStrokeCap(Paint.Cap.ROUND);
+      canvas.save();
+      for (int i = 0; i < 72; i++) {
+        rim.setColor(i % 6 == 0 ? m.accent : Main.tint(m.panel, m.accent, .38f));
+        canvas.drawLine(x, y - r * .97f, x, y - r * (i % 6 == 0 ? .905f : .935f), rim);
+        canvas.rotate(5, x, y);
+      }
+      canvas.restore();
+      circle.reset();
+      circle.addCircle(x, y, r * .87f, Path.Direction.CW);
+      canvas.save();
+      canvas.clipPath(circle);
+      canvas.scale(.89f, .89f, x, y);
+      super.onDraw(canvas);
+      canvas.restore();
+    }
+  }
+
+  ImageButton transport(LinearLayout parent, int drawable, float weight, Runnable onClick) {
+    ImageButton b = modeButton(parent, onClick);
+    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+    lp.weight = weight;
+    b.setImageResource(drawable);
+    b.setColorFilter(Color.WHITE);
+    b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    int pad = m.dp(m.getResources().getConfiguration().screenHeightDp < 480 ? 17 : 22);
+    b.setPadding(pad, pad, pad, pad);
+    android.graphics.drawable.GradientDrawable tile = m.round(m.panel);
+    tile.setCornerRadius(m.dp(30));
+    b.setBackground(tile);
+    return b;
+  }
 
   CarScreen(Main m) {
     this.m = m;
@@ -65,7 +114,7 @@ final class CarScreen {
     v.setTextSize(size);
     v.setTextColor(Color.WHITE);
     v.setTypeface(null, 1);
-    v.setBackground(m.round(CARD));
+    v.setBackground(m.round(m.panel));
     v.setOnClickListener(x -> click.run());
     v.setAutoSizeTextTypeUniformWithConfiguration(
         14, size, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -97,21 +146,21 @@ final class CarScreen {
     boolean shortScreen = m.getResources().getConfiguration().screenHeightDp < 480;
     screen = new LinearLayout(m);
     screen.setOrientation(LinearLayout.VERTICAL);
-    screen.setBackgroundColor(Color.BLACK);
+    screen.setBackgroundColor(m.bg);
     int pad = m.dp(12);
     Playing.insets(screen, pad);
-    if (!m.getSharedPreferences("library", 0).getBoolean("oled", false))
+    if (m.bg != Color.BLACK)
       screen.setBackground(
           new android.graphics.drawable.GradientDrawable(
               android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-              new int[] {0xff102c30, 0xff080d13, Color.BLACK}));
+              new int[] {Main.tint(m.bg, m.accent, .14f), m.bg, m.bg}));
     LinearLayout top = row(shortScreen ? 48 : 58);
     TextView tag = new TextView(m);
     tag.setText(t("  ARABA MODU", "  CAR MODE"));
     tag.setLetterSpacing(.08f);
     tag.setCompoundDrawablesWithIntrinsicBounds(R.drawable.car, 0, 0, 0);
-    tag.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(MINT));
-    tag.setTextColor(MINT);
+    tag.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(m.accent));
+    tag.setTextColor(m.accent);
     tag.setTextSize(16);
     tag.setTypeface(null, 1);
     tag.setGravity(Gravity.CENTER);
@@ -125,7 +174,7 @@ final class CarScreen {
     title.setEllipsize(TextUtils.TruncateAt.END);
     title.setAutoSizeTextTypeUniformWithConfiguration(
         22, 42, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
-    cover = new Playing.Cover(m);
+    cover = new Dial();
     if (!shortScreen) {
       screen.addView(cover, new LinearLayout.LayoutParams(-1, 0, 3));
       screen.addView(title, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -134,7 +183,7 @@ final class CarScreen {
       folder.setSingleLine();
       folder.setEllipsize(TextUtils.TruncateAt.END);
       folder.setGravity(Gravity.CENTER);
-      folder.setTextColor(MINT);
+      folder.setTextColor(m.accent);
       screen.addView(folder, -1, m.dp(36));
     } else {
       LinearLayout middle = new LinearLayout(m);
@@ -143,17 +192,17 @@ final class CarScreen {
       middle.addView(cover, new LinearLayout.LayoutParams(0, -1, 1));
       middle.addView(title, new LinearLayout.LayoutParams(0, -1, 3));
     }
-    LinearLayout controls = row(shortScreen ? 86 : 148);
-    previous = button(controls, "|◀", 34, 1, () -> m.command("prev", null));
+    LinearLayout controls = row(shortScreen ? 84 : 120);
+    previous = transport(controls, R.drawable.previous, 1, () -> m.command("prev", null));
     previous.setContentDescription(t("Önceki", "Previous"));
-    play = button(controls, "▶", 54, 1.5f, () -> m.command("toggle", null));
-    play.setTextColor(Color.BLACK);
-    android.graphics.drawable.GradientDrawable shape = m.round(MINT);
+    play = transport(controls, R.drawable.start, 1.28f, () -> m.command("toggle", null));
+    play.setColorFilter(m.bg);
+    android.graphics.drawable.GradientDrawable shape = m.round(m.accent);
     shape.setCornerRadius(m.dp(64));
     play.setBackground(shape);
-    next = button(controls, "▶|", 34, 1, () -> m.command("next", null));
+    next = transport(controls, R.drawable.skip, 1, () -> m.command("next", null));
     next.setContentDescription(t("Sonraki", "Next"));
-    LinearLayout modes = row(shortScreen ? 54 : 82);
+    LinearLayout modes = row(shortScreen ? 52 : 68);
     shuffle = modeButton(modes, () -> m.shuffle.performClick());
     repeat = modeButton(modes, () -> m.repeat.performClick());
     m.host.addView(screen, -1, -1);
@@ -161,9 +210,12 @@ final class CarScreen {
 
   void mode(ImageButton button, int drawable, boolean on, CharSequence label) {
     button.setImageResource(drawable);
-    button.setColorFilter(on ? Color.BLACK : Color.WHITE);
+    button.setColorFilter(on ? m.accent : m.muted);
     button.setSelected(on);
-    button.setBackground(m.round(on ? MINT : CARD));
+    android.graphics.drawable.GradientDrawable tile =
+        m.round(on ? Main.tint(m.panel, m.accent, .09f) : m.panel);
+    if (on) tile.setStroke(m.dp(2), m.accent);
+    button.setBackground(tile);
     button.setContentDescription(label);
   }
 
@@ -179,7 +231,8 @@ final class CarScreen {
       v.setEnabled(has);
       v.setAlpha(has ? 1f : 0.4f);
     }
-    play.setText(Audio.live != null && Audio.live.playing ? "Ⅱ" : "▶");
+    play.setImageResource(
+        Audio.live != null && Audio.live.playing ? R.drawable.pause : R.drawable.start);
     play.setContentDescription(m.play.getContentDescription());
     mode(shuffle, R.drawable.shuffle, o.shuffle, m.shuffle.getContentDescription());
     mode(

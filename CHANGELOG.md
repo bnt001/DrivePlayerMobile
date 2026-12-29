@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.6.0 · Android Preview
+
+**Türkçe**
+
+- **Klasörler** artık kitaplığın içinde. Karttan klasörü aç, **‹** ile dön. **＋** kaynak ekler. Klasör içindeki **⋯** kaynağı açma, indirme ve ad değiştirme işlemlerini gösterir.
+- Kapak, parça ve oynatma düğmeleri yerinde kaldı. Karıştırma, tekrar ve sıra simgeleri altta. Tam ekrandaki sıra simgesi de aynı sırayı açar. Geri dönünce önceki görünüm korunur.
+- Şarkı satırları klasör adını da gösterir. Uygulamanın menüleri, onayları ve araç modu seçilen renkleri kullanır. Android ve Google sistem ekranları değişmedi.
+- Drive girişi ve erişim kapsamları aynı. Google OAuth test hesaplarıyla sınırlı. Yeni düzen örnek verilerle Android simülasyonunda sınandı.
+
+**English**
+
+- **Folders** opens in the library. Tap a card to browse and **‹** to return. **＋** adds a source. Inside a folder use **⋯** to open, download or rename the source.
+- Artwork and transport controls stay in place. Shuffle, repeat and queue sit below them. The full player opens the same queue. Back returns to the previous view.
+- Track rows include folder names. App menus, confirmations and car mode follow your colors. Android and Google system screens are unchanged.
+- Drive sign-in and scopes are unchanged. OAuth remains limited to test accounts. The new layout was tested with synthetic data in Android simulation.
+
 ## 0.5.0 · Android Preview
 
 **Türkçe**

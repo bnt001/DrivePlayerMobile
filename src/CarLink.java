@@ -69,7 +69,7 @@ final class CarLink {
 
   static void notice(Main m, String message, boolean permission) {
     AlertDialog.Builder d =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle("Bluetooth")
             .setMessage(message)
             .setNegativeButton(t("Kapat", "Close"), null);
@@ -139,7 +139,7 @@ final class CarLink {
                 + "  ·  "
                 + address.substring(address.length() - 5));
       }
-      new AlertDialog.Builder(m)
+      new Sheet(m)
           .setTitle(t("Park halindeyken araç seç", "Choose a car while parked"))
           .setSingleChoiceItems(
               labels.toArray(new String[0]),

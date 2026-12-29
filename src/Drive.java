@@ -67,7 +67,7 @@ final class Drive {
       authorize(user());
       return;
     }
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle("Google Drive")
         .setMessage(
             t(
@@ -217,7 +217,7 @@ final class Drive {
   void explain(String message) {
     pending = null;
     if (!alive()) return;
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle("Google Drive")
         .setMessage(
             message
@@ -244,7 +244,7 @@ final class Drive {
   void authorize(String name) {
     pending = name;
     AlertDialog progress =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle("Google Drive")
             .setMessage(t("Google izni kontrol ediliyor…", "Checking Google authorization…"))
             .setNegativeButton(android.R.string.cancel, null)
@@ -349,7 +349,7 @@ final class Drive {
   void disconnect() {
     String old = user();
     if (old.isEmpty()) return;
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle(t("Drive bağlantısını kes?", "Disconnect Drive?"))
         .setMessage(
             t(
@@ -503,7 +503,7 @@ final class Drive {
   void browse(String folder, String title, Runnable parent) {
     String name = user();
     AlertDialog loading =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(title)
             .setMessage(t("Klasörler ve ses dosyaları aranıyor…", "Looking for folders and audio…"))
             .setNegativeButton(android.R.string.cancel, null)
@@ -535,7 +535,7 @@ final class Drive {
 
   void showPage(String folder, String title, Runnable parent, Page page) {
     AlertDialog.Builder dialog =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(title + " · " + page.tracks.size())
             .setNegativeButton(android.R.string.cancel, null);
     if (parent != null) dialog.setNeutralButton(t("↑ Üst", "↑ Up"), (d, i) -> parent.run());

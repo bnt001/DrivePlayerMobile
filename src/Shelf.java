@@ -33,7 +33,7 @@ final class Shelf {
       toast(t("Henüz öğe yok", "Nothing here yet"));
       return;
     }
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle(heading)
         .setItems(names.toArray(new String[0]), (d, i) -> pick.accept(i))
         .setNegativeButton(t("Kapat", "Close"), null)
@@ -46,7 +46,7 @@ final class Shelf {
     input.setText(initial);
     input.selectAll();
     AlertDialog d =
-        new AlertDialog.Builder(m)
+        new Sheet(m)
             .setTitle(heading)
             .setView(input)
             .setNegativeButton(android.R.string.cancel, null)
@@ -125,7 +125,7 @@ final class Shelf {
       Offline.start(m, Collections.singletonList(id));
       return;
     }
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle(title(id))
         .setMessage(
             t(
@@ -161,30 +161,6 @@ final class Shelf {
         });
   }
 
-  void folders() {
-    ArrayList<String> ids = new ArrayList<>(folders.keySet()), labels = new ArrayList<>();
-    Map<String, Integer> counts = new HashMap<>();
-    for (String id : o.titles.keySet()) {
-      String parent = parents.get(id);
-      if (parent != null) counts.merge(parent, 1, Integer::sum);
-    }
-    for (String key : ids)
-      labels.add(
-          folders.get(key)
-              + "  ·  "
-              + counts.getOrDefault(key, 0)
-              + "  ·  "
-              + (key.startsWith("drive:") ? "Drive" : t("Cihaz", "Device")));
-    labels.add(t("＋ Kaynak ekle", "＋ Add source"));
-    menu(
-        t("Klasörler", "Folders") + "  ·  " + ids.size(),
-        labels,
-        i -> {
-          if (i == ids.size()) m.add();
-          else folder(ids.get(i));
-        });
-  }
-
   void go(String id) {
     String parent = parents.get(id);
     if (parent == null) {
@@ -194,10 +170,10 @@ final class Shelf {
               "Folder unavailable. Add the source as a folder again."));
       return;
     }
-    folder(parent);
+    m.section(4, parent);
   }
 
-  void folder(String key) {
+  void actions(String key) {
     List<String> ids = members(key);
     String name = folders.get(key);
     List<String> labels =
@@ -206,7 +182,6 @@ final class Shelf {
                 t("Kaynağı aç", "Open source"),
                 t("Klasörü indir", "Download folder"),
                 t("Kaynağı yeniden adlandır", "Rename source folder")));
-    for (String id : ids) labels.add("♫  " + title(id));
     menu(
         name,
         labels,
@@ -216,7 +191,6 @@ final class Shelf {
             else edit.open(key);
           } else if (i == 1) Offline.start(m, ids);
           else if (i == 2) edit.rename(key);
-          else play(ids, i - 3);
         });
   }
 
@@ -251,7 +225,7 @@ final class Shelf {
         options,
         i -> {
           if (i == 4) {
-            new AlertDialog.Builder(m)
+            new Sheet(m)
                 .setTitle(name)
                 .setMessage(t("Sadece liste silinsin mi?", "Delete only the playlist?"))
                 .setPositiveButton(
@@ -286,7 +260,7 @@ final class Shelf {
   }
 
   void export(String name) {
-    new AlertDialog.Builder(m)
+    new Sheet(m)
         .setTitle(name + ".m3u8")
         .setMessage(
             t(

@@ -72,6 +72,11 @@ final class Options {
     style(v, label);
     v.setSwitchPadding(m.dp(12));
     v.setChecked(prefs.getBoolean(key, initial));
+    v.setThumbTintList(
+        new android.content.res.ColorStateList(
+            new int[][] {{android.R.attr.state_checked}, {}}, new int[] {m.accent, m.muted}));
+    v.setTrackTintList(
+        android.content.res.ColorStateList.valueOf(Main.tint(m.panel, m.accent, .32f)));
     v.setOnCheckedChangeListener(
         (button, value) -> {
           prefs.edit().putBoolean(key, value).apply();
@@ -107,7 +112,7 @@ final class Options {
     local(
         t("Tema", "Theme") + "    ·    " + themes[index],
         () ->
-            new AlertDialog.Builder(m)
+            new Sheet(m)
                 .setTitle(t("Tema", "Theme"))
                 .setSingleChoiceItems(
                     themes,
@@ -165,7 +170,7 @@ final class Options {
     action(t("Kaynak ekle", "Add source"), m::add);
     action(
         t("Kitaplığı temizle", "Clear library") + "    ·    " + o.titles.size(), m::clearLibrary);
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.5.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.6.0");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     action(t("Güncellemeleri kontrol et", "Check for updates"), m.updates::check);
   }
