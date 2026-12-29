@@ -35,7 +35,7 @@ Create an Android OAuth client using the package and signing certificate below. 
 
 **Veri akışı / Data flow** • Uygulama Google API'lerine doğrudan cihazdan erişir. Yayıncı sunucusu kullanılmaz. Google’ın kısıtlı verilerine üçüncü taraf sunucu üzerinden erişen bir tasarıma geçilirse güvenlik değerlendirmesi ve düzenli yeniden doğrulama gerekebilir. Google'ın değerlendirmesi belirleyicidir. The app talks directly to Google on device. There is no publisher backend. Routing restricted data through a third-party server can require a security assessment and recurring review. Confirm requirements with Google before deployment.
 
-### 0.9.0 · Google Picker
+### 0.10.0-beta.1 · Google Picker
 
 Kopyalama için yayıncı Google Cloud projesinde Drive API ve `https://www.googleapis.com/auth/drive.file` kapsamını yapılandırır. Google Play hizmetleri Auth 21.6.0 ile ayrı onay ekranı yalnız bu kapsamı ister. Hesap, tek seçilen klasör kimliği ve dosya ekleme yetkisi doğrulanmazsa yükleme yapılmaz. Bu onay, alt dosyaları okuma izni sağlamaz. Dinleme ve tarama için mevcut salt okunur akış sürer. Gerçek telefonda seçici ve yükleme henüz doğrulanmadı.
 
@@ -60,16 +60,16 @@ export KS_PASS
 unset KS_PASS
 ```
 
-Testler / Tests — `gradle testDebugUnitTest`. Çıktı / output — `build/DrivePlayerMobile.apk`.
+Testler / Tests — `gradle testDebugUnitTest`. Çıktı / output — `build/DrivePlayerMobile-beta.apk`.
 
 ## Güncelleme biçimi / Release format
 
-GitHub sürüm etiketi `vX.Y.Z`, APK yolu `release/DrivePlayerMobile.apk`, sürüm açıklamasında ayrı satırda `APK SHA-256` ve 64 haneli özet gerekir. Her sürümde versionCode artmalıdır.
+GitHub sürüm etiketi `vX.Y.Z-beta.N`, APK yolu `release/DrivePlayerMobile-beta.apk`, sürüm açıklamasında ayrı satırda `APK SHA-256` ve 64 haneli özet gerekir. Her sürümde versionCode artmalıdır.
 
-Publish a tag vX.Y.Z with a matching versionName, increasing versionCode and an APK at the path above. Include APK SHA-256 followed by the 64-digit digest on its own line in the release notes. The app checks the latest 30 release entries and downloads only from this repository at the selected tag. Android verifies the package during installation.
+Mark the GitHub release as a prerelease. Publish a tag vX.Y.Z-beta.N with a matching versionName, increasing versionCode and an APK at the path above. Include APK SHA-256 followed by the 64-digit digest on its own line in the release notes. The app checks the latest 30 release entries and downloads only from this repository at the selected tag. Android verifies the package during installation.
 
 ### İsteğe bağlı yazma / Optional writes
 
-Yayıncı ad değişikliğini ve doğrudan liste yüklemeyi desteklemek için Data Access bölümüne `https://www.googleapis.com/auth/drive.file` eklemeli. Hesap bağlarken istenmez. Doğrudan yükleme, ayrı onaydan sonra Drive’ım altında yeni bir klasör ve yeni dosyalar oluşturur. Bu izin, uygulamayla paylaşılan veya oluşturulan dosyaları düzenlemeyi de kapsar. Klasörü listelemek bu izni sağlamaz. Google Picker entegre edilmediği için çoğu mevcut klasörde Drive üzerinden elle ad değişikliği gerekir.
+Yayıncı ad değişikliğini ve doğrudan liste yüklemeyi desteklemek için Data Access bölümüne `https://www.googleapis.com/auth/drive.file` eklemeli. Hesap bağlarken istenmez. Doğrudan yükleme, ayrı onaydan sonra Drive’ım altında yeni bir klasör ve yeni dosyalar oluşturur. Bu izin, uygulamayla paylaşılan veya oluşturulan dosyaları düzenlemeyi de kapsar. Klasörü listelemek bu izni sağlamaz. Kopyalama ve ad değiştirmede seçici aynı klasör ve hesabı doğrular.
 
-Publishers should also declare [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) for rename and direct playlist uploads. Confirmed rename requests for folders with [isAppAuthorized and canRename](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) can trigger this consent. Browsing alone does not authorize a folder. No Google Picker integration yet. Confirmed direct uploads also request this scope and only create new folders and files in My Drive. The scope allows edits to files created by or shared with the app. Android’s document picker works independently. Direct upload streams each file in one multipart request without automatic resume. Large transfers may need a fresh attempt.
+Publishers should also declare [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) for rename and direct playlist uploads. Rename uses Picker and checks [canRename](https://developers.google.com/workspace/drive/api/reference/rest/v3/files). Browsing alone does not authorize a folder.  Confirmed direct uploads also request this scope and only create new folders and files in My Drive. The scope allows edits to files created by or shared with the app. Android’s document picker works independently. Direct upload streams each file in one multipart request without automatic resume. Large transfers may need a fresh attempt.

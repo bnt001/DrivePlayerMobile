@@ -93,16 +93,15 @@ final class Songs {
   }
 
   void result(int request, int code, Intent data) {
-    if (code != Activity.RESULT_OK || data == null) return;
+    if (code != Activity.RESULT_OK || data == null) {
+      m.shelf.toast(t("Seçim iptal edildi", "Selection cancelled"));
+      return;
+    }
     if (!valid()) {
       error();
       return;
     }
     try {
-      if (request == WRITE) {
-        authorized(Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data));
-        return;
-      }
       Uri u = data.getData();
       if (u == null || !"content".equals(u.getScheme())) throw new IOException();
       if (request == TARGET) {
@@ -210,10 +209,20 @@ final class Songs {
   }
 
   static boolean exact(Bundle params, String key) {
-    return params != null
-        && key.startsWith("drive:")
-        && key.substring(6).matches("[a-zA-Z0-9_-]+")
-        && key.substring(6).equals(params.getString("picked_file_ids"));
+    if (params == null
+        || key == null
+        || !key.startsWith("drive:")
+        || !key.substring(6).matches("[a-zA-Z0-9_-]+")) return false;
+    Object ids = params.get("picked_file_ids");
+    if (ids instanceof String[]) {
+      String[] list = (String[]) ids;
+      ids = list.length == 1 ? list[0] : null;
+    }
+    if (ids instanceof List) {
+      List<?> list = (List<?>) ids;
+      ids = list.size() == 1 ? list.get(0) : null;
+    }
+    return ids instanceof String && key.substring(6).equals(((String) ids).trim());
   }
 
   void denied(String reason) {
@@ -236,27 +245,7 @@ final class Songs {
   }
 
   void checkDrive() {
-    String dest = key, user = owner, id = track;
-    try {
-      Identity.getAuthorizationClient(m)
-          .authorize(folderRequest(user, dest.substring(6)))
-          .addOnSuccessListener(
-              m,
-              r -> {
-                if (!valid() || !dest.equals(key) || !id.equals(track)) return;
-                try {
-                  if (r.hasResolution())
-                    m.startIntentSenderForResult(
-                        r.getPendingIntent().getIntentSender(), WRITE, null, 0, 0, 0);
-                  else authorized(r);
-                } catch (Exception e) {
-                  denied(limited());
-                }
-              })
-          .addOnFailureListener(m, e -> denied(limited()));
-    } catch (Exception e) {
-      denied(limited());
-    }
+    m.grant.begin(WRITE, key, owner);
   }
 
   static JSONObject info(String token, String path) throws Exception {
@@ -277,58 +266,7 @@ final class Songs {
   }
 
   static boolean allowed(JSONObject f, String dest) {
-    return dest.equals("drive:" + f.optString("id"))
-        && Drive.FOLDER.equals(f.optString("mimeType"))
-        && !f.optBoolean("trashed")
-        && f.optJSONObject("capabilities") != null
-        && f.optJSONObject("capabilities").optBoolean("canAddChildren");
-  }
-
-  void authorized(AuthorizationResult a) {
-    if (!valid()
-        || a.getAccessToken() == null
-        || a.getGrantedScopes() == null
-        || !a.getGrantedScopes().contains(FolderEdit.WRITE)
-        || !exact(a.getTokenResponseParams(), key)) {
-      denied(limited());
-      return;
-    }
-    String dest = key, user = owner, id = track, token = a.getAccessToken();
-    worker.execute(
-        () -> {
-          try {
-            String email =
-                info(token, "about?fields=user(emailAddress)")
-                    .getJSONObject("user")
-                    .optString("emailAddress");
-            if (!email.equalsIgnoreCase(user) || email.isEmpty()) {
-              m.runOnUiThread(
-                  () -> denied(t("Bağlı Drive hesabını seç.", "Choose the connected account.")));
-              return;
-            }
-            JSONObject f =
-                info(
-                    token,
-                    "files/"
-                        + Uri.encode(dest.substring(6))
-                        + "?supportsAllDrives=true&fields=id,mimeType,trashed,capabilities(canAddChildren)");
-            m.runOnUiThread(
-                () -> {
-                  if (!valid() || !id.equals(track) || !dest.equals(key)) return;
-                  if (!allowed(f, dest)) {
-                    denied(
-                        t(
-                            "Bu hesaba klasöre dosya ekleme izni verilmemiş. Klasör sahibinden"
-                                + " düzenleme izni iste.",
-                            "This account cannot add files. Ask the owner for edit access."));
-                    return;
-                  }
-                  copy(token, null);
-                });
-          } catch (Exception e) {
-            m.runOnUiThread(() -> denied(Drive.describe(e)));
-          }
-        });
+    return FolderGrant.allowed(f, dest, WRITE);
   }
 
   void copy(String token, Uri parent) {
@@ -340,6 +278,7 @@ final class Songs {
             .setNegativeButton(android.R.string.cancel, (d, i) -> job.cancelled = true)
             .setOnCancelListener(d -> job.cancelled = true)
             .show();
+    if (token != null) m.grant.busy = progress;
     Offline.jobs.execute(
         () -> {
           HttpURLConnection h = null;
@@ -405,6 +344,13 @@ final class Songs {
                     progress.dismiss();
                     if (!job.cancelled) {
                       if (e instanceof Drive.Problem) denied(Drive.describe(e));
+                      else if (token != null)
+                        m.grant.fail(
+                            t(
+                                "Kopyalama tamamlanamadı. Klasörü yenile. Dosya yoksa kaynağın"
+                                    + " açıldığını ve bağlantıyı kontrol edip yeniden dene.",
+                                "Copy did not complete. Refresh the folder. If missing, check"
+                                    + " source access and connectivity before retrying."));
                       else error();
                     }
                   }

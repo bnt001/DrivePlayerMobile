@@ -77,14 +77,20 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
   }
 
   void changed(boolean lost) {
+    if (offline == lost) return;
+    offline = lost;
     if (lost
-        && !offline
+        && m.tab == 0
+        && m.search.length() == 0
         && !m.car.shown
         && (m.playing.dialog == null || !m.playing.dialog.isShowing())) {
       collect();
-      if (!folders.isEmpty() || !single.isEmpty()) show();
+      if (!folders.isEmpty() || !single.isEmpty()) {
+        m.section(7, null);
+        return;
+      }
     }
-    offline = lost;
+    m.refreshList();
   }
 
   final Runnable update = this::check;

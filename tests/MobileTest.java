@@ -41,6 +41,7 @@ public class MobileTest {
       a.ready = true;
       m.carButton.performClick();
       idle();
+      settle();
       render(m.car.screen, "dial-start");
       CarScreen.Dial dial = (CarScreen.Dial) m.car.cover;
       float x = dial.getWidth() / 2f, y = dial.getHeight() / 2f, r = Math.min(x, y) * .62f;
@@ -49,6 +50,7 @@ public class MobileTest {
       dial.onTouchEvent(MotionEvent.obtain(1, 100, 2, x + r, y, 0));
       assertEquals(22000, dial.preview);
       assertEquals(7000, a.player.getCurrentPosition());
+      settle();
       render(m.car.screen, "seek-ring");
       dial.onTouchEvent(MotionEvent.obtain(1, 150, 3, x + r, y, 0));
       assertEquals(7000, a.player.getCurrentPosition());
@@ -142,7 +144,14 @@ public class MobileTest {
     assertTrue(prefs.getBoolean("crossfade", false));
     assertEquals(5000, Mix.duration());
     find(v, "Geçiş süresi").performClick();
-    clickItem(2);
+    AlertDialog fadeSheet = ShadowAlertDialog.getLatestAlertDialog();
+    SeekBar slider = findSlider(content(fadeSheet));
+    assertEquals(1, slider.getMin());
+    assertEquals(10, slider.getMax());
+    slider.setProgress(3);
+    assertEquals(5000, Mix.duration());
+    fadeSheet.getButton(-1).performClick();
+    idle();
     assertEquals(3000, Mix.duration());
     find(v, "İndirme konumunu değiştir").performClick();
     ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
@@ -451,7 +460,10 @@ public class MobileTest {
     assertTrue(text.contains("./İlk.MP3"));
     assertFalse(text.contains("demo:"));
     m.shelves.performClick();
-    clickItem(2);
+    assertEquals(5, m.tab);
+    m.sources.getView(1, null, m.list).performClick();
+    assertEquals(6, m.tab);
+    m.sources.action.performClick();
     clickItem(1);
     ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
     idle();
@@ -533,7 +545,10 @@ public class MobileTest {
     }
     Catalog.lists.put("Road", ids);
     m.shelves.performClick();
-    clickItem(2);
+    assertEquals(5, m.tab);
+    m.sources.getView(1, null, m.list).performClick();
+    assertEquals(6, m.tab);
+    m.sources.action.performClick();
     clickItem(5);
     ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
     idle();
@@ -654,8 +669,8 @@ public class MobileTest {
         new JSONObject()
             .put("mimeType", Drive.FOLDER)
             .put("capabilities", new JSONObject().put("canRename", true));
-    assertFalse(FolderEdit.writable(info));
-    assertTrue(FolderEdit.writable(info.put("isAppAuthorized", true)));
+    assertFalse(FolderGrant.allowed(info, "drive:test", FolderEdit.CONSENT));
+    assertTrue(FolderGrant.allowed(info.put("id", "test"), "drive:test", FolderEdit.CONSENT));
     assertTrue(Drive.status(8).contains("INTERNAL_ERROR"));
     assertEquals("Demo.mix", Catalog.display("Demo.mix.m4a"));
     assertEquals("Demo.mix", Catalog.display("Demo.mix"));
@@ -750,7 +765,8 @@ public class MobileTest {
     Main m = launch();
     m.settings();
     Dialog d = ShadowDialog.getLatestDialog();
-    find(content(d), "Özel renkler").performClick();
+    find(content(d), "Tema").performClick();
+    clickItem(4);
     AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
     EditText field = (EditText) find(content(editor), "#C5A8FF");
     field.setText("#000000");
@@ -1173,6 +1189,7 @@ public class MobileTest {
     idle();
     assertEquals(0xff76cbff, m.car.cover.theme);
     assertEquals("Exit", m.car.exit.getText().toString());
+    settle();
     render(m.car.screen, "car-custom");
     m.car.exit.performClick();
     m.queue.performClick();
@@ -1213,6 +1230,7 @@ public class MobileTest {
     m.playing.close();
     m.carButton.performClick();
     assertTrue(m.car.shown);
+    settle();
     render(m.car.screen, "car");
     m.car.exit.performClick();
     assertFalse(m.car.shown);
@@ -1224,15 +1242,19 @@ public class MobileTest {
     Dialog d = ShadowDialog.getLatestDialog();
     assertTrue(d.isShowing());
     View settings = ((ViewGroup) d.findViewById(android.R.id.content)).getChildAt(0);
+    settle();
     render(settings, "settings");
     TextView fade = find(content(d), "Yumuşak geçiş");
     settings.scrollTo(0, fade.getTop() - m.dp(140));
+    settle();
     render(settings, "playback-settings");
     settings.scrollTo(0, 0);
-    find(content(d), "Özel renkler").performClick();
+    find(content(d), "Tema").performClick();
+    clickItem(4);
     AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
     EditText color = (EditText) find(content(editor), "#C5A8FF");
     color.setText("#76CBFF");
+    settle();
     render(editor.getWindow().getDecorView(), "colors");
   }
 
@@ -1245,8 +1267,9 @@ public class MobileTest {
     m.gear.performClick();
     Dialog d = ShadowDialog.getLatestDialog();
     find(content(d), "Tema").performClick();
-    clickItem(4);
+    clickItem(3);
     assertTrue(m.frost);
+    settle();
     render(content(d).getChildAt(0), "glass-settings");
     find(content(d), "Saydamlığı azalt").performClick();
     assertFalse(m.frost);
@@ -1297,6 +1320,7 @@ public class MobileTest {
     m.playing.close();
     m.carButton.performClick();
     assertTrue(m.car.shown);
+    settle();
     render(m.car.screen, "glass-car");
     m.car.exit.performClick();
     assertFalse(m.car.shown);
@@ -1328,7 +1352,8 @@ public class MobileTest {
     Dialog d = ShadowDialog.getLatestDialog();
     find(content(d), "Saydamlığı azalt").performClick();
     assertTrue(m.frost);
-    find(content(d), "Özel renkler").performClick();
+    find(content(d), "Tema").performClick();
+    clickItem(4);
     AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
     assertEquals(
         android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
@@ -1341,7 +1366,7 @@ public class MobileTest {
     assertFalse(m.glass);
     assertEquals(0xff83ffd0, m.accent);
     find(content(d), "Tema").performClick();
-    clickItem(4);
+    clickItem(3);
     assertTrue(m.glass);
     assertEquals(0xff83ffd0, Palette.saved()[2]);
   }
@@ -1351,7 +1376,9 @@ public class MobileTest {
     Main m = launch();
     m.gear.performClick();
     Dialog d = ShadowDialog.getLatestDialog();
-    find(content(d), "✦").performClick();
+    assertNull(find(content(d), "✦"));
+    find(content(d), "Tema").performClick();
+    clickItem(3);
     assertTrue(m.glass);
     find(content(d), "Animasyonlar").performClick();
     clickItem(0);
@@ -1420,14 +1447,16 @@ public class MobileTest {
     prefs.edit().putString(Offline.PREFIX + "demo:t", "content://sample/id").apply();
     m.downloads.changed(false);
     m.downloads.changed(true);
-    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
-    assertTrue(d.isShowing());
-    d.dismiss();
+    assertEquals(7, m.tab);
+    assertEquals(View.VISIBLE, m.downloaded.getVisibility());
+    m.shelves.performClick();
     m.downloads.changed(true);
-    assertFalse(d.isShowing());
+    assertEquals(5, m.tab);
     m.downloads.changed(false);
+    assertEquals(View.GONE, m.downloaded.getVisibility());
+    assertEquals(5, m.tab);
     m.downloads.changed(true);
-    assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+    assertEquals(5, m.tab);
     assertNull(Shadows.shadowOf(m).getNextStartedService());
   }
 
@@ -1480,6 +1509,160 @@ public class MobileTest {
     AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
     d.getButton(-2).performClick();
     assertTrue(Offline.has("demo:d"));
+  }
+
+  void settle() {
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(480));
+  }
+
+  SeekBar findSlider(View v) {
+    if (v instanceof SeekBar) return (SeekBar) v;
+    if (v instanceof ViewGroup) {
+      ViewGroup g = (ViewGroup) v;
+      for (int i = 0; i < g.getChildCount(); i++) {
+        SeekBar r = findSlider(g.getChildAt(i));
+        if (r != null) return r;
+      }
+    }
+    return null;
+  }
+
+  @Test
+  public void betaUpdate() throws Exception {
+    assertTrue(Updates.newer("v0.10.0-beta.1", "0.9.0"));
+    assertTrue(Updates.newer("v0.10.0-beta.10", "0.10.0-beta.2"));
+    assertTrue(Updates.newer("v0.10.0", "0.10.0-beta.1"));
+    assertFalse(Updates.newer("v0.10.0-beta.1", "0.10.0"));
+    JSONArray releases = new JSONArray("[{tag_name:'v0.10.0-beta.1',prerelease:true}]");
+    assertNull(Updates.latest(releases, "0.9.0", false));
+    assertNotNull(Updates.latest(releases, "0.9.0", true));
+    assertFalse(Updates.due(0, 0, 100));
+    assertFalse(Updates.due(7, 100, 86400001));
+    assertTrue(Updates.due(1, 100, 86400100));
+    Main m = launch();
+    m.settings();
+    find(content(ShadowDialog.getLatestDialog()), "Kontrol sıklığı").performClick();
+    clickItem(2);
+    assertEquals(7, prefs.getInt("checkDays", 0));
+    prefs.edit().remove("checkDays").apply();
+  }
+
+  @Test
+  public void betaGrant() {
+    Main m = launch();
+    m.grant.pending = Songs.WRITE;
+    m.grant.key = m.songs.key = "drive:abc";
+    m.grant.owner = m.songs.owner = "demo";
+    m.songs.raw = "Tone.wav";
+    m.songs.track = "demo:t";
+    Bundle state = new Bundle();
+    m.onSaveInstanceState(state);
+    Main next =
+        Robolectric.buildActivity(Main.class).create(state).start().resume().visible().get();
+    assertEquals("demo:t", next.songs.track);
+    assertEquals("drive:abc", next.grant.key);
+    next.onActivityResult(Songs.WRITE, Activity.RESULT_OK, null);
+    AlertDialog error = ShadowAlertDialog.getLatestAlertDialog();
+    assertTrue(error.isShowing());
+    error.dismiss();
+    next.onActivityResult(Songs.WRITE, Activity.RESULT_OK, null);
+    assertFalse(error.isShowing());
+    assertEquals(0, next.grant.pending);
+    Bundle b = new Bundle();
+    b.putStringArray("picked_file_ids", new String[] {"abc"});
+    assertTrue(Songs.exact(b, "drive:abc"));
+    b.putStringArray("picked_file_ids", new String[] {"abc", "other"});
+    assertFalse(Songs.exact(b, "drive:abc"));
+  }
+
+  @Test
+  public void betaRename() throws Exception {
+    JSONObject f =
+        new JSONObject()
+            .put("id", "abc")
+            .put("mimeType", Drive.FOLDER)
+            .put("capabilities", new JSONObject().put("canRename", true));
+    assertTrue(FolderGrant.allowed(f, "drive:abc", FolderEdit.CONSENT));
+    assertFalse(FolderGrant.allowed(f, "drive:abc", Songs.WRITE));
+    assertFalse(FolderGrant.allowed(f, "drive:other", FolderEdit.CONSENT));
+    f.put("trashed", true);
+    assertFalse(FolderGrant.allowed(f, "drive:abc", FolderEdit.CONSENT));
+    Main m = launch();
+    m.shelf.edit.key = m.grant.key = "drive:abc";
+    m.shelf.edit.name = "New";
+    m.grant.pending = FolderEdit.CONSENT;
+    Bundle b = new Bundle();
+    m.grant.save(b);
+    m.shelf.edit.saveState(b);
+    Main n = launch();
+    n.grant.restore(b);
+    n.shelf.edit.restore(b);
+    assertEquals("New", n.shelf.edit.name);
+    assertTrue(n.grant.consume(FolderEdit.CONSENT));
+    assertFalse(n.grant.consume(FolderEdit.CONSENT));
+  }
+
+  @Test
+  public void betaRecents() throws Exception {
+    Main m = launch();
+    o.current = "demo:record";
+    o.titles.put(o.current, "Plak.mp3");
+    Catalog.attach("demo:f", "Yol", o.titles.keySet());
+    org.robolectric.android.controller.ServiceController<Audio> ctl =
+        Robolectric.buildService(Audio.class).create();
+    Audio a = ctl.get();
+    try {
+      a.player = simulated(4000);
+      a.ready = a.playing = true;
+      a.update();
+      android.media.MediaMetadata meta = a.metadata();
+      Notification active = Shadows.shadowOf(a).getLastForegroundNotification();
+      assertEquals(3, active.actions.length);
+      assertEquals("Plak", active.extras.getString(Notification.EXTRA_TITLE));
+      assertEquals("Plak", meta.getString(android.media.MediaMetadata.METADATA_KEY_TITLE));
+      assertNotNull(meta.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART));
+      assertEquals(30000, meta.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION));
+      a.mix.next = simulated(0);
+      a.onTaskRemoved(new Intent());
+      assertNull(a.mix.next);
+      assertNull(a.player);
+      assertFalse(a.playing);
+      assertFalse(a.session.isActive());
+      assertTrue(o.titles.containsKey(o.current));
+    } finally {
+      ctl.destroy();
+    }
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h780dp-xhdpi")
+  public void betaLists() throws Exception {
+    prefs.edit().putBoolean("oled", true).apply();
+    Main m = launch();
+    o.titles.put("drive:one", "Gece");
+    o.titles.put("demo:two", "Sabah");
+    Catalog.lists.put("Yolculuk", new java.util.ArrayList<>(o.titles.keySet()));
+    Catalog.lists.put("Hafta sonu", new java.util.ArrayList<>(o.titles.keySet()));
+    o.current = "demo:two";
+    save(true);
+    m.shelves.performClick();
+    settle();
+    render(m.root, "playlists");
+    assertNotNull(m.sources.action.getCompoundDrawables()[0]);
+    assertNotNull(m.sources.back.getCompoundDrawables()[0]);
+    assertEquals(5, m.tab);
+    m.sources.getView(1, null, m.list).performClick();
+    assertEquals(2, m.visible.size());
+    m.onBackPressed();
+    assertEquals(5, m.tab);
+    m.section(0, null);
+    m.downloads.changed(true);
+    settle();
+    render(m.root, "offline");
+    assertEquals(View.VISIBLE, m.downloaded.getVisibility());
+    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(0).performClick();
+    assertNull(Shadows.shadowOf(m).getNextStartedService());
   }
 
   void render(View v, String name) throws Exception {

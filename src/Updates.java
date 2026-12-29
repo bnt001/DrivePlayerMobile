@@ -27,13 +27,23 @@ final class Updates {
   }
 
   static boolean newer(String version, String local) {
-    if (!version.matches("v[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}")) return false;
-    String[] a = version.substring(1).split("\\."), b = local.split("\\.");
-    for (int i = 0; i < 3; i++) {
-      int d = Integer.parseInt(a[i]) - Integer.parseInt(b[i]);
-      if (d != 0) return d > 0;
-    }
+    if (!version.startsWith("v")) return false;
+    int[] a = parts(version.substring(1)), b = parts(local);
+    if (a == null || b == null) return false;
+    for (int i = 0; i < 4; i++) if (a[i] != b[i]) return a[i] > b[i];
     return false;
+  }
+
+  static int[] parts(String v) {
+    if (v == null || !v.matches("[0-9]{1,6}[.][0-9]{1,6}[.][0-9]{1,6}(-beta[.][1-9][0-9]{0,5})?"))
+      return null;
+    String[] n = v.replace("-beta.", ".").split("[.]");
+    return new int[] {
+      Integer.parseInt(n[0]),
+      Integer.parseInt(n[1]),
+      Integer.parseInt(n[2]),
+      n.length == 4 ? Integer.parseInt(n[3]) : Integer.MAX_VALUE
+    };
   }
 
   static JSONObject latest(JSONArray releases, String current, boolean preview) throws Exception {
@@ -42,7 +52,7 @@ final class Updates {
       JSONObject item = releases.getJSONObject(i);
       if (item.optBoolean("draft") || (!preview && item.optBoolean("prerelease"))) continue;
       String tag = item.optString("tag_name");
-      if (newer(tag, current)) {
+      if ((preview || !tag.contains("-beta.")) && newer(tag, current)) {
         best = item;
         current = tag.substring(1);
       }
@@ -81,9 +91,24 @@ final class Updates {
         });
   }
 
+  static boolean due(int days, long last, long now) {
+    return days > 0 && (last <= 0 || last > now || now - last >= days * 86400000L);
+  }
+
+  void launch() {
+    int days = prefs.getInt("checkDays", 0);
+    long now = System.currentTimeMillis();
+    if (due(days, prefs.getLong("lastCheck", 0), now)) check(true);
+  }
+
   void check() {
+    check(false);
+  }
+
+  void check(boolean quiet) {
+    prefs.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
     boolean preview = prefs.getBoolean("preview", true);
-    notice(t("GitHub sürümleri kontrol ediliyor…", "Checking GitHub releases…"));
+    if (!quiet) notice(t("GitHub sürümleri kontrol ediliyor…", "Checking GitHub releases…"));
     jobs.execute(
         () -> {
           try {
@@ -91,14 +116,14 @@ final class Updates {
                 Drive.read(open("https://api.github.com/repos/" + repo + "/releases?per_page=30"));
             JSONObject item = latest(new JSONArray(json), installed().versionName, preview);
             if (item == null) {
-              notice(t("Daha yeni sürüm bulunamadı.", "No newer version found."));
+              if (!quiet) notice(t("Daha yeni sürüm bulunamadı.", "No newer version found."));
               return;
             }
             String tag = item.getString("tag_name"), hash = checksum(item.getString("body"));
             boolean pre = item.optBoolean("prerelease");
             m.runOnUiThread(
                 () -> {
-                  if (alive())
+                  if (alive() && (!quiet || CarLink.visible == m && !m.car.shown))
                     new Sheet(m)
                         .setTitle(tag + (pre ? t(" · Önizleme", " · Preview") : ""))
                         .setMessage(
@@ -112,10 +137,11 @@ final class Updates {
                         .show();
                 });
           } catch (Exception e) {
-            notice(
-                t(
-                    "Sürüm bilgisi veya SHA-256 alınamadı.",
-                    "Release information or SHA-256 unavailable."));
+            if (!quiet)
+              notice(
+                  t(
+                      "Sürüm bilgisi veya SHA-256 alınamadı.",
+                      "Release information or SHA-256 unavailable."));
           }
         });
   }
@@ -140,7 +166,9 @@ final class Updates {
                         + repo
                         + "/"
                         + tag
-                        + "/release/DrivePlayerMobile.apk");
+                        + (tag.contains("-beta.")
+                            ? "/release/DrivePlayerMobile-beta.apk"
+                            : "/release/DrivePlayerMobile.apk"));
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (InputStream in = h.getInputStream();
                 FileOutputStream out = new FileOutputStream(file)) {

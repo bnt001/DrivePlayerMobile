@@ -19,7 +19,8 @@ final class Playing {
   Dialog dialog;
   LinearLayout page;
   Cover art;
-  TextView title, folder, toggle, time, download;
+  TextView title, folder, time, download;
+  ImageButton toggle;
   SeekBar position;
   ImageButton shuffle, repeat, queue;
   String shown = "";
@@ -63,12 +64,22 @@ final class Playing {
     String key = "";
     Bitmap bitmap;
     int theme;
+    boolean circular;
 
     Cover(Context c) {
       super(c);
     }
 
     void bind(String id) {
+      Bitmap active = Audio.live == null ? null : Audio.live.currentImage(id);
+      if (active != null) {
+        if (bitmap != active) {
+          key = id;
+          bitmap = active;
+          invalidate();
+        }
+        return;
+      }
       if (key.equals(id)) return;
       key = id;
       bitmap = null;
@@ -125,7 +136,8 @@ final class Playing {
       c.translate((getWidth() - s) / 2, (getHeight() - s) / 2);
       c.scale(s / 400, s / 400);
       Path clip = new Path();
-      clip.addRoundRect(0, 0, 400, 400, 32, 32, Path.Direction.CW);
+      if (circular) clip.addCircle(200, 200, 200, Path.Direction.CW);
+      else clip.addRoundRect(0, 0, 400, 400, 32, 32, Path.Direction.CW);
       c.clipPath(clip);
       if (bitmap != null) {
         int w = bitmap.getWidth(), h = bitmap.getHeight(), side = Math.min(w, h);
@@ -150,6 +162,23 @@ final class Playing {
                 0, 0, 400, 380, new int[] {a, b, 0xff100d25}, null, Shader.TileMode.CLAMP));
         c.drawPaint(p);
         p.setShader(null);
+        if (circular) {
+          p.setStyle(Paint.Style.STROKE);
+          p.setStrokeWidth(1.6f);
+          for (int i = 66; i < 200; i += 4) {
+            p.setColor(i % 12 == 2 ? 0x55ffffff : 0x55160d33);
+            c.drawCircle(200, 200, i, p);
+          }
+          p.setStyle(Paint.Style.FILL);
+          p.setColor(0xef171531);
+          c.drawCircle(200, 200, 62, p);
+          p.setColor(a);
+          c.drawCircle(200, 200, 31, p);
+          p.setColor(0xff121226);
+          c.drawCircle(200, 200, 13, p);
+          c.restore();
+          return;
+        }
         p.setColor(0x990c102b);
         c.drawCircle(271, 163, 193, p);
         p.setStyle(Paint.Style.STROKE);
@@ -297,9 +326,8 @@ final class Playing {
       page.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.3f));
     } else page.addView(column, -1, -2);
     LinearLayout head = new LinearLayout(m);
-    text(head, "⌄  " + t("Çalıyor", "Now playing"), 15, 48, () -> dialog.dismiss())
-        .setTextColor(m.accent);
-    text(head, "＋  " + t("Liste", "Playlist"), 15, 48, () -> m.shelf.addTo(o.current));
+    text(head, t("Küçült", "Minimize"), 15, 48, () -> dialog.dismiss()).setTextColor(m.accent);
+    text(head, t("Listeye ekle", "Add to list"), 15, 48, () -> m.shelf.addTo(o.current));
     if (m.frost) {
       head.setBackground(new Glass(m, false));
       if (!landscape) {
@@ -341,13 +369,14 @@ final class Playing {
     column.addView(buttons, -1, -2);
     shuffle = m.icon(buttons, 0);
     shuffle.setOnClickListener(v -> m.shuffle.performClick());
-    text(buttons, "|◀", 24, 70, () -> m.command("prev", null))
-        .setContentDescription(t("Önceki", "Previous"));
-    toggle = text(buttons, "▶", 30, 70, () -> m.command("toggle", null));
-    toggle.setTextColor(m.bg);
+    ImageButton prev = m.transport(buttons, R.drawable.previous, t("Önceki", "Previous"), "prev");
+    toggle = m.icon(buttons, 1);
+    toggle.setImageResource(R.drawable.start);
+    toggle.setColorFilter(m.bg);
     toggle.setBackground(m.round(m.accent));
-    text(buttons, "▶|", 24, 70, () -> m.command("next", null))
-        .setContentDescription(t("Sonraki", "Next"));
+    toggle.setOnClickListener(v -> m.command("toggle", null));
+    toggle.getLayoutParams().height = m.dp(66);
+    m.transport(buttons, R.drawable.skip, t("Sonraki", "Next"), "next");
     repeat = m.icon(buttons, 0);
     repeat.setOnClickListener(v -> m.repeat.performClick());
     LinearLayout actions = new LinearLayout(m);
@@ -384,6 +413,7 @@ final class Playing {
       close();
       return;
     }
+    art.bind(o.current);
     if (!shown.equals(o.current)) {
       shown = o.current;
       art.bind(shown);
@@ -399,7 +429,8 @@ final class Playing {
         o.repeat != 0,
         m.repeat.getContentDescription().toString());
     m.mode(queue, R.drawable.queue, m.tab == 2, m.queue.getContentDescription().toString());
-    toggle.setText(Audio.live != null && Audio.live.playing ? "Ⅱ" : "▶");
+    toggle.setImageResource(
+        Audio.live != null && Audio.live.playing ? R.drawable.pause : R.drawable.start);
     toggle.setContentDescription(m.play.getContentDescription());
     download.setText(
         Offline.has(shown)

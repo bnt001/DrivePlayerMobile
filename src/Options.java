@@ -120,14 +120,14 @@ final class Options {
       t("Mor", "Lilac"),
       t("Nane", "Mint"),
       "OLED • " + t("Tam siyah", "Pure black"),
-      t("Özel", "Custom"),
-      t("Glass · Cam", "Glass")
+      t("Glass · Cam", "Glass"),
+      t("Özel", "Custom")
     };
     int index =
         m.glass
-            ? 4
+            ? 3
             : prefs.getBoolean("custom", false)
-                ? 3
+                ? 4
                 : prefs.getBoolean("oled", false) ? 2 : mint ? 1 : 0;
     local(
         t("Tema", "Theme") + "    ·    " + themes[index],
@@ -139,14 +139,14 @@ final class Options {
                     index,
                     (d, i) -> {
                       d.dismiss();
-                      if (i == 3) {
+                      if (i == 4) {
                         new Palette(this).show();
                         return;
                       }
                       mint = i == 1;
                       prefs
                           .edit()
-                          .putBoolean("glass", i == 4)
+                          .putBoolean("glass", i == 3)
                           .putBoolean("custom", false)
                           .putBoolean("oled", i == 2)
                           .apply();
@@ -154,13 +154,6 @@ final class Options {
                       apply();
                     })
                 .show());
-    if (!m.glass)
-      local(
-          t("✦   Glass · Cam temasını aç", "✦   Try Glass"),
-          () -> {
-            prefs.edit().putBoolean("glass", true).apply();
-            apply();
-          });
     String[] speeds = {
       t("Kapalı", "Off"), t("Hızlı", "Fast"), t("Orta", "Medium"), t("Yavaş", "Slow")
     };
@@ -187,10 +180,6 @@ final class Options {
           "Düz arka plan ve opak düğmeler kullanır.",
           "Uses a solid background and opaque controls.");
     }
-    local(t("Özel renkler", "Custom colors"), () -> new Palette(this).show());
-    note(
-        "Kitaplık ve araç ekranının renklerini birlikte değiştirir.",
-        "Changes colors in both library and car mode.");
     toggle(t("Sık liste", "Compact rows"), "compact", false, true);
     toggle(t("Büyük parça adları", "Large track titles"), "large", false, true);
     note(
@@ -214,9 +203,9 @@ final class Options {
         true,
         false);
     note(
-        "Seçilen aracın medya bağlantısını izler, müziği başlatmaz. Kapak halkasını yalnızca park"
+        "Seçilen aracın medya bağlantısını izler, müziği başlatmaz. Plağı yalnızca park"
             + " halindeyken veya yolcu olarak çevir. Bir tur 60 saniye.",
-        "Uses the selected car’s media connection without starting playback. Turn the cover ring"
+        "Uses the selected car’s media connection without starting playback. Turn the record"
             + " only when parked or as a passenger. One turn is 60 seconds.");
     if (!CarLink.selected().isEmpty())
       action(t("Seçili cihazı unut", "Forget selected device"), () -> CarLink.select(m, ""));
@@ -226,20 +215,46 @@ final class Options {
     local(
         t("Geçiş süresi", "Fade length") + "  ·  " + Mix.duration() / 1000 + " s",
         () -> {
-          String[] choices = new String[10];
-          for (int i = 0; i < 10; i++) choices[i] = (i + 1) + " s";
+          LinearLayout box = new LinearLayout(m);
+          box.setOrientation(1);
+          box.setPadding(m.dp(16), 0, m.dp(16), 0);
+          TextView value = new TextView(m);
+          value.setTextSize(22);
+          value.setGravity(Gravity.CENTER);
+          value.setTextColor(m.accent);
+          box.addView(value);
+          SeekBar slider = new SeekBar(m);
+          slider.setMin(1);
+          slider.setMax(10);
+          slider.setProgress(Mix.duration() / 1000);
+          slider.setContentDescription(t("Geçiş süresi, saniye", "Fade length, seconds"));
+          android.content.res.ColorStateList color =
+              android.content.res.ColorStateList.valueOf(m.accent);
+          slider.setThumbTintList(color);
+          slider.setProgressTintList(color);
+          box.addView(slider, -1, m.dp(54));
+          value.setText(slider.getProgress() + " s");
+          slider.setOnSeekBarChangeListener(
+              new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int n, boolean u) {
+                  value.setText(n + " s");
+                }
+
+                public void onStartTrackingTouch(SeekBar s) {}
+
+                public void onStopTrackingTouch(SeekBar s) {}
+              });
           new Sheet(m)
               .setTitle(t("Geçiş süresi", "Fade length"))
-              .setSingleChoiceItems(
-                  choices,
-                  Mix.duration() / 1000 - 1,
+              .setView(box)
+              .setNegativeButton(android.R.string.cancel, null)
+              .setPositiveButton(
+                  t("Kaydet", "Save"),
                   (d, i) -> {
-                    d.dismiss();
-                    prefs.edit().putInt("fadeSeconds", i + 1).apply();
+                    prefs.edit().putInt("fadeSeconds", slider.getProgress()).apply();
                     if (Audio.live != null) Audio.live.mix.sync();
                     apply();
                   })
-              .setNegativeButton(android.R.string.cancel, null)
               .show();
         });
     note(
@@ -281,7 +296,33 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.9.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.10.0-beta.1");
+    int[] periods = {0, 1, 7, 30};
+    String[] choices = {
+      t("Elle", "Manual"),
+      t("Günlük", "Daily"),
+      t("Haftalık", "Weekly"),
+      t("30 günde bir", "Every 30 days")
+    };
+    int indexDays = java.util.Arrays.binarySearch(periods, prefs.getInt("checkDays", 0));
+    String cadence = t("Kontrol sıklığı", "Check frequency");
+    local(
+        cadence + "   ·   " + choices[Math.max(0, indexDays)],
+        () ->
+            new Sheet(m)
+                .setTitle(cadence)
+                .setSingleChoiceItems(
+                    choices,
+                    indexDays,
+                    (d, i) -> {
+                      d.dismiss();
+                      prefs.edit().putInt("checkDays", periods[i]).apply();
+                      apply();
+                    })
+                .show());
+    note(
+        "Süre dolunca açılışta kontrol eder. Kendiliğinden indirmez.",
+        "Checks on launch when due. No automatic downloads.");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     note(
         "Önizlemeler henüz test aşamasındaki sürümleri de gösterir.",

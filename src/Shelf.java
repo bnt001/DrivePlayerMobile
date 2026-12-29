@@ -79,6 +79,7 @@ final class Shelf {
           if (id != null) items.add(id);
           lists.put(name, items);
           persist();
+          m.refreshList();
           toast(name + t(" oluşturuldu", " created"));
         });
   }
@@ -249,7 +250,7 @@ final class Shelf {
   void play(List<String> ids, int start) {
     if (start >= ids.size() || !o.titles.containsKey(ids.get(start))) return;
     o.queue.clear();
-    o.queue.addAll(ids.subList(start + 1, ids.size()));
+    for (String id : ids.subList(start + 1, ids.size())) if (!m.unavailable(id)) o.queue.add(id);
     save(false);
     m.command("open", ids.get(start));
   }
@@ -285,6 +286,7 @@ final class Shelf {
                     (d, n) -> {
                       lists.remove(name);
                       persist();
+                      m.refreshList();
                     })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -304,6 +306,7 @@ final class Shelf {
                 index -> {
                   ids.remove(index);
                   persist();
+                  m.refreshList();
                   playlist(name);
                 });
           else if (i == 5) new Portable(m, name, ids).choose();

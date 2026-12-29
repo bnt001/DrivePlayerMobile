@@ -11,7 +11,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import com.google.android.gms.auth.api.identity.*;
-import com.google.android.gms.common.api.Scope;
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -88,9 +87,9 @@ final class FolderEdit {
           String hint =
               drive
                   ? t(
-                      "Google yalnız uygulamaya yazma için açılmış klasörlere izin verir."
+                      "Google seçicisinde aynı klasörü onayla."
                           + " drive.file izni ayrıca istenir.",
-                      "Google only allows edits to folders shared with this app for writing. A"
+                      "Approve the same folder in Google Picker. A"
                           + " separate drive.file grant is required.")
                   : t(
                       "Üst klasörü seç ve yazma erişimi ver. Kaynağın gerçek adı değişir. Diğer"
@@ -236,93 +235,11 @@ final class FolderEdit {
                 m,
                 owner,
                 endpoint(key)
-                    + "?fields=id,name,parents,mimeType,isAppAuthorized,capabilities(canRename,canAddChildren)&supportsAllDrives=true")));
-  }
-
-  static boolean writable(JSONObject meta) {
-    return Drive.FOLDER.equals(meta.optString("mimeType"))
-        && meta.optBoolean("isAppAuthorized")
-        && meta.optJSONObject("capabilities") != null
-        && meta.optJSONObject("capabilities").optBoolean("canRename");
+                    + "?fields=id,name,parents,mimeType,trashed,capabilities(canRename,canAddChildren)&supportsAllDrives=true")));
   }
 
   void checkDrive() {
-    final String requested = key, user = owner, proposed = name;
-    worker.execute(
-        () -> {
-          try {
-            boolean ok = writable(metadata(requested, user));
-            m.runOnUiThread(
-                () -> {
-                  if (!requested.equals(key)
-                      || !user.equals(owner)
-                      || !proposed.equals(name)
-                      || m.isDestroyed()
-                      || m.isFinishing()
-                      || !Drive.user().equals(owner)) return;
-                  if (!ok) {
-                    String source = key;
-                    new Sheet(m)
-                        .setTitle("Google Drive")
-                        .setMessage(
-                            t(
-                                "Bu klasör için uygulamanın yazma izni yok. Drive'da yeniden"
-                                    + " adlandırıp klasörü tekrar ekleyebilirsin.",
-                                "This folder is not authorized for app edits. Rename it in Drive"
-                                    + " and add it again."))
-                        .setPositiveButton(
-                            t("Drive'da aç", "Open in Drive"), (d, i) -> open(source))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-                    return;
-                  }
-                  try {
-                    AuthorizationRequest request =
-                        AuthorizationRequest.builder()
-                            .setAccount(Drive.account(owner))
-                            .setOptOutIncludingGrantedScopes(true)
-                            .setRequestedScopes(Collections.singletonList(new Scope(WRITE)))
-                            .build();
-                    Identity.getAuthorizationClient(m)
-                        .authorize(request)
-                        .addOnSuccessListener(
-                            m,
-                            r -> {
-                              try {
-                                if (!requested.equals(key)
-                                    || !user.equals(owner)
-                                    || !proposed.equals(name)
-                                    || !user.equals(Drive.user())) return;
-                                if (r.hasResolution())
-                                  m.startIntentSenderForResult(
-                                      r.getPendingIntent().getIntentSender(),
-                                      CONSENT,
-                                      null,
-                                      0,
-                                      0,
-                                      0);
-                                else change(r);
-                              } catch (Exception e) {
-                                message(Drive.describe(e));
-                              }
-                            })
-                        .addOnFailureListener(m, e -> message(Drive.describe(e)));
-                  } catch (Exception e) {
-                    message(Drive.describe(e));
-                  }
-                });
-          } catch (Exception e) {
-            message(Drive.describe(e));
-          }
-        });
-  }
-
-  void consent(Intent data) {
-    try {
-      change(Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data));
-    } catch (Exception e) {
-      message(Drive.describe(e));
-    }
+    m.grant.begin(CONSENT, key, owner);
   }
 
   void change(AuthorizationResult auth) {
@@ -331,7 +248,7 @@ final class FolderEdit {
         || !owner.equals(Drive.user())
         || auth.getAccessToken() == null
         || !auth.getGrantedScopes().contains(WRITE)) {
-      message(t("Yazma izni verilmedi.", "No write permission."));
+      m.grant.fail(t("Yazma izni verilmedi.", "No write permission."));
       return;
     }
     String before = folders.get(key), source = key, target = name, account = owner;
@@ -339,7 +256,7 @@ final class FolderEdit {
         () -> {
           try {
             JSONObject info = metadata(source, account);
-            if (!writable(info)
+            if (!FolderGrant.allowed(info, source, CONSENT)
                 || !info.getString("name").equals(before)
                 || !info.getString("id").equals(source.substring(6))) throw conflict();
             String parentId = info.getJSONArray("parents").getString(0);
@@ -389,6 +306,7 @@ final class FolderEdit {
             }
             m.runOnUiThread(
                 () -> {
+                  m.grant.close();
                   if (account.equals(Drive.user()) && folders.containsKey(source)) {
                     folders.put(source, target);
                     persist();
@@ -397,7 +315,7 @@ final class FolderEdit {
                   }
                 });
           } catch (Exception e) {
-            message(Drive.describe(e));
+            m.runOnUiThread(() -> m.grant.fail(Drive.describe(e)));
           }
         });
   }

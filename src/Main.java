@@ -20,7 +20,8 @@ public class Main extends Activity {
   ImageButton gear;
   final Shelf shelf = new Shelf(this);
   final Playing playing = new Playing(this);
-  TextView shelves;
+  TextView shelves, downloaded;
+  final FolderGrant grant = new FolderGrant(this);
   final Songs songs = new Songs(this);
   final Drive drive = new Drive(this);
   final Updates updates = new Updates(this);
@@ -28,6 +29,7 @@ public class Main extends Activity {
 
   protected void onSaveInstanceState(Bundle state) {
     songs.save(state);
+    grant.save(state);
     state.putInt("tab", tab);
     state.putString("source", source);
     state.putInt("returnTab", returnTab);
@@ -48,7 +50,9 @@ public class Main extends Activity {
   public void onBackPressed() {
     if (car.shown) car.leave();
     else if (tab == 2) leaveQueue();
-    else if (tab == 3) section(0, null);
+    else if (tab == 3 || tab == 5 || tab == 7) section(0, null);
+    else if (tab == 6) section(5, null);
+    else if (tab == 8) section(7, null);
     else if (tab == 4) section(3, null);
     else super.onBackPressed();
   }
@@ -160,6 +164,15 @@ public class Main extends Activity {
     return r;
   }
 
+  void glyph(TextView v, int icon) {
+    v.setText("");
+    android.graphics.drawable.Drawable d = getDrawable(icon).mutate();
+    d.setTint(accent);
+    d.setBounds(0, 0, dp(24), dp(24));
+    v.setPadding(dp(12), 0, dp(12), 0);
+    v.setCompoundDrawables(d, null, null, null);
+  }
+
   TextView label(LinearLayout r, String s, int size, float weight, Runnable click) {
     TextView v = new TextView(this);
     v.setText(s);
@@ -175,6 +188,9 @@ public class Main extends Activity {
     LinearLayout.LayoutParams lp =
         new LinearLayout.LayoutParams(weight == 0 ? dp(48) : 0, dp(48), weight);
     lp.setMargins(dp(2), 0, dp(2), 0);
+    if (s.equals("＋")) glyph(v, R.drawable.plus);
+    if (s.equals("≡")) glyph(v, R.drawable.drag);
+    if (s.equals("‹")) glyph(v, R.drawable.back);
     r.addView(v, lp);
     return v;
   }
@@ -198,6 +214,7 @@ public class Main extends Activity {
     super.onCreate(state);
     if (state != null) {
       songs.restore(state);
+      grant.restore(state);
       tab = state.getInt("tab");
       source = state.getString("source");
       returnTab = state.getInt("returnTab");
@@ -208,12 +225,14 @@ public class Main extends Activity {
     }
     if (state != null) drive.pending = state.getString("pendingAccount");
     render();
+    if (state == null) updates.launch();
     if (state != null && state.getBoolean("checkingDrive")) drive.interrupted();
   }
 
   @Override
   protected void onDestroy() {
     if (drive.checkingPermission()) drive.checking.dismiss();
+    grant.close();
     super.onDestroy();
   }
 
@@ -266,7 +285,10 @@ public class Main extends Activity {
             return i;
           });
     LinearLayout head = row();
-    TextView logo = label(head, "▶  Drive Player", 21, 1, null);
+    TextView logo = label(head, "Drive Player", 20, 1, null);
+    logo.setCompoundDrawablesWithIntrinsicBounds(R.drawable.note, 0, 0, 0);
+    logo.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(accent));
+    logo.setCompoundDrawablePadding(dp(5));
     logo.setTextColor(frost ? 0xffffffff : accent);
     logo.setGravity(Gravity.CENTER_VERTICAL);
     logo.setTypeface(null, 1);
@@ -283,6 +305,8 @@ public class Main extends Activity {
       nav.setPadding(dp(3), 0, dp(3), 0);
       nav.setElevation(dp(5));
     }
+    downloaded = label(nav, t("İndirilenler", "Downloads"), 13, 1.48f, () -> section(7, null));
+    downloaded.setVisibility(View.GONE);
     String[] names = {t("Tümü", "All"), t("Favoriler", "Favorites")};
     for (int i = 0; i < tabs.length; i++) {
       int n = i;
@@ -297,7 +321,7 @@ public class Main extends Activity {
               });
     }
     folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, () -> section(3, null));
-    shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
+    shelves = label(nav, t("Listeler", "Lists"), 14, 1, () -> section(5, null));
     if (frost) shelves.setBackground(null);
     for (int i = 0; i < nav.getChildCount(); i++)
       ((TextView) nav.getChildAt(i))
@@ -334,7 +358,9 @@ public class Main extends Activity {
     empty.setTextSize(17);
     empty.setOnClickListener(
         v -> {
-          if (tab == 2) section(0, null);
+          if (tab == 5) shelf.create(null);
+          else if (tab == 6 || tab == 7 || tab == 8) section(0, null);
+          else if (tab == 2) section(0, null);
           else add();
         });
     now = new TextView(this);
@@ -363,6 +389,7 @@ public class Main extends Activity {
     bar.setPadding(dp(7), 0, dp(4), 0);
     mini.addView(bar, -1, dp(57));
     miniCover = new Playing.Cover(this);
+    miniCover.circular = true;
     miniCover.setOnClickListener(v -> playing.open());
     miniCover.setContentDescription(t("Oynatıcıyı aç", "Open player"));
     bar.addView(miniCover, dp(50), dp(50));
@@ -536,7 +563,11 @@ public class Main extends Activity {
       if (result == RESULT_OK && data != null) Storage.select(this, data);
       return;
     }
-    if (request == Songs.FILE || request == Songs.TARGET || request == Songs.WRITE) {
+    if (request == Songs.WRITE || request == FolderEdit.CONSENT) {
+      grant.result(request, result, data);
+      return;
+    }
+    if (request == Songs.FILE || request == Songs.TARGET) {
       songs.result(request, result, data);
       return;
     }
@@ -551,14 +582,14 @@ public class Main extends Activity {
       else job.result(request, data);
       return;
     }
-    if (request == Shelf.EXPORT || request == FolderEdit.PARENT || request == FolderEdit.CONSENT) {
+    if (request == Shelf.EXPORT || request == FolderEdit.PARENT) {
       if (result != RESULT_OK || data == null) {
         shelf.toast(t("İşlem iptal edildi", "Operation cancelled"));
         return;
       }
       if (request == Shelf.EXPORT && data.getData() != null) shelf.write(data.getData());
       else if (request == FolderEdit.PARENT) shelf.edit.local(data);
-      else if (request == FolderEdit.CONSENT) shelf.edit.consent(data);
+
       return;
     }
     if (request == 212) {
@@ -733,13 +764,26 @@ public class Main extends Activity {
           if (frost) r.setBackground(round(current ? 0xbf513378 : 0x82101335));
           track.setText((current ? "▶  " : "") + Catalog.title(id));
           track.setTextColor(current ? accent : 0xfffaf8ff);
+          if (unavailable(id)) track.setTextColor(tint(panel, muted, .65f));
+          name.setContentDescription(
+              Catalog.title(id)
+                  + (unavailable(id) ? t(" · İnternet gerekli", " · Internet required") : ""));
+          dl.setEnabled(!unavailable(id));
+          dl.setAlpha(dl.isEnabled() ? 1f : .4f);
           detail.setVisibility(compact ? View.GONE : View.VISIBLE);
           detail.setText(Catalog.folderName(id));
           detail.setTextColor(accent);
           name.setFocusable(true);
           name.setOnClickListener(
               v -> {
-                if (tab == 4) {
+                if (unavailable(id)) {
+                  shelf.toast(
+                      t(
+                          "İnternet gerekli. İndirilenler sekmesini aç.",
+                          "Internet required. Open Downloads."));
+                  return;
+                }
+                if (tab == 4 || tab == 6 || tab == 8) {
                   shelf.play(new ArrayList<>(visible), i);
                   return;
                 }
@@ -779,13 +823,34 @@ public class Main extends Activity {
         }
       };
 
+  boolean unavailable(String id) {
+    return downloads.offline && id.startsWith("drive:") && !Offline.has(id);
+  }
+
   void refreshList() {
+    if (tab == 6 && !Catalog.lists.containsKey(source)) tab = 5;
+    downloaded.setVisibility(downloads.offline || tab == 7 || tab == 8 ? View.VISIBLE : View.GONE);
+    highlight(downloaded, tab == 7 || tab == 8);
+    highlight(shelves, tab == 5 || tab == 6);
+    if (tab == 7 || tab == 8) downloads.collect();
+    if (tab == 8 && source != null && !downloads.folders.containsKey(source)) tab = 7;
     visible.clear();
     if (tab == 4 && !Catalog.folders.containsKey(source)) tab = 3;
     sources.update();
     String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-    for (String id : tab == 2 ? o.queue : tab == 4 ? Catalog.members(source) : o.titles.keySet()) {
+    for (String id :
+        tab == 2
+            ? o.queue
+            : tab == 4
+                ? Catalog.members(source)
+                : tab == 6
+                    ? Catalog.lists.get(source)
+                    : tab == 8
+                        ? (source == null ? downloads.single : downloads.folders.get(source))
+                        : o.titles.keySet()) {
       if (tab != 3
+          && tab != 5
+          && tab != 7
           && o.titles.containsKey(id)
           && (tab != 1 || o.stars.contains(id))
           && o.titles.get(id).toLowerCase(Locale.ROOT).contains(query)) visible.add(id);
@@ -799,6 +864,9 @@ public class Main extends Activity {
       empty.setText(t("Sıra boş · ＋ ile parça ekle", "Queue empty · Add a track with ＋"));
     if (tab == 3) empty.setText(t("＋  Kaynak ekle", "＋  Add source"));
     if (tab == 4) empty.setText(t("Parça bulunamadı", "No tracks found"));
+    if (tab == 5) empty.setText(t("Çalma listesi oluştur", "Create playlist"));
+    if (tab == 6) empty.setText(t("Şarkının yanındaki + ile ekle", "Add with + on a track"));
+    if (tab == 8) empty.setText(t("Henüz indirme yok", "No downloads yet"));
     adapter.notifyDataSetChanged();
     String lastTitle = title.getText().toString();
     boolean has = o.titles.containsKey(o.current);

@@ -1,5 +1,29 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.1 · Android Beta
+
+**Türkçe**
+
+Bu bir **beta** sürümüdür. v0.9.0 ve önceki güncelleyiciler beta etiketini tanımaz. APK’yı bu sayfadan indirip mevcut uygulamanın üzerine kur. Uygulamayı kaldırma.
+
+- Glass arka planı koyulaştı, OLED siyahı korundu. **⚙ → Tema** içinde Glass’ın altında Özel’i bulabilirsin. Kapaklar dairesel, plak görseli daha büyük. Araç moduna giriş ve çıkış animasyonlu.
+- **Listeler** kitaplıkta açılır. İnternet yokken **İndirilenler** ilk sekmedir. Çevrimdışı kopyası olmayan Drive parçaları soluk görünür.
+- Son uygulamalar ekranından kaydırarak kapatmak müziği durdurur. Ana ekrana dönmek ve ekranı kilitlemek çalmayı sürdürür. Android medya paneli kapak ve parça bilgilerini alır.
+- **Geçiş süresi** kaydırıcısı 1–10 saniye. Güncelleme kontrolü varsayılan olarak elle yapılır. Günlük, haftalık veya 30 günlük seçenekler süre dolduktan sonraki açılışta çalışır.
+- Drive’a kopyalama ve klasör adını değiştirme aynı Google klasör seçicisini kullanır. Bağlı hesapla yalnızca hedef klasörü seç. Boş sonuç ve eksik izinler bildirilir. İşlem yarıda kalırsa yeniden denemeden önce klasörü yenile.
+
+**English**
+
+This is a **beta**. Updaters through v0.9.0 cannot parse beta tags. Download the APK here and install over the existing app without uninstalling.
+
+- Quieter Glass backdrop, unchanged OLED black, Custom below Glass under **Settings → Theme**, circular artwork and a larger record with animated car mode transitions.
+- **Lists** opens in the library. **Downloads** comes first offline. Unavailable Drive tracks are dimmed.
+- Swiping away the task stops playback. Home and screen lock keep it running. Android receives cover art and track information for native media controls.
+- Drag **Fade length** from 1 to 10 seconds. Update checks default to manual. Daily, weekly and 30-day checks run on launch when due.
+- Drive copies and folder renames now share the folder picker. Confirm only the intended folder with the connected account. Empty results and permission errors are reported. Refresh before retrying an interrupted operation.
+
+Google OAuth test aşamasında. Gerçek hesapta Drive yazma ve telefonda sistem medya paneli doğrulanmadı. / OAuth is in testing. Live Drive writes and physical-device media controls remain unverified.
+
 ## 0.9.0 · Glass / Cam
 
 **Türkçe**

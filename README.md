@@ -1,10 +1,10 @@
 <div align="center">
 
-# Drive Player Mobile
+# Drive Player Mobile · Beta
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.9.0/release/DrivePlayerMobile.apk)　·　[0.9.0 Glass](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.9.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.1/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.1](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.1)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -12,13 +12,22 @@
 
 ## Türkçe
 
+**Beta kurulumu** · v0.9.0 üzerinden geçerken yukarıdaki APK’yı indirip uygulamayı kaldırmadan kur. Sonraki betaları görmek için önizlemeleri açık bırak.
+
+- **Listeler** sekmesinde + ile liste oluştur, karta dokunup parçaları aç. Dışa aktarma ve düzenleme liste içindeki üç nokta menüsünde.
+- **Son uygulamalar** ekranından kaydırarak kapatınca oynatma durur. Ekran kilidinde ve ana ekranda devam eder. Medya kartı görünümünü Android belirler.
+- **⚙ → Geçiş süresi** altında kaydırıp Kaydet’e dokun. **Kontrol sıklığı** elle, günlük, haftalık veya 30 günlük olabilir. Kontroller açılışta çalışır, otomatik kurulum yapılmaz.
+
+[Çalma listeleri / Playlists](docs/playlists.png) · [Çevrimdışı / Offline](docs/offline.png)
+
+
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.9.0** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.1** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
 
-- **⚙ → Glass · Cam temasını aç** ile aç. Yeni görünüm isteğe bağlı. Mevcut temanız korunur.
+- **⚙ → Tema → Glass · Cam** ile aç. Yeni görünüm isteğe bağlı. Mevcut temanız korunur.
 - Işık yansımaları, yüzer sekme çubuğu ve mini oynatıcı, tam ekran oynatıcı, araç modu ve uygulama panelleri için yeni tasarım. Canlı ekran bulanıklaştırması kullanılmaz.
 - **Saydamlığı azalt** ile opak yüzeylere geç. Android 14 ve üzerinde yüksek kontrast ayarında opak görünüm otomatik kullanılır.
 
@@ -46,15 +55,15 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.9.0 kullanım rehberi
+### 0.10.0-beta.1 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
-- Şarkı satırındaki aşağı ok indirir. Onay işareti çevrimdışı kopyayı gösterir. İnternet doğrulanamadığında, kayıtlı müzik varsa ana ekranda **İndirilenler** açılır. Yeni klasör indirmelerinde indirilen ve toplam sayı ayrı görünür. Eski indirmelerin kaynağı bilinmediği için bunlar şarkılar grubunda kalır.
+- Şarkı satırındaki aşağı ok indirir. Onay işareti çevrimdışı kopyayı gösterir. Çevrimdışıyken **İndirilenler** ilk sekmedir. İndirilmemiş Drive parçaları soluk görünür. Yeni klasör indirmelerinde indirilen ve toplam sayı ayrı görünür. Eski indirmelerin kaynağı bilinmediği için bunlar şarkılar grubunda kalır.
 - **Klasör → ⋯ → Kaynağı aç** Drive uygulamasını veya tarayıcıyı, yerel klasörlerde desteklenen dosya yöneticisini açar. **Klasörü yenile** yeni şarkıları ekler, eski kayıtları silmez. **Konumu aç** seçilmiş paylaşımlı klasörü Android'e gönderir. Uygulamanın özel alanı dışarıdan açılamaz.
 
 
-- Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
+- Çevrimiçiyken Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
 - Sırada ve klasörde **≡** tutamacını sürükle veya konum seçmek için dokun. Klasör sırası uygulamada saklanır. Klasörden çalmaya başlayınca bu sıra kullanılır.
 - Klasörde **＋** ile ses dosyası veya kitaplık parçası seç. **Uygulamada ekle** bir bağlantı ekler. **Kopyala** izinli hedefte yeni dosya oluşturur. Google seçicisinde aynı klasörü onayla. Düzenleme izni gerekir.
 - Araç modunda plağın üzerinde bir tur 60 saniye sarar. Bırakınca uygulanır. Yalnız park halindeyken veya yolcu olarak kullan.
@@ -79,15 +88,15 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 - **Listeler → liste adı → Parçaları ve listeyi dışa aktar → Klasör seç** ile telefonda veya klasör erişimi sunan bir sağlayıcıda yeni klasör oluştur. Çevrimdışı kopyalar önceliklidir. Numaralanmış parçalarla birlikte Playlist.m3u8 dosyasını aynı klasörde tut. Paylaşılan klasördekiler sesleri görebilir. Aktarım boyunca uygulamayı açık tut. İptal veya hata sonrası yarım klasör kalabilir.
 - **Google Drive** düğmesi bağlı hesaba ayrı onayla doğrudan yüklemeyi dener. Bu deneysel seçenek için yayıncı OAuth kaydı ve `drive.file` izni gerekir. Bu sürümde gerçek hesapla doğrulanmadı.
 - Listeyi M3U8 olarak Android dosya seçicisinden telefona veya görünüyorsa Drive’a kaydet. Yalnızca göreli dosya adları aktarılır. Başka oynatıcıda kullanmak için aynı adlı ses dosyalarını listenin yanına koy.
-- Kaynak klasör adını değiştirmek dosya sağlayıcısındaki adı da değiştirir. Telefonda üst klasör izni gerekir. Drive’da yalnızca önceden uygulamaya yetkilendirilmiş klasörlerde ek izinle çalışabilir. Diğerlerini Drive’da yeniden adlandırıp tekrar ekle.
+- Kaynak klasör adını değiştirmek dosya sağlayıcısındaki adı da değiştirir. Telefonda üst klasör izni gerekir. Drive’da aynı klasörü seçip izin ver. Hesabın ad değiştirme yetkisi gerekir.
 
 ### İlk kullanım
 
-1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.8.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
+1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.9.0 kuruluysa kaldırmadan güncelle. v0.9.0 ve öncesi beta etiketini okuyamaz. İlk beta için yukarıdaki bağlantıyı kullan.
 2. **＋ → Google Drive** ile hesabını seç ve okuma iznini incele. Klasörde bir parçaya dokun veya **Tümünü ekle** ile doğrudan içindeki ses dosyalarını ekle. Yeni dosyalar için klasörü yeniden aç.
 3. **＋ → Yerel dosyalar** veya **Klasör seç** ile Android’in seçicisini kullan. Birden fazla klasör ekleyebilirsin. Arama ve favoriler listeyi filtreler.
 4. Alt oynatıcıda ve tam ekranda çapraz oklar karışık çalmayı açar. Döngü simgesi kapalı, tümü ve tek parça arasında geçiş yapar. Etkin seçenek vurgu rengini alır.
-5. **⚙ → Görünüm** bölümünde mor, nane veya tam siyah OLED seç. Sık liste, büyük başlıklar ve dil anında uygulanır. **Özel renkler** ile arka planı, kartları ve vurguyu palet veya HEX koduyla seç. Önizlemeyi kontrol edip **Kaydet** seçeneğine dokun. Varsayılan değerlere dönmek için **Sıfırla → Kaydet** kullan.
+5. **⚙ → Görünüm** bölümünde mor, nane veya tam siyah OLED seç. Sık liste, büyük başlıklar ve dil anında uygulanır. **Tema → Özel** ile arka planı, kartları ve vurguyu palet veya HEX koduyla seç. Önizlemeyi kontrol edip **Kaydet** seçeneğine dokun. Varsayılan değerlere dönmek için **Sıfırla → Kaydet** kullan.
 6. **⚙ → Güncellemeleri kontrol et** ile yeni sürümü ara. Önizlemeleri dahil etmeyi kapatabilirsin. İndirme onayından sonra SHA-256, paket adı, sürüm ve imza kontrol edilir. Son kararı Android kurulum ekranında verirsin.
 
 ### Araba modu
@@ -113,34 +122,40 @@ Google’ın salt okunur kapsamı tüm Drive dosyalarını görme ve indirme yet
 
 ## English
 
+**Beta installation** · Install the linked APK over v0.9.0 without uninstalling. Leave previews enabled for subsequent betas.
+
+- **Lists** opens inline. Use + to create a playlist and the menu inside it to edit or export.
+- Swiping the task away stops playback. Home and screen lock keep audio running. Android controls the final media card layout.
+- Drag **Fade length** and save. **Check frequency** defaults to manual. Choose daily, weekly or every 30 days for checks at launch. Installation always requires approval.
+
 Play local and Google Drive audio in a single library. Tap a title to play, the heart to save a favorite or **＋** on a row to add it to a playlist or queue. Android media sessions provide background and lock screen controls.
 
 > **OAuth testing** • OAuth is in testing. A user confirmed connection and folder import on 0.4.1 with an approved account. Public access is pending. Local playback needs no Google account.
 
-- **Install** the APK above. Update official 0.1.0–0.8.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
+- **Install** the APK above. Update official 0.1.0–0.9.0 in place. Use the link above for the first beta. Older updaters cannot read beta tags.
 - **＋ → Google Drive** opens Google account selection. Review the permission, browse a folder and tap a track or **Add all**. Reopen a folder to import new tracks. Subfolders are separate.
 - **Local files / Choose folder** use Android’s system picker. Add multiple folders, search by name, filter favorites and manage your queue.
 - **Playback** uses crossed arrows for shuffle and a loop for repeat off, all or one. Active modes use the accent color.
-- **Settings** offers lilac, mint and pure black OLED themes, compact rows, large titles, language and autoplay. Appearance and language changes keep Settings open. Use **Custom colors** to preview background, cards and accent from swatches or HEX. Tap **Save** to apply or **Reset → Save** to restore defaults.
+- **Settings** offers lilac, mint and pure black OLED themes, compact rows, large titles, language and autoplay. Appearance and language changes keep Settings open. Use **Theme → Custom** to preview background, cards and accent from swatches or HEX. Tap **Save** to apply or **Reset → Save** to restore defaults.
 - **Check for updates** queries GitHub on demand. Previews are optional. After you approve a download, the app checks SHA-256, package name, version and signing certificate. Android asks for installation approval.
 
 [Source panel](docs/source-panel.png) · [Settings](docs/settings.png) · [Custom car theme](docs/car-custom.png)
 
 ### [Glass](#glass)
 
-- Open **⚙ → Try Glass**. The new theme is optional. Your current theme stays selected.
+- Open **⚙ → Theme → Glass**. The new theme is optional. Your current theme stays selected.
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.9.0
+### Using 0.10.0-beta.1
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.
-- The down arrow downloads a track. A check mark indicates a saved copy. With saved music, losing validated connectivity opens **Downloads** in the library. New folder downloads show saved and total counts. Earlier releases did not record download groups, so legacy copies appear under songs.
+- The down arrow downloads a track. A check mark indicates a saved copy. Offline, **Downloads** is first and unavailable Drive tracks are dimmed. New folder downloads show saved and total counts. Earlier releases did not record download groups, so legacy copies appear under songs.
 - **Folder → ⋯ → Open source** launches Drive or a browser, or a supporting local files app. **Refresh folder** adds new tracks without deleting entries. **Open location** requests the selected shared folder in Android. App-private storage is accessible only inside the app.
 
 
-- Folders is the third tab. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
+- Folders is the third tab online. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
 - Drag **≡** or tap it for move options. Queue and folder order persist independently. Starting a folder track queues the remaining tracks in that order.
 - In a folder tap **＋** to select audio or a library track. **Add in app** saves a reference. **Copy** creates a file in a writable destination. Approve the exact folder in Google Picker. Edit rights are required.
 - One turn on the record seeks 60 seconds. Release to apply. Only use when parked or as a passenger.
@@ -165,7 +180,7 @@ Open **＋ → Google Drive → Select multiple folders**. Check folders, open s
 - **Lists → playlist name → Export tracks and playlist → Choose folder** creates a fresh folder on your phone or a provider supporting folder access. Offline copies take priority. Keep the numbered audio files next to Playlist.m3u8. People with access to the destination may see the audio. Keep the app open. Cancellation or errors can leave a partial folder.
 - **Google Drive** attempts direct upload to a connected account after separate confirmation. This experimental option requires publisher OAuth registration and `drive.file` consent. Live access remains unverified.
 - Export a playlist via the system picker to your phone or Drive if listed. M3U8 contains relative filenames only. Place matching audio files beside it for another player.
-- Renaming affects the original folder. Grant access to its parent on Android. Drive requires separate consent and an already app-authorized folder. Otherwise rename in Drive and reimport.
+- Renaming affects the original folder. Grant access to its parent on Android. Pick the same folder in Drive. The account must have rename permission.
 
 ### Car mode
 

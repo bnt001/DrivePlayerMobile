@@ -8,7 +8,7 @@
  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
  <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
- <application android:name=".Library" android:allowBackup="false" android:icon="@drawable/icon" android:label="Drive Player" android:theme="@android:style/Theme.Material.NoActionBar">
+ <application android:name=".Library" android:allowBackup="false" android:icon="@drawable/icon" android:label="Drive Player Beta" android:theme="@android:style/Theme.Material.NoActionBar">
  <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize">
  <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
  </activity>

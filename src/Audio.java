@@ -13,6 +13,28 @@ import android.widget.Toast;
 
 public class Audio extends Service {
   static Audio live;
+  boolean dismissed;
+  final java.util.Map<MediaPlayer, MediaArt> artwork = new java.util.WeakHashMap<>();
+  android.graphics.Bitmap placeholder;
+  String placeholderId = "";
+
+  android.graphics.Bitmap currentImage(String key) {
+    MediaArt data = artwork.get(player);
+    return key.equals(o.current) && data != null ? data.image : null;
+  }
+
+  public void onTaskRemoved(Intent root) {
+    dismissed = true;
+    clear();
+    session.setActive(false);
+    session.setCallback(null);
+    manager.abandonAudioFocusRequest(focus);
+    stopForeground(STOP_FOREGROUND_REMOVE);
+    getSystemService(NotificationManager.class).cancel(1);
+    stopSelf();
+    super.onTaskRemoved(root);
+  }
+
   final Mix mix = new Mix(this);
 
   boolean accepts(MediaPlayer p) {
@@ -85,6 +107,7 @@ public class Audio extends Service {
   }
 
   public int onStartCommand(Intent i, int flags, int id) {
+    if (dismissed || i == null) return START_NOT_STICKY;
     String action = i.getAction();
     if ("open".equals(action)) {
       o.current = i.getStringExtra("id");
@@ -250,10 +273,12 @@ public class Audio extends Service {
   }
 
   void prepare(MediaPlayer p, ParcelFileDescriptor copy, long offset, long length) {
+    MediaArt art = accepts(p) ? MediaArt.read(copy, offset, length) : null;
     main.post(
         () -> {
           try (ParcelFileDescriptor f = copy) {
             if (!accepts(p)) return;
+            artwork.put(p, art);
             if (length < 0) p.setDataSource(f.getFileDescriptor());
             else p.setDataSource(f.getFileDescriptor(), offset, length);
             p.prepareAsync();
@@ -338,13 +363,41 @@ public class Audio extends Service {
         .build();
   }
 
-  void update() {
+  MediaMetadata metadata() {
     String title = Catalog.title(o.current);
-    session.setMetadata(
-        new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-            .putLong(MediaMetadata.METADATA_KEY_DURATION, ready ? player.getDuration() : -1)
-            .build());
+    String folder = Catalog.folderName(o.current);
+    MediaArt data = artwork.get(player);
+    String artist =
+        data != null && data.artist != null && !data.artist.trim().isEmpty() ? data.artist : folder;
+    android.graphics.Bitmap image = currentImage(o.current);
+    if (image == null) {
+      if (placeholder == null || !placeholderId.equals(o.current)) {
+        placeholderId = o.current;
+        placeholder = MediaArt.fallback(this, o.current);
+      }
+      image = placeholder;
+    }
+
+    return new MediaMetadata.Builder()
+        .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+        .putString(
+            MediaMetadata.METADATA_KEY_ALBUM,
+            data != null && data.album != null ? data.album : folder)
+        .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, artist)
+        .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, image)
+        .putLong(MediaMetadata.METADATA_KEY_DURATION, ready ? player.getDuration() : -1)
+        .build();
+  }
+
+  void update() {
+    if (dismissed) return;
+    MediaMetadata info = metadata();
+    session.setMetadata(info);
+    String title = info.getString(MediaMetadata.METADATA_KEY_TITLE),
+        artist = info.getString(MediaMetadata.METADATA_KEY_ARTIST),
+        folder = Catalog.folderName(o.current);
+    android.graphics.Bitmap image = info.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
     session.setPlaybackState(
         new PlaybackState.Builder()
             .setActions(
@@ -362,7 +415,14 @@ public class Audio extends Service {
             .build());
     Notification n =
         new Notification.Builder(this, "audio")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.note)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setLargeIcon(image)
+            .setContentText(artist)
+            .setSubText(folder)
+            .setShowWhen(false)
             .setContentTitle(title)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -370,14 +430,13 @@ public class Audio extends Service {
                     0,
                     new Intent(this, Main.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_IMMUTABLE))
-            .addAction(
-                button("prev", android.R.drawable.ic_media_previous, t("Önceki", "Previous")))
+            .addAction(button("prev", R.drawable.previous, t("Önceki", "Previous")))
             .addAction(
                 button(
                     "toggle",
-                    playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                    playing ? R.drawable.pause : R.drawable.start,
                     playing ? t("Duraklat", "Pause") : t("Çal", "Play")))
-            .addAction(button("next", android.R.drawable.ic_media_next, t("Sonraki", "Next")))
+            .addAction(button("next", R.drawable.skip, t("Sonraki", "Next")))
             .setStyle(
                 new Notification.MediaStyle()
                     .setMediaSession(session.getSessionToken())

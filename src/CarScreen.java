@@ -49,7 +49,7 @@ final class CarScreen {
             || !a.ready
             || radius < 1
             || distance < radius * .19
-            || distance > radius * .88) return false;
+            || distance > radius * .93) return false;
         owner = a.player;
         total = owner.getDuration();
         if (total <= 0) return false;
@@ -135,6 +135,7 @@ final class CarScreen {
     Dial() {
       super(m);
       theme = m.accent;
+      circular = true;
       setContentDescription(t("Plak. Park halindeyken çevir.", "Vinyl. Turn only when parked."));
     }
 
@@ -146,52 +147,29 @@ final class CarScreen {
       rim.setStyle(Paint.Style.FILL);
       rim.setColor(m.panel);
       canvas.drawCircle(x, y, r, rim);
-      rim.setStrokeWidth(Math.max(1, r * .009f));
+      rim.setStrokeWidth(Math.max(1, r * .006f));
       rim.setStrokeCap(Paint.Cap.ROUND);
       canvas.save();
       for (int i = 0; i < 72; i++) {
         rim.setColor(i % 6 == 0 ? m.accent : Main.tint(m.panel, m.accent, .38f));
-        canvas.drawLine(x, y - r * .97f, x, y - r * (i % 6 == 0 ? .905f : .935f), rim);
+        canvas.drawLine(x, y - r * .995f, x, y - r * (i % 6 == 0 ? .95f : .972f), rim);
         canvas.rotate(5, x, y);
       }
       canvas.restore();
-      rim.setShader(
-          new SweepGradient(
-              x,
-              y,
-              new int[] {
-                0xff080818,
-                0xff2b2648,
-                0xff72789d,
-                0xff19172c,
-                0xff050612,
-                0xff19162f,
-                0xff534c79,
-                0xff14172b,
-                0xff080818
-              },
-              new float[] {0, .09f, .14f, .21f, .43f, .56f, .62f, .74f, 1}));
-      canvas.drawCircle(x, y, r * .87f, rim);
-      rim.setShader(null);
-      rim.setStyle(Paint.Style.STROKE);
-      rim.setStrokeWidth(Math.max(1, r * .004f));
-      for (int i = 38; i < 87; i++) {
-        rim.setColor(i % 7 == 0 ? 0x4bffffff : 0x66110d20);
-        canvas.drawCircle(x, y, r * i / 100, rim);
-      }
-      rim.setStyle(Paint.Style.FILL);
       rim.setColor(m.accent);
-      canvas.drawCircle(x, y, r * .368f, rim);
+      canvas.drawCircle(x, y, r * .939f, rim);
       circle.reset();
-      circle.addCircle(x, y, r * .354f, Path.Direction.CW);
+      circle.addCircle(x, y, r * .93f, Path.Direction.CW);
       canvas.save();
       canvas.clipPath(circle);
-      canvas.scale(.40f, .40f, x, y);
+      canvas.scale(.96f, .96f, x, y);
       super.onDraw(canvas);
       canvas.restore();
+      rim.setColor(0x88ffffff);
+      canvas.drawCircle(x, y, r * .068f, rim);
       rim.setColor(0xff07091c);
       canvas.drawCircle(x, y, r * .055f, rim);
-      rim.setColor(0xffc9dbff);
+      rim.setColor(m.bg);
       canvas.drawCircle(x, y, r * .022f, rim);
       canvas.restore();
       if (tracking && moved) {
@@ -266,6 +244,17 @@ final class CarScreen {
       if (screen != null) {
         screen.setVisibility(active ? View.VISIBLE : View.GONE);
         if (active) Playing.insets(screen, m.dp(12));
+      }
+      View incoming = active ? screen : m.root;
+      incoming.animate().cancel();
+      incoming.setScaleX(1);
+      incoming.setScaleY(1);
+      incoming.setAlpha(1);
+      if (Motion.on()) {
+        incoming.setAlpha(.18f);
+        incoming.setScaleX(active ? .96f : 1.035f);
+        incoming.setScaleY(incoming.getScaleX());
+        incoming.animate().scaleX(1).scaleY(1).alpha(1).setDuration(Motion.ms(195)).start();
       }
       if (!active && CarLink.visible == m) {
         m.refreshList();
