@@ -2165,7 +2165,16 @@ public class MobileTest {
     assertTrue(p.download.getContentDescription().toString().contains("İndirildi"));
     render(p.page, name);
     View card = (View) p.title.getParent();
-    assertEquals(m.dp(40), p.page.getHeight() - card.getBottom());
+    int width = m.getResources().getConfiguration().screenWidthDp;
+    int height = m.getResources().getConfiguration().screenHeightDp;
+    assertEquals(m.dp(height <= 620 ? 50 : 56), p.page.getHeight() - card.getBottom());
+    assertEquals(m.dp(width < 340 ? 18 : 22), card.getLeft());
+    assertEquals(card.getLeft(), p.page.getWidth() - card.getRight());
+    assertEquals(m.dp(14), card.getPaddingBottom());
+    assertEquals(m.dp(5), p.folder.getPaddingTop());
+    assertEquals(p.title.getBottom(), p.folder.getTop());
+    assertTrue(p.folder.getHeight() >= m.dp(48));
+    assertEquals(m.dp(Math.min(220, Math.round(width * .56f))), p.art.getWidth());
     assertEquals(p.art.getWidth(), p.art.getHeight());
     assertTrue(p.art.getWidth() <= m.dp(220) && p.art.getWidth() > 0);
     ViewGroup controls = (ViewGroup) p.download.getParent();
@@ -2173,23 +2182,50 @@ public class MobileTest {
       View control = controls.getChildAt(i);
       assertTrue(control.getHeight() >= m.dp(48));
       assertTrue(control.getWidth() >= m.dp(48));
+      assertTrue(Math.abs(control.getWidth() - controls.getChildAt(0).getWidth()) <= 1);
+      assertTrue(control.getRight() <= controls.getWidth());
       assertNotNull(control.getBackground());
     }
+    int speed = width == 320 ? 0 : width == 393 ? 3 : height <= 620 ? 1 : 2;
+    prefs.edit().putInt("speed", speed).apply();
+    View original = p.page;
     controls.getChildAt(2).performClick();
     assertTrue(m.car.shown);
-    assertNull(m.transition.owner);
-    assertEquals(1, m.car.screen.getAlpha(), 0);
+    assertFalse(p.dialog.isShowing());
+    assertSame(Motion.on() ? m.car.screen : null, m.transition.owner);
+    if (Motion.on()) assertEquals((speed + 1) * 80, m.car.screen.animate().getDuration());
+    else assertEquals(1, m.car.screen.getAlpha(), 0);
     m.onBackPressed();
-    m.title.performClick();
+    assertTrue(p.dialog.isShowing());
+    assertSame(original, p.page);
+    assertSame(Motion.on() ? original : null, m.transition.owner);
     p.queue.performClick();
     assertTrue(p.panel.isShowing());
     p.panel.onBackPressed();
     idle();
     assertTrue(p.dialog.isShowing());
-    controls = (ViewGroup) p.download.getParent();
     controls.getChildAt(2).performClick();
     assertTrue(m.car.shown);
+    m.car.exit.performClick();
+    settle();
+    assertTrue(p.dialog.isShowing());
+    assertSame(original, p.page);
+    assertEquals(1, p.page.getAlpha(), .01);
     assertNull(m.transition.owner);
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w320dp-h568dp-xhdpi")
+  public void narrowDock() throws Exception {
+    verifyDock(launch(), "narrow-player");
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w393dp-h852dp-xhdpi")
+  public void wideDock() throws Exception {
+    verifyDock(launch(), "wide-player");
   }
 
   @Test

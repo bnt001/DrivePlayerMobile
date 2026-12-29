@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.7 · Android Beta
+
+**Türkçe**
+
+- Tam ekran oynatıcıda kartın yan boşlukları arttı. Şarkı adı ve klasör birbirine yaklaştı.
+- İlerleme çubuğu ve oynatma düğmeleri yukarı taşındı. Alttaki beş düğmenin altında 14 dp boşluk var. Kart, gezinme alanından kısa ekranlarda 26 dp, diğer dikey ekranlarda 32 dp yukarıda.
+- Tam ekrandan araç moduna geçerken ve geri dönerken tek kısa solma animasyonu çalışır. Kapalı ayarında geçiş anlıktır.
+- Kare kapak boyutu ve düğme sırası korundu.
+
+**English**
+
+- The full player card has wider side margins and a tighter title and folder layout.
+- The seek bar and playback controls sit higher. The five lower buttons have 14 dp of padding below them. The card clears the navigation area by 26 dp on short screens and 32 dp on taller portrait screens.
+- A short fade runs in both directions between the full player and car mode. Off switches instantly.
+- Square artwork size and button order are unchanged.
+
 ## 0.10.0-beta.6 · Android Beta
 
 **Türkçe**

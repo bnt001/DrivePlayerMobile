@@ -15,6 +15,7 @@ final class CarScreen {
   ImageButton play, previous, next;
   ImageButton shuffle, repeat;
   boolean shown;
+  private Playing returning;
   Playing.Cover cover;
   TextView folder;
 
@@ -231,7 +232,8 @@ final class CarScreen {
     boolean active = CarLink.mode.active();
     if (active && screen == null) build();
     if (active != shown) {
-      boolean fromPlayer = active && m.playing.dialog != null && m.playing.dialog.isShowing();
+      if (active)
+        returning = m.playing.dialog != null && m.playing.dialog.isShowing() ? m.playing : null;
       m.transition.cancel();
       shown = active;
       if (music != null) music.dismiss();
@@ -250,7 +252,19 @@ final class CarScreen {
         if (active) Playing.insets(screen, m.dp(12));
       }
       View incoming = active ? screen : m.root;
-      if (!fromPlayer) m.transition.enter(incoming, 0, 0, active ? .96f : 1.035f, 440);
+      if (!active && returning != null) {
+        Playing player = returning;
+        returning = null;
+        if (player == m.playing
+            && o.titles.containsKey(o.current)
+            && !m.isFinishing()
+            && !m.isDestroyed()) {
+          player.dialog.show();
+          incoming = player.page;
+        }
+      }
+      m.transition.enter(incoming, 0, 0, 1, 160);
+      if (incoming != screen && incoming != m.root) m.playing.refresh();
       if (!active && CarLink.visible == m) {
         m.refreshList();
         m.handler.removeCallbacks(m.tick);

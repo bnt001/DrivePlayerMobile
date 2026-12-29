@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.6/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.6](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.6)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.7/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.7](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.7)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -23,13 +23,13 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.10.0-beta.6** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.7** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
 
-[Kısa ekran / Short screen](docs/short-player.png) · [Uzun ekran / Tall screen](docs/tall-player.png)
+[Kısa ekran / Short screen](docs/short-player.png) · [Uzun ekran / Tall screen](docs/tall-player.png) · [320 dp](docs/narrow-player.png) · [393 dp](docs/wide-player.png)
 
-Kontrol kartı gezinme çubuğunun üstüne sabitlendi. Araç moduna tam ekrandan anında geçebilirsin. Eski altı hazır duvar kâğıdı aynı konumda yeni tasarımlarla değiştirildi. Kişisel fotoğraflar ve kayıtlı ayarlar korunur.
+Kontrol kartı gezinme çubuğunun üstüne sabitlendi. Tam ekran ve araç modu arasında kısa bir solma geçişi var. Animasyonlar kapalıysa geçiş anlık. Eski altı hazır duvar kâğıdı aynı konumda yeni tasarımlarla değiştirildi. Kişisel fotoğraflar ve kayıtlı ayarlar korunur.
 
 [Tam ekranda sıra / Queue over player](docs/now-queue.png) · [Arka plan galerisi / Wallpaper gallery](docs/palettes.png)
 
@@ -75,7 +75,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.10.0-beta.6 kullanım rehberi
+### 0.10.0-beta.7 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
@@ -165,7 +165,7 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 ### [Glass](#glass)
 
-Full player controls sit above the navigation bar. Car mode opens instantly from the full player. Six original designs replace the old presets in place. Photos and saved visibility are preserved.
+Full player controls sit above the navigation bar. A short fade connects the full player and car mode in both directions unless animations are off. Six original designs replace the old presets in place. Photos and saved visibility are preserved.
 
 **Settings → Background** previews six offline 3D wallpapers. Choose a single gallery image, pinch to zoom, drag and rotate. Only **Apply** saves the selection. Older devices use an available system picker.
 
@@ -177,7 +177,7 @@ On earlier betas enable previews and check for updates. The full player uses thr
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.10.0-beta.6
+### Using 0.10.0-beta.7
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.

@@ -336,7 +336,9 @@ final class Playing {
       page.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.3f));
     } else {
       LinearLayout.LayoutParams dock = new LinearLayout.LayoutParams(-1, -2);
-      dock.bottomMargin = m.dp(6);
+      int width = m.getResources().getConfiguration().screenWidthDp;
+      dock.leftMargin = dock.rightMargin = m.dp(width < 340 ? 8 : 12);
+      dock.bottomMargin = m.dp(m.getResources().getConfiguration().screenHeightDp <= 620 ? 16 : 22);
       page.addView(column, dock);
     }
     LinearLayout head = new LinearLayout(m);
@@ -355,8 +357,16 @@ final class Playing {
       column.setPadding(m.dp(6), 0, m.dp(6), m.dp(6));
     }
     if (landscape) column.addView(head, -1, -2);
-    else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
-    title = text(column, "", 23, 50, null);
+    else {
+      page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
+      int pad = m.dp(m.getResources().getConfiguration().screenWidthDp < 340 ? 9 : 12);
+      column.setPadding(
+          pad,
+          m.dp(m.getResources().getConfiguration().screenHeightDp < 580 ? 7 : 12),
+          pad,
+          m.dp(14));
+    }
+    title = text(column, "", 23, landscape ? 50 : 32, null);
     title.setSingleLine();
     title.setEllipsize(TextUtils.TruncateAt.END);
     title.setAutoSizeTextTypeUniformWithConfiguration(
@@ -373,6 +383,13 @@ final class Playing {
             });
     folder.setTextColor(m.accent);
     folder.setTypeface(null, 0);
+    if (!landscape) {
+      title.setIncludeFontPadding(false);
+      title.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+      folder.setIncludeFontPadding(false);
+      folder.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+      folder.setPadding(0, m.dp(5), 0, 0);
+    }
     position = new SeekBar(m);
     position.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
     position.setOnSeekBarChangeListener(
@@ -392,6 +409,10 @@ final class Playing {
     time.setLayoutParams(new LinearLayout.LayoutParams(m.dp(100), m.dp(48)));
     column.addView(timeline, -1, m.dp(48));
     time.setTextColor(m.muted);
+    if (!landscape) {
+      position.setPadding(position.getPaddingLeft(), 0, position.getPaddingRight(), m.dp(12));
+      time.setPadding(0, 0, 0, m.dp(12));
+    }
     LinearLayout buttons = new LinearLayout(m);
     buttons.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(buttons, -1, -2);
@@ -408,7 +429,11 @@ final class Playing {
     ImageButton next = m.transport(buttons, R.drawable.skip, t("Sonraki", "Next"), "next");
     for (ImageButton control : new ImageButton[] {prev, toggle, next})
       control.getLayoutParams().width = control.getLayoutParams().height = m.dp(56);
-    buttons.setPadding(m.dp(12), 0, m.dp(12), m.dp(6));
+    buttons.setPadding(
+        m.dp(12),
+        0,
+        m.dp(12),
+        m.dp(!landscape && m.getResources().getConfiguration().screenHeightDp < 580 ? 2 : 6));
     LinearLayout actions = new LinearLayout(m);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(actions, -1, -2);
@@ -439,7 +464,11 @@ final class Playing {
     insets(page, m.dp(10));
     refresh();
     View opened = page;
-    dialog.setOnDismissListener(d -> m.transition.release(opened));
+    dialog.setOnDismissListener(
+        d -> {
+          // A rapid return from car mode may already be displaying this page again.
+          if (!d.equals(dialog) || !dialog.isShowing()) m.transition.release(opened);
+        });
     m.transition.enter(page, 0, m.dp(32), 1, 380);
   }
 
