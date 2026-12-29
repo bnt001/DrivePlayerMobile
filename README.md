@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.7.0/release/DrivePlayerMobile.apk)　·　[0.7.0 Checkpoint](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.8.0/release/DrivePlayerMobile.apk)　·　[0.8.0 Glass](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.8.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -14,7 +14,24 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.7.0** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.8.0** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+
+### Glass
+
+- **⋮ → Görünüm → Tema → Glass** ile aç. Yeni görünüm isteğe bağlı. Mevcut temanız korunur.
+- Işık yansımaları, yüzer sekme çubuğu ve mini oynatıcı, tam ekran oynatıcı, araç modu ve uygulama panelleri için yeni tasarım. Canlı ekran bulanıklaştırması kullanılmaz.
+- **Saydamlığı azalt** ile opak yüzeylere geç. Android 14 ve üzerinde yüksek kontrast ayarında opak görünüm otomatik kullanılır.
+
+<div align="center">
+<img src="docs/glass-home.png" width="23%" alt="Kitaplık / Library">
+<img src="docs/glass-playing.png" width="23%" alt="Çalıyor / Now playing">
+<img src="docs/glass-car.png" width="23%" alt="Araç / Car">
+<img src="docs/glass-settings.png" width="23%" alt="Ayarlar / Settings">
+
+<sub>360 dp · Android 15 · Robolectric simülasyonu, örnek veriler / Simulated app views with sample data</sub>
+</div>
+
+### OLED
 
 <div align="center">
 <img src="docs/library.png" width="23%" alt="OLED kitaplık ve oynatma düğmeleri / OLED library and playback controls">
@@ -27,7 +44,7 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.7.0 kullanım rehberi
+### 0.8.0 kullanım rehberi
 
 
 - Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
@@ -59,7 +76,7 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 ### İlk kullanım
 
-1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.6.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
+1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.7.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
 2. **＋ → Google Drive** ile hesabını seç ve okuma iznini incele. Klasörde bir parçaya dokun veya **Tümünü ekle** ile doğrudan içindeki ses dosyalarını ekle. Yeni dosyalar için klasörü yeniden aç.
 3. **＋ → Yerel dosyalar** veya **Klasör seç** ile Android’in seçicisini kullan. Birden fazla klasör ekleyebilirsin. Arama ve favoriler listeyi filtreler.
 4. Alt oynatıcıda ve tam ekranda çapraz oklar karışık çalmayı açar. Döngü simgesi kapalı, tümü ve tek parça arasında geçiş yapar. Etkin seçenek vurgu rengini alır.
@@ -93,7 +110,7 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 > **OAuth testing** • OAuth is in testing. A user confirmed connection and folder import on 0.4.1 with an approved account. Public access is pending. Local playback needs no Google account.
 
-- **Install** the APK above. Update official 0.1.0–0.6.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
+- **Install** the APK above. Update official 0.1.0–0.7.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
 - **＋ → Google Drive** opens Google account selection. Review the permission, browse a folder and tap a track or **Add all**. Reopen a folder to import new tracks. Subfolders are separate.
 - **Local files / Choose folder** use Android’s system picker. Add multiple folders, search by name, filter favorites and manage your queue.
 - **Playback** uses crossed arrows for shuffle and a loop for repeat off, all or one. Active modes use the accent color.
@@ -102,7 +119,13 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 [Source panel](docs/source-panel.png) · [Settings](docs/settings.png) · [Custom car theme](docs/car-custom.png)
 
-### Using 0.7.0
+### [Glass](#glass)
+
+- Open **⋮ → Appearance → Theme → Glass**. The new theme is optional. Your current theme stays selected.
+- Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
+- Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
+
+### Using 0.8.0
 
 
 - Folders is the third tab. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
@@ -150,3 +173,11 @@ You do not need a personal Cloud project. Review consent, then choose **Add all*
 Google’s read-only scope allows viewing and downloading all Drive files. The app queries folders you browse and temporarily stages audio for playback, up to 256 MiB per Drive track. Large files may start slowly. Account name, library and preferences stay in private app storage. The app does not persist Google tokens. **Disconnect** removes Drive entries and requests revocation without modifying original files.
 
 [MIT](LICENSE) · [Google Play services terms](https://developers.google.com/android/guides/terms) · [AndroidX licenses](https://source.android.com/docs/setup/about/licenses)
+
+## Sürüm geri dönüşü / Version rollback
+
+[Glass öncesi / Pre-Glass v0.7.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0) · `d122e1edd747ffa1578750def7e51ee8d88df720`
+
+Eski görünüm için temayı değiştirin. Kod geri dönüşü gerekirse yayıncı bu etiketi daha yüksek bir versionCode ile aynı anahtarla imzalayıp veri uyumluluğunu sınamalı. Uygulamayı kaldırmayın.
+
+Switch themes to restore the previous look. For a code rollback the publisher should rebuild that tag with a higher versionCode, sign with the same key and verify data compatibility. Keep the app installed.

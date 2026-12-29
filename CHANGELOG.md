@@ -1,5 +1,27 @@
 # Değişiklikler / Changes
 
+## 0.8.0 · Glass
+
+**Türkçe**
+
+- **⋮ → Görünüm → Tema → Glass** ile aç. Yeni görünüm isteğe bağlı. Mevcut temanız korunur.
+- Işık yansımaları, yüzer sekme çubuğu ve mini oynatıcı, tam ekran oynatıcı, araç modu ve uygulama panelleri için yeni tasarım. Canlı ekran bulanıklaştırması kullanılmaz.
+- **Saydamlığı azalt** ile opak yüzeylere geç. Android 14 ve üzerinde yüksek kontrast ayarında opak görünüm otomatik kullanılır.
+
+**English**
+
+- Open **⋮ → Appearance → Theme → Glass**. The new theme is optional. Your current theme stays selected.
+- Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
+- Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
+
+[Glass öncesi / Pre-Glass v0.7.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0) · `d122e1edd747ffa1578750def7e51ee8d88df720`
+
+Eski görünüm için temayı değiştirin. Kod geri dönüşü gerekirse yayıncı bu etiketi daha yüksek bir versionCode ile aynı anahtarla imzalayıp veri uyumluluğunu sınamalı. Uygulamayı kaldırmayın.
+
+Switch themes to restore the previous look. For a code rollback the publisher should rebuild that tag with a higher versionCode, sign with the same key and verify data compatibility. Keep the app installed.
+
+Android 15 Robolectric · Simülasyon ekranları ve testler / Simulated views and tests. Google OAuth test aşamasında / still in testing.
+
 ## 0.7.0 · Android · Pre-Glass checkpoint
 
 **Türkçe**

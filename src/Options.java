@@ -18,7 +18,7 @@ final class Options {
     this.m = m;
     dialog = new Dialog(m, android.R.style.Theme_Material_NoActionBar);
     scroll = new ScrollView(m);
-    scroll.setBackgroundColor(m.bg);
+    Glass.backdrop(m, scroll);
     scroll.setFitsSystemWindows(true);
     body = new LinearLayout(m);
     body.setOrientation(LinearLayout.VERTICAL);
@@ -92,14 +92,15 @@ final class Options {
           if (key.equals("autoCar")) CarLink.sync(m);
           if (Audio.live != null && (key.equals("autoplay") || key.equals("crossfade")))
             Audio.live.mix.sync();
-          if (reload) m.render();
+          if (key.equals("solidGlass")) apply();
+          else if (reload) m.render();
         });
   }
 
   void apply() {
     int y = scroll.getScrollY();
     m.render();
-    scroll.setBackgroundColor(m.bg);
+    Glass.backdrop(m, scroll);
     body.removeAllViews();
     populate();
     scroll.post(() -> scroll.scrollTo(0, y));
@@ -117,10 +118,15 @@ final class Options {
       t("Mor", "Lilac"),
       t("Nane", "Mint"),
       "OLED • " + t("Tam siyah", "Pure black"),
-      t("Özel", "Custom")
+      t("Özel", "Custom"),
+      "Glass"
     };
     int index =
-        prefs.getBoolean("custom", false) ? 3 : prefs.getBoolean("oled", false) ? 2 : mint ? 1 : 0;
+        m.glass
+            ? 4
+            : prefs.getBoolean("custom", false)
+                ? 3
+                : prefs.getBoolean("oled", false) ? 2 : mint ? 1 : 0;
     local(
         t("Tema", "Theme") + "    ·    " + themes[index],
         () ->
@@ -136,11 +142,22 @@ final class Options {
                         return;
                       }
                       mint = i == 1;
-                      prefs.edit().putBoolean("custom", false).putBoolean("oled", i == 2).apply();
+                      prefs
+                          .edit()
+                          .putBoolean("glass", i == 4)
+                          .putBoolean("custom", false)
+                          .putBoolean("oled", i == 2)
+                          .apply();
                       save(false);
                       apply();
                     })
                 .show());
+    if (m.glass) {
+      toggle(t("Saydamlığı azalt", "Reduce transparency"), "solidGlass", false, true);
+      note(
+          "Düz arka plan ve opak düğmeler kullanır.",
+          "Uses a solid background and opaque controls.");
+    }
     local(t("Özel renkler", "Custom colors"), () -> new Palette(this).show());
     note(
         "Kitaplık ve araç ekranının renklerini birlikte değiştirir.",
@@ -235,7 +252,7 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.7.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.8.0");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     note(
         "Önizlemeler henüz test aşamasındaki sürümleri de gösterir.",

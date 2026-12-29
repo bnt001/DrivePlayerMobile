@@ -133,7 +133,17 @@ public class Main extends Activity {
     return Math.round(n * getResources().getDisplayMetrics().density);
   }
 
+  boolean glass, frost;
+
   GradientDrawable round(int color) {
+    if (frost && color == panel) return new Glass(this, false);
+    if (frost && color == accent) {
+      GradientDrawable active =
+          new GradientDrawable(
+              GradientDrawable.Orientation.TL_BR, new int[] {0xffe4ffff, accent, 0xff9fbaff});
+      active.setCornerRadius(dp(24));
+      return active;
+    }
     GradientDrawable d = new GradientDrawable();
     d.setColor(color);
     d.setCornerRadius(dp(14));
@@ -180,7 +190,7 @@ public class Main extends Activity {
 
   void highlight(TextView v, boolean active) {
     selectedFeedback(v, active);
-    v.setBackground(round(active ? accent : panel));
+    v.setBackground(frost && !active ? null : round(active ? accent : panel));
     v.setTextColor(active ? bg : muted);
   }
 
@@ -228,9 +238,21 @@ public class Main extends Activity {
       panel = colors[1];
       accent = colors[2];
     }
+    glass = prefs.getBoolean("glass", false);
+    frost =
+        glass
+            && !prefs.getBoolean("solidGlass", false)
+            && (Build.VERSION.SDK_INT < 34
+                || getSystemService(android.app.UiModeManager.class).getContrast() < .5f);
+    muted = glass ? 0xffdaeaff : 0xffbdb8cf;
+    if (glass) {
+      bg = 0xff081022;
+      panel = 0xff1a2b47;
+      accent = 0xff89f2ff;
+    }
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(bg);
+    Glass.backdrop(this, root);
     root.setPadding(dp(12), dp(8), dp(12), dp(8));
     if (Build.VERSION.SDK_INT >= 35)
       root.setOnApplyWindowInsetsListener(
@@ -254,6 +276,11 @@ public class Main extends Activity {
     label(head, "＋", 24, 0, this::add).setContentDescription(t("Kaynak ekle", "Add source"));
     label(head, "⋮", 26, 0, this::settings).setContentDescription(t("Ayarlar", "Settings"));
     LinearLayout nav = row();
+    if (frost) {
+      nav.setBackground(new Glass(this, true));
+      nav.setPadding(dp(3), 0, dp(3), 0);
+      nav.setElevation(dp(5));
+    }
     String[] names = {t("Tümü", "All"), t("Favoriler", "Favorites")};
     for (int i = 0; i < tabs.length; i++) {
       int n = i;
@@ -269,6 +296,7 @@ public class Main extends Activity {
     }
     folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, () -> section(3, null));
     shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
+    if (frost) shelves.setBackground(null);
     for (int i = 0; i < nav.getChildCount(); i++)
       ((TextView) nav.getChildAt(i))
           .setAutoSizeTextTypeUniformWithConfiguration(
@@ -310,12 +338,13 @@ public class Main extends Activity {
     root.addView(empty, new LinearLayout.LayoutParams(-1, 0, 1));
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
     list.setEmptyView(empty);
-    list.setDivider(new ColorDrawable(bg));
+    list.setDivider(new ColorDrawable(frost ? 0 : bg));
     list.setDividerHeight(dp(6));
     list.setAdapter(adapter);
     mini = new LinearLayout(this);
     mini.setOrientation(1);
-    mini.setBackground(round(panel));
+    mini.setBackground(frost ? new Glass(this, true) : round(panel));
+    if (frost) mini.setElevation(dp(8));
     bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     bar.setPadding(dp(7), 0, dp(4), 0);
@@ -448,7 +477,8 @@ public class Main extends Activity {
       tile = round(selected ? tint(panel, accent, .13f) : panel);
       if (selected) tile.setStroke(dp(1), accent);
     }
-    v.setBackground(tile);
+    v.setBackground(
+        frost && !selected && (v == shuffle || v == queue || v == repeat) ? null : tile);
     selectedFeedback(v, selected);
     v.setContentDescription(description);
     v.setTooltipText(description);
@@ -603,7 +633,7 @@ public class Main extends Activity {
           if (r == null) {
             r = new LinearLayout(Main.this);
             r.setPadding(dp(8), dp(compact ? 0 : 6), dp(4), dp(compact ? 0 : 6));
-            r.setBackground(round(panel));
+            r.setBackground(frost ? round(0x7611223c) : round(panel));
             LinearLayout texts = new LinearLayout(Main.this);
             texts.setOrientation(1);
             texts.setGravity(Gravity.CENTER_VERTICAL);

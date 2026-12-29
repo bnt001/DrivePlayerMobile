@@ -109,7 +109,7 @@ final class Sheet extends AlertDialog.Builder {
     Window w = d.getWindow();
     w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
     w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-    GradientDrawable card = m.round(m.bg);
+    GradientDrawable card = m.frost ? new Glass(m, true) : m.round(m.bg);
     card.setCornerRadius(m.dp(24));
     card.setStroke(m.dp(1), Main.tint(m.panel, m.accent, 0.32f));
     w.setBackgroundDrawable(card);
@@ -129,14 +129,14 @@ final class Sheet extends AlertDialog.Builder {
     if (content != null) {
       content.setPadding(m.dp(6), m.dp(8), m.dp(6), m.dp(8));
       View parent = ((ViewGroup) content).getChildAt(0);
-      if (parent != null) parent.setBackgroundColor(m.bg);
+      if (parent != null) parent.setBackgroundColor(m.frost ? 0 : m.bg);
     }
     ListView list = d.getListView();
     if (list != null) {
       list.setPadding(m.dp(10), m.dp(8), m.dp(10), m.dp(8));
-      list.setDivider(new ColorDrawable(m.bg));
+      list.setDivider(new ColorDrawable(m.frost ? 0 : m.bg));
       list.setDividerHeight(m.dp(5));
-      list.setBackgroundColor(m.bg);
+      list.setBackgroundColor(m.frost ? 0 : m.bg);
     }
     for (int n : new int[] {-1, -2, -3}) {
       Button b = d.getButton(n);

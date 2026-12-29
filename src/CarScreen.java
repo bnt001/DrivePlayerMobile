@@ -240,7 +240,8 @@ final class CarScreen {
     screen.setBackgroundColor(m.bg);
     int pad = m.dp(12);
     Playing.insets(screen, pad);
-    if (m.bg != Color.BLACK)
+    if (m.frost) Glass.backdrop(m, screen);
+    else if (m.bg != Color.BLACK)
       screen.setBackground(
           new android.graphics.drawable.GradientDrawable(
               android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,

@@ -251,7 +251,7 @@ final class Playing {
             > m.getResources().getConfiguration().screenHeightDp;
     page = new LinearLayout(m);
     page.setOrientation(landscape ? 0 : 1);
-    page.setBackgroundColor(m.bg);
+    Glass.backdrop(m, page);
     art = new Cover(m);
     page.addView(art, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
     LinearLayout column = new LinearLayout(m);
@@ -267,6 +267,13 @@ final class Playing {
     text(head, "⌄  " + t("Çalıyor", "Now playing"), 15, 48, () -> dialog.dismiss())
         .setTextColor(m.accent);
     text(head, "＋  " + t("Liste", "Playlist"), 15, 48, () -> m.shelf.addTo(o.current));
+    if (m.frost) {
+      head.setBackground(new Glass(m, false));
+      if (!landscape) {
+        column.setBackground(new Glass(m, true));
+        column.setPadding(m.dp(5), m.dp(10), m.dp(5), m.dp(8));
+      }
+    }
     if (landscape) column.addView(head, -1, -2);
     else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
     title = text(column, "", 26, 44, null);

@@ -130,7 +130,7 @@ final class Palette {
                 t("Kaydet", "Save"),
                 (d, i) -> {
                   android.content.SharedPreferences.Editor e =
-                      prefs.edit().putBoolean("custom", true);
+                      prefs.edit().putBoolean("glass", false).putBoolean("custom", true);
                   for (int j = 0; j < 3; j++) e.putInt(keys[j], values[j]);
                   e.apply();
                   options.apply();

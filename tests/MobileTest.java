@@ -1233,6 +1233,100 @@ public class MobileTest {
     render(editor.getWindow().getDecorView(), "colors");
   }
 
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h780dp-xhdpi")
+  public void glassTour() throws Exception {
+    Main m = launch();
+    assertFalse(m.glass);
+    m.settings();
+    Dialog d = ShadowDialog.getLatestDialog();
+    find(content(d), "Tema").performClick();
+    clickItem(4);
+    assertTrue(m.frost);
+    render(content(d).getChildAt(0), "glass-settings");
+    find(content(d), "Saydamlığı azalt").performClick();
+    assertFalse(m.frost);
+    find(content(d), "Saydamlığı azalt").performClick();
+    assertTrue(m.frost);
+    d.dismiss();
+    for (String song :
+        new String[] {
+          "Mavi Saat",
+          "Sabah Işığı",
+          "Kuzey",
+          "Okyanus",
+          "Sakin Yol",
+          "Yansımalar",
+          "Gün Batımı",
+          "Gece Treni"
+        }) o.titles.put("demo:" + song, song);
+    o.current = "demo:Kuzey";
+    o.stars.add(o.current);
+    o.stars.add("demo:Okyanus");
+    Catalog.attach("demo:folder", "Gün Batımı", o.titles.keySet());
+    m.shuffle.performClick();
+    m.repeat.performClick();
+    assertTrue(m.shuffle.isSelected());
+    assertTrue(m.repeat.isSelected());
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+    render(m.root, "glass-home");
+    m.title.performClick();
+    idle();
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+    render(m.playing.page, "glass-playing");
+    m.playing.close();
+    m.carButton.performClick();
+    assertTrue(m.car.shown);
+    render(m.car.screen, "glass-car");
+    m.car.exit.performClick();
+    assertFalse(m.car.shown);
+
+    english = true;
+    m.render();
+    m.settings();
+    d = ShadowDialog.getLatestDialog();
+    find(content(d), "Theme").performClick();
+    clickItem(2);
+    assertEquals(Color.BLACK, m.bg);
+    assertFalse(m.glass);
+    assertEquals("demo:Kuzey", o.current);
+    assertTrue(o.stars.contains(o.current));
+    find(content(d), "Theme").performClick();
+    clickItem(1);
+    assertTrue(mint);
+    assertFalse(m.glass);
+  }
+
+  @Test
+  @Config(qualifiers = "w360dp-h780dp-night-xhdpi")
+  public void glassCustomDialog() {
+    prefs.edit().putBoolean("glass", true).putBoolean("solidGlass", true).apply();
+    Main m = launch();
+    assertTrue(m.glass);
+    assertFalse(m.frost);
+    m.settings();
+    Dialog d = ShadowDialog.getLatestDialog();
+    find(content(d), "Saydamlığı azalt").performClick();
+    assertTrue(m.frost);
+    find(content(d), "Özel renkler").performClick();
+    AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+    assertEquals(
+        android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+        editor.getWindow().getAttributes().softInputMode & 0xf0);
+    EditText field = (EditText) find(content(editor), "#C5A8FF");
+    field.requestFocus();
+    field.setText("#83FFD0");
+    editor.getButton(-1).performClick();
+    idle();
+    assertFalse(m.glass);
+    assertEquals(0xff83ffd0, m.accent);
+    find(content(d), "Tema").performClick();
+    clickItem(4);
+    assertTrue(m.glass);
+    assertEquals(0xff83ffd0, Palette.saved()[2]);
+  }
+
   void render(View v, String name) throws Exception {
     int width = v.getResources().getConfiguration().screenWidthDp * 2,
         height = v.getResources().getConfiguration().screenHeightDp * 2;
