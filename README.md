@@ -2,6 +2,8 @@
 
 # Drive Player Mobile
 
+[**1.0.0 APK indir / Download APK**](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v1.0.0/release/DrivePlayerMobile.apk) · [1.0.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v1.0.0)
+
 **Android 10+ · Türkçe / English · MIT**
 
 [English](#english) · [Sürümler / Releases](https://github.com/bnt001/DrivePlayerMobile/releases) · [Değişiklikler / Changelog](CHANGELOG.md) · [Kaynak / Source](src) · [Windows](https://github.com/bnt001/DrivePlayer)
@@ -14,7 +16,7 @@
 
 Telefonundaki müzikleri ve erişim iznin olan Drive klasörlerini tek kitaplıkta dinle. Listeler oluştur, sıradaki parçaları düzenle ve çevrimdışı dinlemek için kopyalar indir.
 
-**1.0.0 yayın adayı.** Google Drive bağlantısı test aşamasında ve yalnızca yayıncının izin verdiği hesaplara açık. Bu adayda canlı hesap testi bekleniyor. Yerel müzikler için Google hesabı gerekmez.
+**1.0.0** Google Drive bağlantısı test aşamasında ve yalnızca yayıncının izin verdiği hesaplara açık. Google doğrulaması ve tüm hesaplara erişim henüz teyit edilmedi. Yerel müzikler için Google hesabı gerekmez.
 
 ### İlk dinleme
 
@@ -39,7 +41,7 @@ Android dosya seçicisiyle yalnız seçtiğin dosya ve klasörlere erişim verir
 
 Play local music and authorized Google Drive folders in one library. Build playlists, rearrange upcoming tracks and download offline copies.
 
-**1.0.0 release candidate.** Drive sign-in is still in testing and restricted to approved accounts. Live verification of this candidate is pending. Local playback requires no Google account.
+**1.0.0** Drive sign-in is still in testing and restricted to approved accounts. Google verification and access for all accounts have not been confirmed. Local playback requires no Google account.
 
 ### First listen
 
