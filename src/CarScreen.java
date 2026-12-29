@@ -276,7 +276,7 @@ final class CarScreen {
           incoming = player.page;
         } else player.close();
       }
-      m.transition.slide((ViewGroup) incoming, m.dp(10));
+      m.transition.slide((ViewGroup) incoming, m.dp(6));
       if (incoming != screen && incoming != m.root) m.playing.refresh();
       if (!active && CarLink.visible == m) {
         m.refreshList();

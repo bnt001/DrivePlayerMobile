@@ -49,7 +49,7 @@ For copying, the publisher configures Drive API and `drive.file`. Play services 
 
 Linux, JDK 21, Gradle 8.11.1, Android SDK Platform 35 ve Build Tools 35.0.0. ANDROID_HOME SDK dizinini göstermeli. İmza anahtarını proje dışında sakla. İlk adım yeni imza oluşturur. Güncellemelerde aynı anahtarı kullan.
 
-Set ANDROID_HOME to your SDK. Generate a private key outside the project only once. Reuse it for updates. A custom key cannot update the official preview in place.
+Set ANDROID_HOME to your SDK. Generate a private key outside the project only once. Reuse it for updates. A custom key cannot update the official app in place.
 
 ```bash
 export KEYSTORE="$HOME/drive-player-mobile.p12"
@@ -60,13 +60,13 @@ export KS_PASS
 unset KS_PASS
 ```
 
-Testler / Tests — `gradle testDebugUnitTest`. Çıktı / output — `build/DrivePlayerMobile-beta.apk`.
+Testler / Tests — `gradle testDebugUnitTest`. Çıktı / output — `build/DrivePlayerMobile.apk`.
 
 ## Güncelleme biçimi / Release format
 
-GitHub sürüm etiketi `vX.Y.Z-beta.N`, APK yolu `release/DrivePlayerMobile-beta.apk`, sürüm açıklamasında ayrı satırda `APK SHA-256` ve 64 haneli özet gerekir. Her sürümde versionCode artmalıdır.
+Kararlı sürüm etiketi `vX.Y.Z` ve indirme yolu `release/DrivePlayerMobile.apk`. Önizlemelerde `vX.Y.Z-beta.N` ve `release/DrivePlayerMobile-beta.apk` kullanılır. Yalnız önizlemelerde GitHub prerelease seçilir. Sürüm kodu artmalı, paket ve imza korunmalı. Ayrıntılar için [yayın kontrol listesini](../CONTRIBUTING.md) izle.
 
-Mark the GitHub release as a prerelease. Publish a tag vX.Y.Z-beta.N with a matching versionName, increasing versionCode and an APK at the path above. Include APK SHA-256 followed by the 64-digit digest on its own line in the release notes. The app checks the latest 30 release entries and downloads only from this repository at the selected tag. Android verifies the package during installation.
+Stable tags use `vX.Y.Z` and `release/DrivePlayerMobile.apk`. Preview tags use `vX.Y.Z-beta.N` and `release/DrivePlayerMobile-beta.apk` with GitHub prerelease enabled. Keep the package and signing certificate, increase the version code and follow the [release checklist](../CONTRIBUTING.md).
 
 ### İsteğe bağlı yazma / Optional writes
 

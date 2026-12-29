@@ -1562,6 +1562,77 @@ public class MobileTest {
   }
 
   @Test
+  public void stableUpgrade() throws Exception {
+    JSONObject release = new JSONObject().put("tag_name", "v1.0.0").put("prerelease", false);
+    JSONArray versions =
+        new JSONArray()
+            .put(release)
+            .put(new JSONObject().put("tag_name", "v0.10.0-beta.9").put("prerelease", true));
+    for (boolean preview : new boolean[] {true, false}) {
+      assertSame(release, Updates.latest(versions, "0.10.0-beta.9", preview));
+      assertSame(release, Updates.latest(versions, "0.9.0", preview));
+      assertNull(Updates.latest(versions, "1.0.0", preview));
+    }
+    assertEquals("a".repeat(64), Updates.checksum("Android 1.0\nAPK SHA-256 " + "a".repeat(64)));
+  }
+
+  @Test
+  public void cleanLocalCancelAndRetry() {
+    Main m = launch();
+    assertTrue(o.titles.isEmpty());
+    for (int i : new int[] {1, 2, 1}) {
+      m.empty.performClick();
+      clickItem(i);
+      Intent picker = Shadows.shadowOf(m).getNextStartedActivityForResult().intent;
+      assertEquals(
+          i == 1 ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT_TREE,
+          picker.getAction());
+      assertTrue((picker.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+      assertTrue((picker.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0);
+      m.onActivityResult(99 + i, Activity.RESULT_CANCELED, null);
+      idle();
+      assertTrue(o.titles.isEmpty());
+    }
+  }
+
+  @Test
+  public void retainedLibraryAndTheme() {
+    var controller = Robolectric.buildActivity(Main.class).setup();
+    Main m = controller.get();
+    o.titles.put("demo:first", "Yelken");
+    o.titles.put("demo:last", "Mavi Saat");
+    o.current = "demo:first";
+    o.queue.add("demo:last");
+    o.stars.add("demo:first");
+    Catalog.lists.put("Demo", new java.util.ArrayList<>(o.titles.keySet()));
+    prefs.edit().putBoolean("oled", true).putInt("wall", 13).apply();
+    save(true);
+    controller.recreate();
+    Main next = controller.get();
+    assertTrue(m.isDestroyed());
+    assertEquals(Color.BLACK, next.bg);
+    assertEquals(13, Backdrop.choice());
+    Catalog.lists.clear();
+    Catalog.load();
+    assertEquals(2, Catalog.lists.get("Demo").size());
+    assertTrue(
+        prefs.getStringSet("stars", java.util.Collections.emptySet()).contains("demo:first"));
+    assertTrue(prefs.getString("queue", "").contains("demo:last"));
+    next.title.performClick();
+    settle();
+    assertTrue(next.playing.dialog.isShowing());
+    next.playing.queue.performClick();
+    next.playing.panel.onBackPressed();
+    ((ViewGroup) next.playing.queue.getParent()).getChildAt(2).performClick();
+    assertTrue(next.car.shown);
+    next.playing.dialog.onBackPressed();
+    settle();
+    assertFalse(next.car.shown);
+    assertEquals(View.VISIBLE, next.playing.page.getVisibility());
+    assertNull(next.transition.owner);
+  }
+
+  @Test
   public void betaUpdate() throws Exception {
     assertTrue(Updates.newer("v0.10.0-beta.1", "0.9.0"));
     assertTrue(Updates.newer("v0.10.0-beta.10", "0.10.0-beta.2"));
@@ -2298,9 +2369,12 @@ public class MobileTest {
     if (Motion.on()) {
       android.animation.ValueAnimator slide = m.transition.slide;
       assertEquals(speed == 1 ? 300 : speed == 2 ? 360 : 450, slide.getDuration());
+      slide.setCurrentPlayTime(slide.getDuration() / 4);
+      float first = m.car.screen.getChildAt(0).getTranslationY();
+      assertTrue(first > m.dp(4) && first < m.dp(6));
       slide.setCurrentPlayTime(slide.getDuration() / 2);
       float y = m.car.screen.getChildAt(0).getTranslationY();
-      assertTrue(y > 0 && y < m.dp(10));
+      assertEquals(m.dp(3), y, .1);
       m.car.refresh();
       assertEquals(y, m.car.screen.getChildAt(0).getTranslationY(), .01);
       if (height == 850) render(p.stage, "car-middle");

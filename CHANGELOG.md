@@ -1,4 +1,26 @@
-# Değişiklikler / Changes
+# Değişiklikler / Changelog
+
+## Sıradaki sürüm / Unreleased
+
+<!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
+
+## 1.0.0 · Yayın adayı / Release candidate
+
+**Türkçe**
+
+- Android 10 ve üzeri için yerel dosyalar, birden çok klasör, çevrimdışı kopyalar, listeler ve oynatma sırası tek uygulamada.
+- Araç moduna girerken ve çıkarken hareket mesafesi azaldı. Geçiş yavaş başlar ve yumuşak biter. Kapalı seçilirse hareket yok.
+- Google Drive erişimi onaylı test hesaplarıyla sınırlı. Bu adayda canlı hesap doğrulaması bekleniyor.
+- Temiz başlangıç, seçimden vazgeçme, güncelleme seçimi ve kayıtlı kitaplık için ek kontroller.
+
+**English**
+
+- Local files, multiple folders, offline copies, playlists and a playback queue for Android 10 and later.
+- Car mode now travels a shorter distance and eases in and out. Off skips the animation.
+- Google Drive remains limited to approved test accounts. Live verification of this candidate is pending.
+- Added checks for first launch, picker cancellation, update selection and library persistence.
+
+[Önceki yayınların özgün notları / Original release archive](docs/RELEASE-ARCHIVE.md)
 
 ## 0.10.0-beta.9 · Android Beta
 
