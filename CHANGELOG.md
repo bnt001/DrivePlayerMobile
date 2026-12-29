@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.9 · Android Beta
+
+**Türkçe**
+
+- Tam ekran kartı, yer olan dikey ekranlarda 8–10 dp yukarı taşındı. Kapak boyutu ve kart içindeki aralıklar korundu.
+- Araç modunda Müzik → Tüm şarkılar simgesi yenilendi. Giriş ve dönüş artık daha yavaş (300 / 360 / 450 ms).
+- Şarkı değişince plak ve parça bilgileri birlikte hafifçe kayar. Animasyonlar kapalıysa geçişler anlıktır. Ses ayarları değişmedi.
+- OLED seçilince arka plan hemen siyah olur. Diğer temaya dönünce önceki fotoğraf veya duvar kâğıdı ve görünürlük ayarı korunur.
+
+**English**
+
+- The full player card sits 8–10 dp higher where portrait height permits. Cover size and internal spacing are unchanged.
+- Car mode has a new Music → All tracks icon and slower entry and return transitions (300 / 360 / 450 ms).
+- The record and track details move together briefly on track changes. Off disables transitions. Audio settings are unchanged.
+- OLED immediately hides wallpapers on a black background. Switching back restores the saved wallpaper or photo and visibility.
+
 ## 0.10.0-beta.8 · Android Beta
 
 **Türkçe**

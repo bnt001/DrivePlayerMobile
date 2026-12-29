@@ -17,7 +17,7 @@ final class Transition {
     int id = generation;
     ValueAnimator a = ValueAnimator.ofFloat(distance, 0);
     slide = a;
-    a.setDuration(Motion.ms(160));
+    a.setDuration(Motion.speed() == 1 ? 300 : Motion.speed() == 2 ? 360 : 450);
     a.setInterpolator(new android.view.animation.DecelerateInterpolator());
     offset(group, distance);
     a.addUpdateListener(

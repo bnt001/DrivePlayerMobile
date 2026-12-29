@@ -185,6 +185,10 @@ final class Backdrop {
   }
 
   static void paint(Main m, View v) {
+    if (prefs.getBoolean("oled", false) && !m.glass && !prefs.getBoolean("custom", false)) {
+      v.setBackgroundColor(android.graphics.Color.BLACK);
+      return;
+    }
     int id = choice();
     if (id == 0 && !m.frost) {
       v.setBackgroundColor(m.bg);

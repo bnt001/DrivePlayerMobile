@@ -2134,6 +2134,101 @@ public class MobileTest {
     assertEquals(0, Backdrop.choice());
   }
 
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h800dp-xhdpi")
+  public void oledAndCarLibrary() throws Exception {
+    prefs.edit().putInt("wall", 12).putInt("visibility", 83).putBoolean("glass", true).apply();
+    Main m = launch();
+    o.current = "demo:first";
+    o.titles.put(o.current, "Mavi Saat");
+    o.titles.put("demo:second", "Yelken");
+    m.refreshList();
+    m.gear.performClick();
+    Options settings = m.options;
+    find(settings.body, "Tema").performClick();
+    clickItem(2);
+    for (View v : new View[] {settings.scroll, m.root})
+      assertEquals(
+          Color.BLACK, ((android.graphics.drawable.ColorDrawable) v.getBackground()).getColor());
+    settings.dialog.dismiss();
+    m.render();
+    assertEquals(
+        Color.BLACK, ((android.graphics.drawable.ColorDrawable) m.root.getBackground()).getColor());
+    m.title.performClick();
+    settle();
+    assertEquals(
+        Color.BLACK,
+        ((android.graphics.drawable.ColorDrawable) m.playing.page.getBackground()).getColor());
+    render(m.playing.page, "oled-player");
+    ((ViewGroup) m.playing.queue.getParent()).getChildAt(2).performClick();
+    settle();
+    assertEquals(
+        Color.BLACK,
+        ((android.graphics.drawable.ColorDrawable) m.car.screen.getBackground()).getColor());
+    find(m.car.screen, "♫").performClick();
+    settle();
+    ListView music = m.car.music.getListView();
+    ViewGroup first = (ViewGroup) music.getAdapter().getView(0, null, music);
+    ImageView glyph = (ImageView) first.getChildAt(0);
+    assertEquals(m.dp(52), glyph.getLayoutParams().height);
+    assertNotNull(glyph.getDrawable());
+    render(m.car.music.getWindow().getDecorView(), "music-library");
+    m.car.music.dismiss();
+    m.car.exit.performClick();
+    settle();
+    m.playing.close();
+    m.gear.performClick();
+    find(m.options.body, "Tema").performClick();
+    clickItem(3);
+    assertTrue(m.glass);
+    assertEquals(12, Backdrop.choice());
+    assertEquals(83, Backdrop.visibility(12));
+    assertFalse(m.root.getBackground() instanceof android.graphics.drawable.ColorDrawable);
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h800dp-xhdpi")
+  public void carTrackMotion() throws Exception {
+    Main m = launch();
+    o.current = "demo:a";
+    o.titles.put(o.current, "Mavi Saat");
+    o.titles.put("demo:b", "Yelken");
+    o.titles.put("demo:c", "Gün Batımı");
+    m.refreshList();
+    m.carButton.performClick();
+    settle();
+    CarScreen car = m.car;
+    assertNull(car.trackMotion);
+    for (int speed : new int[] {0, 1, 2, 3}) {
+      prefs.edit().putInt("speed", speed).apply();
+      o.current = "demo:b";
+      m.refreshList();
+      android.animation.ValueAnimator a = car.trackMotion;
+      if (Motion.on()) {
+        assertNotNull(a);
+        a.setCurrentPlayTime(a.getDuration() / 2);
+        assertTrue(car.title.getTranslationX() > 0);
+        assertEquals(car.title.getTranslationX(), car.cover.getTranslationX(), 0);
+        assertEquals(0, car.play.getTranslationX(), 0);
+        car.refresh();
+        assertSame(a, car.trackMotion);
+        if (speed == 2) render(car.screen, "track-middle");
+      } else assertNull(a);
+      o.current = "demo:c";
+      car.refresh();
+      o.current = "demo:a";
+      car.refresh();
+      settle();
+      assertEquals(o.current, car.cover.key);
+      assertEquals("Mavi Saat", car.title.getText().toString());
+      assertEquals(0, car.title.getTranslationX(), .01);
+    }
+    car.exit.performClick();
+    assertNull(car.trackMotion);
+  }
+
   private void verifyDock(Main m, String name) throws Exception {
     prefs.edit().putBoolean("glass", true).putInt("wall", 12).apply();
     m.render();
@@ -2167,7 +2262,8 @@ public class MobileTest {
     View card = (View) p.title.getParent();
     int width = m.getResources().getConfiguration().screenWidthDp;
     int height = m.getResources().getConfiguration().screenHeightDp;
-    assertEquals(m.dp(height <= 620 ? 50 : 56), p.page.getHeight() - card.getBottom());
+    assertEquals(
+        m.dp(height <= 620 ? 50 : height <= 660 ? 64 : 66), p.page.getHeight() - card.getBottom());
     assertEquals(m.dp(width < 340 ? 18 : 22), card.getLeft());
     assertEquals(card.getLeft(), p.page.getWidth() - card.getRight());
     assertEquals(m.dp(14), card.getPaddingBottom());
@@ -2201,7 +2297,7 @@ public class MobileTest {
     assertEquals(1, m.car.screen.getAlpha(), 0);
     if (Motion.on()) {
       android.animation.ValueAnimator slide = m.transition.slide;
-      assertEquals((speed + 1) * 80, slide.getDuration());
+      assertEquals(speed == 1 ? 300 : speed == 2 ? 360 : 450, slide.getDuration());
       slide.setCurrentPlayTime(slide.getDuration() / 2);
       float y = m.car.screen.getChildAt(0).getTranslationY();
       assertTrue(y > 0 && y < m.dp(10));

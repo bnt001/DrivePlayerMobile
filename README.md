@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.8/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.8](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.8)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.9/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.9](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.9)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -23,11 +23,15 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.10.0-beta.8** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.9** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
 
 [Kısa ekran / Short screen](docs/short-player.png) · [Uzun ekran / Tall screen](docs/tall-player.png) · [320 dp](docs/narrow-player.png) · [393 dp](docs/wide-player.png)
+
+OLED duvar kâğıdını gizler. Diğer temalarda kayıtlı seçim korunur. / OLED hides the wallpaper without clearing your preference.
+
+[OLED](docs/oled-player.png) · [Araç müzik menüsü / Car music menu](docs/music-library.png) · [Parça değişimi / Track transition](docs/track-middle.png)
 
 [Simülasyonda araç moduna geçiş / Simulated entry](docs/car-middle.png) · [Geri dönüş / Return](docs/return-middle.png)
 
@@ -77,7 +81,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.10.0-beta.8 kullanım rehberi
+### 0.10.0-beta.9 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
@@ -179,7 +183,7 @@ On earlier betas enable previews and check for updates. The full player uses thr
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.10.0-beta.8
+### Using 0.10.0-beta.9
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.

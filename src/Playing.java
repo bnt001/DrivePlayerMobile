@@ -65,6 +65,7 @@ final class Playing {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     String key = "";
     Bitmap bitmap;
+    private int binding;
     int theme;
     boolean circular;
 
@@ -75,7 +76,8 @@ final class Playing {
     void bind(String id) {
       Bitmap active = Audio.live == null ? null : Audio.live.currentImage(id);
       if (active != null) {
-        if (bitmap != active) {
+        if (bitmap != active || !key.equals(id)) {
+          binding++;
           key = id;
           bitmap = active;
           invalidate();
@@ -83,6 +85,7 @@ final class Playing {
         return;
       }
       if (key.equals(id)) return;
+      int request = ++binding;
       key = id;
       bitmap = null;
       invalidate();
@@ -116,7 +119,7 @@ final class Playing {
                 new Handler(Looper.getMainLooper())
                     .post(
                         () -> {
-                          if (key.equals(id) && isAttachedToWindow()) {
+                          if (request == binding && key.equals(id) && isAttachedToWindow()) {
                             bitmap = b;
                             invalidate();
                           }
@@ -351,7 +354,8 @@ final class Playing {
       LinearLayout.LayoutParams dock = new LinearLayout.LayoutParams(-1, -2);
       int width = m.getResources().getConfiguration().screenWidthDp;
       dock.leftMargin = dock.rightMargin = m.dp(width < 340 ? 8 : 12);
-      dock.bottomMargin = m.dp(m.getResources().getConfiguration().screenHeightDp <= 620 ? 16 : 22);
+      int height = m.getResources().getConfiguration().screenHeightDp;
+      dock.bottomMargin = m.dp(height <= 620 ? 16 : height <= 660 ? 30 : 32);
       page.addView(column, dock);
     }
     LinearLayout head = new LinearLayout(m);

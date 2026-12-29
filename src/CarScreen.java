@@ -234,7 +234,9 @@ final class CarScreen {
     if (active != shown) {
       if (active)
         returning = m.playing.dialog != null && m.playing.dialog.isShowing() ? m.playing : null;
+      stopTrackMotion();
       m.transition.cancel();
+      displayed = "";
       shown = active;
       if (music != null) music.dismiss();
       if (active && m.options != null && m.options.dialog.isShowing()) m.options.dialog.dismiss();
@@ -392,7 +394,9 @@ final class CarScreen {
               ImageView glyph = new ImageView(m);
               glyph.setImageResource(
                   home
-                      ? (i == 0 ? R.drawable.note : i == 1 ? R.drawable.folder : R.drawable.queue)
+                      ? (i == 0
+                          ? R.drawable.music_library
+                          : i == 1 ? R.drawable.folder : R.drawable.queue)
                       : R.drawable.folder);
               glyph.setColorFilter(m.accent);
               glyph.setBackground(m.round(Main.tint(m.panel, m.accent, .13f)));
@@ -521,10 +525,44 @@ final class CarScreen {
     button.setContentDescription(label);
   }
 
+  android.animation.ValueAnimator trackMotion;
+  private String displayed = "";
+
+  void stopTrackMotion() {
+    if (trackMotion == null) return;
+    trackMotion.cancel();
+    trackMotion = null;
+    trackFrame(1);
+  }
+
+  private void trackFrame(float fraction) {
+    float dx = (1 - fraction) * m.dp(6);
+    cover.setTranslationX(dx);
+    title.setTranslationX(dx);
+    if (folder != null) folder.setTranslationX(dx);
+  }
+
+  private void trackChanged(String key) {
+    if (displayed.equals(key)) return;
+    boolean animate =
+        !displayed.isEmpty() && !key.isEmpty() && Motion.on() && m.transition.owner == null;
+    displayed = key;
+    stopTrackMotion();
+    if (!animate) return;
+    android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1);
+    trackMotion = a;
+    a.setDuration(Motion.ms(145));
+    a.setInterpolator(new android.view.animation.DecelerateInterpolator());
+    a.addUpdateListener(frame -> trackFrame((Float) frame.getAnimatedValue()));
+    trackFrame(0);
+    a.start();
+  }
+
   void refresh() {
     if (!shown) return;
     boolean has = !o.titles.isEmpty();
     String key = o.current.isEmpty() && has ? o.titles.keySet().iterator().next() : o.current;
+    trackChanged(key);
     title.setText(
         has ? Catalog.title(key) : t("Park halindeyken müzik ekle", "Add music while parked"));
     if (!key.equals(cover.key)) ((Dial) cover).cancelScrub();
