@@ -330,7 +330,7 @@ final class Portable {
     String url =
         in == null
             ? Drive.API + "?fields=id,name"
-            : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size";
+            : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,size";
     HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
     try {
       h.setInstanceFollowRedirects(false);
@@ -364,7 +364,18 @@ final class Portable {
           out.write(("\r\n--" + boundary + "--\r\n").getBytes("UTF-8"));
         }
       }
-      if (h.getResponseCode() != 200) throw new IOException();
+      if (h.getResponseCode() != 200) {
+        int code = h.getResponseCode();
+        String reason = "";
+        try (InputStream err = h.getErrorStream()) {
+          if (err != null) {
+            byte[] bytes = new byte[8192];
+            int n = err.read(bytes);
+            if (n > 0) reason = new String(bytes, 0, n, "UTF-8");
+          }
+        }
+        throw new Drive.Problem(Drive.apiError(code, reason));
+      }
       JSONObject result = new JSONObject(Drive.read(h));
       if (!name.equals(result.getString("name")) || in != null && result.getLong("size") != size)
         throw new IOException();

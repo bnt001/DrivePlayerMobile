@@ -35,7 +35,13 @@ Create an Android OAuth client using the package and signing certificate below. 
 
 **Veri akışı / Data flow** • Uygulama Google API'lerine doğrudan cihazdan erişir. Yayıncı sunucusu kullanılmaz. Google’ın kısıtlı verilerine üçüncü taraf sunucu üzerinden erişen bir tasarıma geçilirse güvenlik değerlendirmesi ve düzenli yeniden doğrulama gerekebilir. Google'ın değerlendirmesi belirleyicidir. The app talks directly to Google on device. There is no publisher backend. Routing restricted data through a third-party server can require a security assessment and recurring review. Confirm requirements with Google before deployment.
 
-**Alternatif / Alternative** • `drive.file` ile kullanıcı tarafından açıkça seçilen dosyalar için Google Picker tabanlı bir akış tasarlanabilir. Mevcut tüm klasörleri gezme yetkisi sağlamaz ve yine yayıncı kaydı gerektirir. The narrower `drive.file` scope can support a redesigned per-file Picker flow. It does not provide general browsing of existing folders and still requires publisher registration. Android SAF is available now for user-selected documents without app-level Drive OAuth.
+### 0.9.0 · Google Picker
+
+Kopyalama için yayıncı Google Cloud projesinde Drive API ve `https://www.googleapis.com/auth/drive.file` kapsamını yapılandırır. Google Play hizmetleri Auth 21.6.0 ile ayrı onay ekranı yalnız bu kapsamı ister. Hesap, tek seçilen klasör kimliği ve dosya ekleme yetkisi doğrulanmazsa yükleme yapılmaz. Bu onay, alt dosyaları okuma izni sağlamaz. Dinleme ve tarama için mevcut salt okunur akış sürer. Gerçek telefonda seçici ve yükleme henüz doğrulanmadı.
+
+For copying, the publisher configures Drive API and `drive.file`. Play services Auth 21.6.0 requests only this scope with explicit consent. The app checks the connected account, one exact picked ID and folder capabilities before uploading. This does not grant recursive read access. Library browsing still uses the read-only flow. Live picker and upload remain unverified.
+
+[Google Picker for Android](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker)
 
 [Google verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) • [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 

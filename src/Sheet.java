@@ -73,7 +73,9 @@ final class Sheet extends AlertDialog.Builder {
   @Override
   public AlertDialog show() {
     AlertDialog d = create();
+    d.getWindow().setWindowAnimations(0);
     d.show();
+    Playing.reveal(d.getWindow().getDecorView());
     style(d);
     return d;
   }
@@ -110,6 +112,7 @@ final class Sheet extends AlertDialog.Builder {
     w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
     w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     GradientDrawable card = m.frost ? new Glass(m, true) : m.round(m.bg);
+    if (m.frost) card.setColors(new int[] {0xfa392254, 0xfa19143e, 0xfa172d54});
     card.setCornerRadius(m.dp(24));
     card.setStroke(m.dp(1), Main.tint(m.panel, m.accent, 0.32f));
     w.setBackgroundDrawable(card);

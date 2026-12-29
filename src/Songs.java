@@ -146,10 +146,10 @@ final class Songs {
                         + " in the destination. ")
                 + (cloud
                     ? t(
-                        "Drive için drive.file izni gerekir. Paylaşılan klasördeki kopyayı"
-                            + " başkaları görebilir.",
-                        "Drive requires drive.file consent. Others can see copies in a shared"
-                            + " folder.")
+                        "Google seçicisinde aynı klasör için drive.file izni gerekir. Paylaşılan"
+                            + " klasördeki kopyayı başkaları görebilir.",
+                        "Approve this exact folder in Google Picker. Others can see copies in a"
+                            + " shared folder.")
                     : t(
                         "Kopyalamak için aynı klasörü seç.",
                         "Pick this same folder to allow copying.")))
@@ -195,75 +195,140 @@ final class Songs {
     Library.save(true);
   }
 
+  static AuthorizationRequest folderRequest(String user, String folder) {
+    return AuthorizationRequest.builder()
+        .setAccount(Drive.account(user))
+        .setOptOutIncludingGrantedScopes(true)
+        .setRequestedScopes(Collections.singletonList(new Scope(FolderEdit.WRITE)))
+        .setPrompt(AuthorizationRequest.Prompt.CONSENT)
+        .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_OAUTH_TRIGGER, "true")
+        .addResourceParameter(
+            AuthorizationRequest.ResourceParameter.PICKER_ALLOW_FOLDER_SELECTION, "true")
+        .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_MIMETYPES, Drive.FOLDER)
+        .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_FILE_IDS, folder)
+        .build();
+  }
+
+  static boolean exact(Bundle params, String key) {
+    return params != null
+        && key.startsWith("drive:")
+        && key.substring(6).matches("[a-zA-Z0-9_-]+")
+        && key.substring(6).equals(params.getString("picked_file_ids"));
+  }
+
+  void denied(String reason) {
+    if (!valid()) return;
+    new Sheet(m)
+        .setTitle(Catalog.folders.get(key))
+        .setMessage(reason)
+        .setPositiveButton(t("Drive’da aç", "Open Drive"), (d, i) -> m.shelf.edit.open(key))
+        .setNeutralButton(t("Uygulamada ekle", "Add in app"), (d, i) -> link())
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  String limited() {
+    return t(
+        "Hedef klasör için izin alınamadı. Google Play hizmetlerini güncelle ve seçicide aynı"
+            + " klasörü onayla. Dosya kopyalanmadı.",
+        "Folder access missing. Update Google Play services and approve this exact folder in the"
+            + " picker. Nothing copied.");
+  }
+
   void checkDrive() {
     String dest = key, user = owner, id = track;
-    worker.execute(
-        () -> {
-          try {
-            JSONObject meta = m.shelf.edit.metadata(dest, user);
-            boolean ok =
-                meta.optBoolean("isAppAuthorized")
-                    && meta.getJSONObject("capabilities").optBoolean("canAddChildren")
-                    && Drive.FOLDER.equals(meta.optString("mimeType"));
-            m.runOnUiThread(
-                () -> {
-                  if (!valid() || !id.equals(track) || !dest.equals(key)) return;
-                  if (!ok) {
-                    new Sheet(m)
-                        .setMessage(
-                            t(
-                                "Drive bu klasöre yazma izni vermedi. Kaynağı değiştirmeden"
-                                    + " uygulamada ekleyebilirsin.",
-                                "Drive has not authorized this folder for writing. Add an app-only"
-                                    + " reference instead."))
-                        .setPositiveButton(t("Uygulamada ekle", "Add in app"), (d, i) -> link())
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-                    return;
-                  }
-                  try {
-                    AuthorizationRequest request =
-                        AuthorizationRequest.builder()
-                            .setAccount(Drive.account(user))
-                            .setOptOutIncludingGrantedScopes(true)
-                            .setRequestedScopes(
-                                Collections.singletonList(new Scope(FolderEdit.WRITE)))
-                            .build();
-                    Identity.getAuthorizationClient(m)
-                        .authorize(request)
-                        .addOnSuccessListener(
-                            m,
-                            r -> {
-                              if (!valid() || !id.equals(track) || !dest.equals(key)) return;
-                              try {
-                                if (r.hasResolution())
-                                  m.startIntentSenderForResult(
-                                      r.getPendingIntent().getIntentSender(), WRITE, null, 0, 0, 0);
-                                else authorized(r);
-                              } catch (Exception e) {
-                                error();
-                              }
-                            })
-                        .addOnFailureListener(m, e -> error());
-                  } catch (Exception e) {
-                    error();
-                  }
-                });
-          } catch (Exception e) {
-            m.runOnUiThread(this::error);
-          }
-        });
+    try {
+      Identity.getAuthorizationClient(m)
+          .authorize(folderRequest(user, dest.substring(6)))
+          .addOnSuccessListener(
+              m,
+              r -> {
+                if (!valid() || !dest.equals(key) || !id.equals(track)) return;
+                try {
+                  if (r.hasResolution())
+                    m.startIntentSenderForResult(
+                        r.getPendingIntent().getIntentSender(), WRITE, null, 0, 0, 0);
+                  else authorized(r);
+                } catch (Exception e) {
+                  denied(limited());
+                }
+              })
+          .addOnFailureListener(m, e -> denied(limited()));
+    } catch (Exception e) {
+      denied(limited());
+    }
+  }
+
+  static JSONObject info(String token, String path) throws Exception {
+    HttpURLConnection h =
+        (HttpURLConnection)
+            new java.net.URL("https://www.googleapis.com/drive/v3/" + path).openConnection();
+    h.setInstanceFollowRedirects(false);
+    h.setConnectTimeout(15000);
+    h.setReadTimeout(20000);
+    h.setRequestProperty("Authorization", "Bearer " + token);
+    try {
+      if (h.getResponseCode() != 200)
+        throw new Drive.Problem(Drive.apiError(h.getResponseCode(), ""));
+      return new JSONObject(Drive.read(h));
+    } finally {
+      h.disconnect();
+    }
+  }
+
+  static boolean allowed(JSONObject f, String dest) {
+    return dest.equals("drive:" + f.optString("id"))
+        && Drive.FOLDER.equals(f.optString("mimeType"))
+        && !f.optBoolean("trashed")
+        && f.optJSONObject("capabilities") != null
+        && f.optJSONObject("capabilities").optBoolean("canAddChildren");
   }
 
   void authorized(AuthorizationResult a) {
     if (!valid()
         || a.getAccessToken() == null
         || a.getGrantedScopes() == null
-        || !a.getGrantedScopes().contains(FolderEdit.WRITE)) {
-      error();
+        || !a.getGrantedScopes().contains(FolderEdit.WRITE)
+        || !exact(a.getTokenResponseParams(), key)) {
+      denied(limited());
       return;
     }
-    copy(a.getAccessToken(), null);
+    String dest = key, user = owner, id = track, token = a.getAccessToken();
+    worker.execute(
+        () -> {
+          try {
+            String email =
+                info(token, "about?fields=user(emailAddress)")
+                    .getJSONObject("user")
+                    .optString("emailAddress");
+            if (!email.equalsIgnoreCase(user) || email.isEmpty()) {
+              m.runOnUiThread(
+                  () -> denied(t("Bağlı Drive hesabını seç.", "Choose the connected account.")));
+              return;
+            }
+            JSONObject f =
+                info(
+                    token,
+                    "files/"
+                        + Uri.encode(dest.substring(6))
+                        + "?supportsAllDrives=true&fields=id,mimeType,trashed,capabilities(canAddChildren)");
+            m.runOnUiThread(
+                () -> {
+                  if (!valid() || !id.equals(track) || !dest.equals(key)) return;
+                  if (!allowed(f, dest)) {
+                    denied(
+                        t(
+                            "Bu hesaba klasöre dosya ekleme izni verilmemiş. Klasör sahibinden"
+                                + " düzenleme izni iste.",
+                            "This account cannot add files. Ask the owner for edit access."));
+                    return;
+                  }
+                  copy(token, null);
+                });
+          } catch (Exception e) {
+            m.runOnUiThread(() -> denied(Drive.describe(e)));
+          }
+        });
   }
 
   void copy(String token, Uri parent) {
@@ -338,7 +403,10 @@ final class Songs {
                 () -> {
                   if (!m.isDestroyed()) {
                     progress.dismiss();
-                    if (!job.cancelled) error();
+                    if (!job.cancelled) {
+                      if (e instanceof Drive.Problem) denied(Drive.describe(e));
+                      else error();
+                    }
                   }
                 });
           } finally {

@@ -27,7 +27,7 @@ final class CarScreen {
         Math.max(0, Math.min(duration - 1L, start + Math.round(radians * 60000 / (2 * Math.PI))));
   }
 
-  // Only a deliberate arc starting on the bezel seeks, once on release.
+  // Seek once, on release of a deliberate arc on the vinyl.
 
   final class Dial extends Playing.Cover {
     final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -48,8 +48,8 @@ final class CarScreen {
         if (a == null
             || !a.ready
             || radius < 1
-            || distance < radius * .72
-            || distance > radius * 1.06) return false;
+            || distance < radius * .19
+            || distance > radius * .88) return false;
         owner = a.player;
         total = owner.getDuration();
         if (total <= 0) return false;
@@ -57,6 +57,7 @@ final class CarScreen {
         turn = 0;
         angle = now;
         tracking = true;
+        spin();
         return true;
       }
       if (!tracking) return false;
@@ -65,10 +66,11 @@ final class CarScreen {
           || a == null
           || !a.ready
           || a.player != owner
-          || distance < radius * .48
-          || distance > radius * 1.4) {
+          || distance < radius * .16
+          || distance > radius * 1.13) {
         tracking = moved = false;
         owner = null;
+        spin();
         invalidate();
         return true;
       }
@@ -77,9 +79,13 @@ final class CarScreen {
       if (Math.abs(turn) > .14) moved = true;
       preview = target(start, turn, total);
       if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-        if (moved) a.seek(preview);
+        if (moved) {
+          a.seek(preview);
+          setRotation((getRotation() + (float) Math.toDegrees(turn)) % 360);
+        }
         tracking = moved = false;
         owner = null;
+        spin();
       }
       invalidate();
       return true;
@@ -88,19 +94,56 @@ final class CarScreen {
     void cancelScrub() {
       tracking = moved = false;
       owner = null;
+      spin();
       invalidate();
+    }
+
+    android.animation.ObjectAnimator rotation;
+
+    void spin() {
+      boolean run =
+          shown
+              && CarLink.visible == m
+              && m.car == CarScreen.this
+              && !tracking
+              && Audio.live != null
+              && Audio.live.playing
+              && Motion.on();
+      if (!run && rotation != null) {
+        rotation.cancel();
+        rotation = null;
+      }
+      if (run && rotation == null) {
+        rotation =
+            android.animation.ObjectAnimator.ofFloat(
+                this, "rotation", getRotation(), getRotation() + 360);
+        rotation.setDuration(Motion.ms(17000));
+        rotation.setInterpolator(new android.view.animation.LinearInterpolator());
+        rotation.setRepeatCount(-1);
+        rotation.start();
+      }
+    }
+
+    protected void onDetachedFromWindow() {
+      if (rotation != null) {
+        rotation.cancel();
+        rotation = null;
+      }
+      super.onDetachedFromWindow();
     }
 
     Dial() {
       super(m);
       theme = m.accent;
-      setContentDescription(
-          t("Sarma halkası. Park halindeyken çevir.", "Seek ring. Turn only when parked."));
+      setContentDescription(t("Plak. Park halindeyken çevir.", "Vinyl. Turn only when parked."));
     }
 
     protected void onDraw(Canvas canvas) {
       float x = getWidth() / 2f, y = getHeight() / 2f, r = Math.min(x, y) * .96f;
       if (r <= 1) return;
+      canvas.save();
+      if (tracking) canvas.rotate((float) Math.toDegrees(turn), x, y);
+      rim.setStyle(Paint.Style.FILL);
       rim.setColor(m.panel);
       canvas.drawCircle(x, y, r, rim);
       rim.setStrokeWidth(Math.max(1, r * .009f));
@@ -112,14 +155,48 @@ final class CarScreen {
         canvas.rotate(5, x, y);
       }
       canvas.restore();
+      rim.setShader(
+          new SweepGradient(
+              x,
+              y,
+              new int[] {
+                0xff080818,
+                0xff2b2648,
+                0xff72789d,
+                0xff19172c,
+                0xff050612,
+                0xff19162f,
+                0xff534c79,
+                0xff14172b,
+                0xff080818
+              },
+              new float[] {0, .09f, .14f, .21f, .43f, .56f, .62f, .74f, 1}));
+      canvas.drawCircle(x, y, r * .87f, rim);
+      rim.setShader(null);
+      rim.setStyle(Paint.Style.STROKE);
+      rim.setStrokeWidth(Math.max(1, r * .004f));
+      for (int i = 38; i < 87; i++) {
+        rim.setColor(i % 7 == 0 ? 0x4bffffff : 0x66110d20);
+        canvas.drawCircle(x, y, r * i / 100, rim);
+      }
+      rim.setStyle(Paint.Style.FILL);
+      rim.setColor(m.accent);
+      canvas.drawCircle(x, y, r * .368f, rim);
       circle.reset();
-      circle.addCircle(x, y, r * .87f, Path.Direction.CW);
+      circle.addCircle(x, y, r * .354f, Path.Direction.CW);
       canvas.save();
       canvas.clipPath(circle);
-      canvas.scale(.89f, .89f, x, y);
+      canvas.scale(.40f, .40f, x, y);
       super.onDraw(canvas);
       canvas.restore();
+      rim.setColor(0xff07091c);
+      canvas.drawCircle(x, y, r * .055f, rim);
+      rim.setColor(0xffc9dbff);
+      canvas.drawCircle(x, y, r * .022f, rim);
+      canvas.restore();
       if (tracking && moved) {
+        canvas.save();
+        canvas.rotate(-getRotation(), x, y);
         rim.setColor(0xec090910);
         rim.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(
@@ -134,10 +211,11 @@ final class CarScreen {
         canvas.drawText(timing, x, y - (rim.ascent() + rim.descent()) / 2, rim);
         rim.setColor(m.accent);
         canvas.drawCircle(
-            x + (float) Math.cos(angle) * r * .93f,
-            y + (float) Math.sin(angle) * r * .93f,
+            x + (float) Math.cos(angle + Math.toRadians(getRotation())) * r * .93f,
+            y + (float) Math.sin(angle + Math.toRadians(getRotation())) * r * .93f,
             r * .056f,
             rim);
+        canvas.restore();
       }
     }
   }
@@ -233,6 +311,28 @@ final class CarScreen {
     return v;
   }
 
+  void browse() {
+    m.shelf.menu(
+        t("Park halindeyken seç", "Browse while parked"),
+        java.util.Arrays.asList(
+            t("Tüm şarkılar", "All tracks"), t("Klasörler", "Folders"), t("Sıra", "Queue")),
+        i -> {
+          if (i == 1) {
+            java.util.ArrayList<String> keys = new java.util.ArrayList<>(Catalog.folders.keySet());
+            m.shelf.menu(
+                t("Klasörler", "Folders"),
+                new java.util.ArrayList<>(Catalog.folders.values()),
+                j ->
+                    m.shelf.tracks(Catalog.folders.get(keys.get(j)), Catalog.members(keys.get(j))));
+          } else
+            m.shelf.tracks(
+                t("Müzik", "Music"),
+                i == 0
+                    ? new java.util.ArrayList<>(o.titles.keySet())
+                    : new java.util.ArrayList<>(o.queue));
+        });
+  }
+
   void build() {
     boolean shortScreen = m.getResources().getConfiguration().screenHeightDp < 480;
     screen = new LinearLayout(m);
@@ -248,7 +348,7 @@ final class CarScreen {
               new int[] {Main.tint(m.bg, m.accent, .14f), m.bg, m.bg}));
     LinearLayout top = row(shortScreen ? 48 : 58);
     TextView tag = new TextView(m);
-    tag.setText(t("  ARABA MODU", "  CAR MODE"));
+    tag.setText(t("  ARAÇ", "  CAR"));
     tag.setLetterSpacing(.08f);
     tag.setCompoundDrawablesWithIntrinsicBounds(R.drawable.car, 0, 0, 0);
     tag.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(m.accent));
@@ -257,6 +357,7 @@ final class CarScreen {
     tag.setTypeface(null, 1);
     tag.setGravity(Gravity.CENTER);
     top.addView(tag, new LinearLayout.LayoutParams(0, -1, 1));
+    button(top, t("♫  Müzik", "♫  Music"), 18, 1.1f, this::browse);
     exit = button(top, t("Çık", "Exit"), 20, 0.65f, this::leave);
     title = new TextView(m);
     title.setTextColor(Color.WHITE);
@@ -319,6 +420,7 @@ final class CarScreen {
         has ? Catalog.title(key) : t("Park halindeyken müzik ekle", "Add music while parked"));
     if (!key.equals(cover.key)) ((Dial) cover).cancelScrub();
     cover.bind(key);
+    ((Dial) cover).spin();
     if (folder != null) folder.setText(has ? Catalog.folderName(key) : "");
     for (View v : new View[] {previous, play, next, shuffle, repeat}) {
       v.setEnabled(has);

@@ -1,5 +1,23 @@
 # Değişiklikler / Changes
 
+## 0.9.0 · Glass / Cam
+
+**Türkçe**
+
+- **⚙ → Glass · Cam temasını aç** ile yeni görünümü dene. Mini oynatıcı inceldi ve yükseldi. Tam ekran oynatıcıyı kapaktan aşağı kaydır. Animasyonları kapatabilir veya hızlı, orta, yavaş seçebilirsin.
+- **Araç → Müzik** ile parça, klasör veya sıra seç. Plak çalarken döner. Plak üzerinde bir tur 60 saniye sarar. Süreyi görüp bırakınca uygular. Sadece park halindeyken veya yolcu olarak kullan.
+- Sırada çalan parça ayrıca görünür. Satırdaki aşağı okla indir. Çevrimdışı geçişte kayıtlı müzik varsa kitaplıkta İndirilenler açılır. Yeni klasör indirmeleri ayrı gruplarda, eski kopyalar şarkılar altında.
+- Klasör menüsünden kaynağı aç veya yeni parçaları denetlemek için yenile. **Kopyala** için Google seçicisinde bağlı hesapla aynı klasörü onayla. Klasöre yazma yetkisi gerekir. Uygulamada ekleme özgün dosyayı değiştirmez.
+
+**English**
+
+- **⚙ → Try Glass** opens the refreshed look. The mini player is slimmer and lifted. Swipe down on the artwork to minimize. Choose Off, Fast, Medium or Slow animations.
+- **Car → Music** opens songs, folders or queue. The record spins during playback. Turn it to preview a seek and release to apply, one minute per turn. Use only while parked or as a passenger.
+- Now playing appears above the queue. Download directly from a row. Downloads opens in the library on loss of validated connectivity if you have saved music. New folder jobs are grouped separately. Legacy copies appear under songs.
+- Open a source directly or refresh to check for new tracks. For **Copy**, approve the same folder with the connected account in Google Picker. Folder edit rights are required. Adding in app leaves the original untouched.
+
+[Glass öncesi geri dönüş noktası / Pre-Glass checkpoint](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0) · Android 15 Robolectric. Google OAuth test aşamasında. Yeni klasör izni gerçek hesapta doğrulanmadı. / OAuth remains in testing. Live folder authorization is unverified.
+
 ## 0.8.0 · Glass
 
 **Türkçe**

@@ -43,7 +43,7 @@ public class MobileTest {
       idle();
       render(m.car.screen, "dial-start");
       CarScreen.Dial dial = (CarScreen.Dial) m.car.cover;
-      float x = dial.getWidth() / 2f, y = dial.getHeight() / 2f, r = Math.min(x, y) * .92f;
+      float x = dial.getWidth() / 2f, y = dial.getHeight() / 2f, r = Math.min(x, y) * .62f;
       assertFalse(dial.onTouchEvent(MotionEvent.obtain(1, 1, 0, x, y, 0)));
       assertTrue(dial.onTouchEvent(MotionEvent.obtain(1, 2, 0, x, y - r, 0)));
       dial.onTouchEvent(MotionEvent.obtain(1, 100, 2, x + r, y, 0));
@@ -179,8 +179,11 @@ public class MobileTest {
     art.getLocationInWindow(xy);
     float x = xy[0] + art.getWidth() / 2, y = xy[1] + art.getHeight() / 3;
     d.dispatchTouchEvent(MotionEvent.obtain(1, 1, 0, x, y, 0));
+    d.dispatchTouchEvent(MotionEvent.obtain(1, 100, 2, x, y + m.dp(65), 0));
+    assertTrue(m.playing.page.getTranslationY() > m.dp(40));
     d.dispatchTouchEvent(MotionEvent.obtain(1, 151, 1, x, y + m.dp(100), 0));
     idle();
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500));
     assertFalse(d.isShowing());
     assertEquals("demo:a", o.current);
     assertNull(Shadows.shadowOf(m).getNextStartedService());
@@ -1111,7 +1114,7 @@ public class MobileTest {
     m.sources.action.performClick();
     idle();
     AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
-    assertEquals(3, sheet.getListView().getCount());
+    assertEquals(4, sheet.getListView().getCount());
     assertEquals(
         Gravity.BOTTOM, sheet.getWindow().getAttributes().gravity & Gravity.VERTICAL_GRAVITY_MASK);
     sheet.dismiss();
@@ -1239,7 +1242,7 @@ public class MobileTest {
   public void glassTour() throws Exception {
     Main m = launch();
     assertFalse(m.glass);
-    m.settings();
+    m.gear.performClick();
     Dialog d = ShadowDialog.getLatestDialog();
     find(content(d), "Tema").performClick();
     clickItem(4);
@@ -1271,6 +1274,22 @@ public class MobileTest {
     assertTrue(m.repeat.isSelected());
     Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
     render(m.root, "glass-home");
+    m.shelf.actions("demo:folder");
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+    AlertDialog panel = ShadowAlertDialog.getLatestAlertDialog();
+    View decor = panel.getWindow().getDecorView();
+    Bitmap shot =
+        Bitmap.createBitmap(m.root.getWidth(), m.root.getHeight(), Bitmap.Config.ARGB_8888);
+    Canvas canvas = new Canvas(shot);
+    m.root.draw(canvas);
+    canvas.drawColor(0x87000000);
+    canvas.translate(
+        (shot.getWidth() - decor.getWidth()) / 2f, shot.getHeight() - decor.getHeight() - m.dp(10));
+    decor.draw(canvas);
+    try (FileOutputStream out = new FileOutputStream("build/screens/glass-dialog.png")) {
+      shot.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+    panel.dismiss();
     m.title.performClick();
     idle();
     Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
@@ -1325,6 +1344,142 @@ public class MobileTest {
     clickItem(4);
     assertTrue(m.glass);
     assertEquals(0xff83ffd0, Palette.saved()[2]);
+  }
+
+  @Test
+  public void vividEntry() {
+    Main m = launch();
+    m.gear.performClick();
+    Dialog d = ShadowDialog.getLatestDialog();
+    find(content(d), "✦").performClick();
+    assertTrue(m.glass);
+    find(content(d), "Animasyonlar").performClick();
+    clickItem(0);
+    assertFalse(Motion.on());
+    find(content(d), "Animasyonlar").performClick();
+    clickItem(3);
+    assertEquals(470, Motion.ms(235));
+    d.dismiss();
+    m.carButton.performClick();
+    find(m.car.screen, "♫").performClick();
+    clickItem(0);
+    assertTrue(m.car.shown);
+    m.car.exit.performClick();
+    assertFalse(m.car.shown);
+  }
+
+  @Test
+  public void vividPicker() throws Exception {
+    assertEquals(1, Songs.folderRequest("test@example.org", "abc").getRequestedScopes().size());
+    Bundle b = new Bundle();
+    b.putString("picked_file_ids", "abc,def");
+    assertFalse(Songs.exact(b, "drive:abc"));
+    b.putString("picked_file_ids", "abc");
+    assertTrue(Songs.exact(b, "drive:abc"));
+    JSONObject f =
+        new JSONObject()
+            .put("id", "abc")
+            .put("mimeType", Drive.FOLDER)
+            .put("capabilities", new JSONObject().put("canAddChildren", false));
+    assertFalse(Songs.allowed(f, "drive:abc"));
+    f.getJSONObject("capabilities").put("canAddChildren", true);
+    assertTrue(Songs.allowed(f, "drive:abc"));
+    assertFalse(Songs.allowed(f, "drive:def"));
+    Main m = launch();
+    m.shelf.edit.open("drive:abc");
+    Intent i = Shadows.shadowOf(m).getNextStartedActivity();
+    assertEquals("com.google.android.apps.docs", i.getPackage());
+    assertEquals("https://drive.google.com/drive/folders/abc", i.getDataString());
+  }
+
+  @Test
+  public void vividDownloads() {
+    Main m = launch();
+    for (String id : new String[] {"a", "b", "c"}) o.titles.put(id, id);
+    Catalog.attach("demo:g", "Group", java.util.Arrays.asList("a", "b"));
+    Downloads.mark("demo:g");
+    prefs
+        .edit()
+        .putString(Offline.PREFIX + "a", "content://demo/a")
+        .putString(Offline.PREFIX + "c", "content://demo/c")
+        .apply();
+    m.downloads.collect();
+    assertEquals(java.util.Arrays.asList("a"), m.downloads.folders.get("demo:g"));
+    assertEquals(java.util.Arrays.asList("c"), m.downloads.single);
+    m.downloads.show();
+    clickItem(1);
+    assertEquals(
+        "Group   ·   1 / 2",
+        ShadowAlertDialog.getLatestAlertDialog().getListView().getAdapter().getItem(0));
+  }
+
+  @Test
+  public void networkTransitions() {
+    Main m = launch();
+    o.titles.put("demo:t", "a");
+    prefs.edit().putString(Offline.PREFIX + "demo:t", "content://sample/id").apply();
+    m.downloads.changed(false);
+    m.downloads.changed(true);
+    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+    assertTrue(d.isShowing());
+    d.dismiss();
+    m.downloads.changed(true);
+    assertFalse(d.isShowing());
+    m.downloads.changed(false);
+    m.downloads.changed(true);
+    assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+    assertNull(Shadows.shadowOf(m).getNextStartedService());
+  }
+
+  @Test
+  public void rotationStops() {
+    Main m = launch();
+    o.current = "demo:r";
+    o.titles.put(o.current, "Record");
+    save(true);
+    org.robolectric.android.controller.ServiceController<Audio> ctl =
+        Robolectric.buildService(Audio.class).create();
+    try {
+      Audio a = ctl.get();
+      m.carButton.performClick();
+      idle();
+      CarScreen.Dial dial = (CarScreen.Dial) m.car.cover;
+      a.playing = true;
+      m.car.refresh();
+      assertNotNull(
+          "shown="
+              + m.car.shown
+              + " active="
+              + (CarLink.visible == m)
+              + " service="
+              + (Audio.live == a)
+              + " motion="
+              + Motion.on(),
+          dial.rotation);
+      a.playing = false;
+      m.car.refresh();
+      assertNull(dial.rotation);
+      prefs.edit().putInt("speed", 0).apply();
+      a.playing = true;
+      m.car.refresh();
+      assertNull(dial.rotation);
+      a.playing = false;
+      m.car.leave();
+    } finally {
+      ctl.destroy();
+    }
+  }
+
+  @Test
+  public void downloadShortcut() {
+    Main m = launch();
+    o.titles.put("demo:d", "Demo");
+    save(true);
+    prefs.edit().putString(Offline.PREFIX + "demo:d", "content://demo/d").apply();
+    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(5).performClick();
+    AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
+    d.getButton(-2).performClick();
+    assertTrue(Offline.has("demo:d"));
   }
 
   void render(View v, String name) throws Exception {

@@ -2,7 +2,6 @@ package io.github.bnt001.driveplayermobile;
 
 import static io.github.bnt001.driveplayermobile.Library.*;
 
-import android.animation.ValueAnimator;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
@@ -52,11 +51,11 @@ final class Playing {
   }
 
   static void reveal(View v) {
-    if (!ValueAnimator.areAnimatorsEnabled()) return;
+    if (!Motion.on()) return;
     v.animate().cancel();
     v.setAlpha(.25f);
     v.setTranslationY(14 * v.getResources().getDisplayMetrics().density);
-    v.animate().alpha(1).translationY(0).setDuration(175).start();
+    v.animate().alpha(1).translationY(0).setDuration(Motion.ms(175)).start();
   }
 
   static class Cover extends View {
@@ -139,7 +138,10 @@ final class Playing {
         int base = Math.floorMod(key.hashCode(), 110) + 150;
         int a = Color.HSVToColor(new float[] {base, .64f, .95f}),
             b = Color.HSVToColor(new float[] {base + 56, .7f, .65f});
-        if (theme != 0) {
+        if (getContext() instanceof Main && ((Main) getContext()).frost) {
+          a = 0xffff4e9c;
+          b = 0xff6c37fc;
+        } else if (theme != 0) {
           a = theme;
           b = Main.tint(0xff09091a, theme, .33f);
         }
@@ -231,17 +233,48 @@ final class Playing {
             if (event.getPointerCount() > 1
                 || action == MotionEvent.ACTION_CANCEL
                 || Math.abs(event.getX() - x) > m.dp(70)) eligible = false;
+            float dy = event.getY() - y;
             if (eligible
-                && action == MotionEvent.ACTION_UP
-                && dismissGesture(
-                    event.getX() - x,
-                    event.getY() - y,
-                    event.getEventTime() - event.getDownTime(),
-                    m.dp(74))) {
-              eligible = false;
-              dismiss();
+                && action == MotionEvent.ACTION_MOVE
+                && dy > m.dp(10)
+                && dy > Math.abs(event.getX() - x) * 1.4
+                && Motion.on()) {
+              page.animate().cancel();
+              page.setAlpha(1);
+              page.setTranslationY(dy);
               return true;
             }
+            if (eligible
+                && action == MotionEvent.ACTION_UP
+                && (dy > page.getHeight() * .32f && dy > m.dp(100)
+                    || dismissGesture(
+                        event.getX() - x,
+                        event.getY() - y,
+                        event.getEventTime() - event.getDownTime(),
+                        m.dp(74)))) {
+              eligible = false;
+              if (Motion.on()) {
+                page.animate().cancel();
+                page.setPivotY(0);
+                page.animate()
+                    .scaleY(.22f)
+                    .translationY(
+                        Math.max(page.getTranslationY(), page.getHeight() - m.mini.getHeight()))
+                    .scaleX(.91f)
+                    .alpha(.15f)
+                    .setDuration(Motion.ms(190))
+                    .withEndAction(this::dismiss)
+                    .start();
+              } else dismiss();
+              return true;
+            }
+            if ((action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP)
+                && page.getTranslationY() > 0)
+              page.animate()
+                  .translationY(0)
+                  .alpha(1)
+                  .setDuration(Motion.on() ? Motion.ms(140) : 0)
+                  .start();
             boolean result = super.dispatchTouchEvent(event);
             return result || eligible;
           }
@@ -326,9 +359,15 @@ final class Playing {
           close();
           if (m.tab != 2) m.openQueue();
         });
+    ImageButton car = m.icon(actions, 0);
+    m.mode(car, R.drawable.car, false, t("Araba modu", "Car mode"));
+    car.setOnClickListener(v -> m.car.enter());
     download = text(actions, "", 15, 52, () -> m.shelf.download(o.current));
     download.setTextColor(m.accent);
     dialog.setContentView(page);
+    dialog.getWindow().setWindowAnimations(0);
+    dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+    dialog.getWindow().setDimAmount(0);
     dialog.show();
     insets(page, m.dp(16));
     refresh();

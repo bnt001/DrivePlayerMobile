@@ -15,6 +15,9 @@ import java.util.*;
 public class Main extends Activity {
   int bg = 0xff14131d, panel = 0xff242130, muted = 0xffbdb8cf;
   int accent, tab;
+  final Downloads downloads = new Downloads(this);
+  TextView now;
+  ImageButton gear;
   final Shelf shelf = new Shelf(this);
   final Playing playing = new Playing(this);
   TextView shelves;
@@ -94,7 +97,7 @@ public class Main extends Activity {
         .hideSoftInputFromWindow(root.getWindowToken(), 0);
     refreshList();
     list.setSelection(0);
-    if (!car.shown && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+    if (!car.shown && Motion.on()) {
       View page = list.getVisibility() == View.VISIBLE ? list : empty;
       page.animate().cancel();
       page.setTranslationX(dp(index < from ? -26 : 26));
@@ -102,7 +105,7 @@ public class Main extends Activity {
       page.animate()
           .translationX(0)
           .alpha(1)
-          .setDuration(235)
+          .setDuration(Motion.ms(235))
           .setInterpolator(new android.view.animation.DecelerateInterpolator())
           .start();
     }
@@ -140,7 +143,7 @@ public class Main extends Activity {
     if (frost && color == accent) {
       GradientDrawable active =
           new GradientDrawable(
-              GradientDrawable.Orientation.TL_BR, new int[] {0xffe4ffff, accent, 0xff9fbaff});
+              GradientDrawable.Orientation.TL_BR, new int[] {0xffffbcf2, 0xffbdb7ff, accent});
       active.setCornerRadius(dp(24));
       return active;
     }
@@ -177,13 +180,10 @@ public class Main extends Activity {
   }
 
   void selectedFeedback(View v, boolean selected) {
-    if (selected != v.isSelected()
-        && v.isShown()
-        && !car.shown
-        && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+    if (selected != v.isSelected() && v.isShown() && !car.shown && Motion.on()) {
       v.animate().cancel();
       v.setAlpha(.62f);
-      v.animate().alpha(1).setDuration(130).start();
+      v.animate().alpha(1).setDuration(Motion.ms(130)).start();
     }
     v.setSelected(selected);
   }
@@ -267,14 +267,16 @@ public class Main extends Activity {
           });
     LinearLayout head = row();
     TextView logo = label(head, "▶  Drive Player", 21, 1, null);
-    logo.setTextColor(accent);
+    logo.setTextColor(frost ? 0xffffffff : accent);
     logo.setGravity(Gravity.CENTER_VERTICAL);
     logo.setTypeface(null, 1);
     carButton = icon(head, 0);
     mode(carButton, R.drawable.car, false, t("Araba modu", "Car mode"));
     carButton.setOnClickListener(v -> car.enter());
     label(head, "＋", 24, 0, this::add).setContentDescription(t("Kaynak ekle", "Add source"));
-    label(head, "⋮", 26, 0, this::settings).setContentDescription(t("Ayarlar", "Settings"));
+    gear = icon(head, 0);
+    mode(gear, R.drawable.gear, false, t("Ayarlar", "Settings"));
+    gear.setOnClickListener(v -> settings());
     LinearLayout nav = row();
     if (frost) {
       nav.setBackground(new Glass(this, true));
@@ -335,6 +337,17 @@ public class Main extends Activity {
           if (tab == 2) section(0, null);
           else add();
         });
+    now = new TextView(this);
+    now.setTextColor(accent);
+    now.setTextSize(16);
+    now.setTypeface(null, 1);
+    now.setGravity(Gravity.CENTER_VERTICAL);
+    now.setPadding(dp(13), 0, dp(8), 0);
+    now.setSingleLine();
+    now.setEllipsize(TextUtils.TruncateAt.END);
+    now.setBackground(round(tint(panel, accent, .12f)));
+    now.setOnClickListener(v -> playing.open());
+    root.addView(now, -1, dp(50));
     root.addView(empty, new LinearLayout.LayoutParams(-1, 0, 1));
     root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
     list.setEmptyView(empty);
@@ -348,7 +361,7 @@ public class Main extends Activity {
     bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     bar.setPadding(dp(7), 0, dp(4), 0);
-    mini.addView(bar, -1, dp(66));
+    mini.addView(bar, -1, dp(57));
     miniCover = new Playing.Cover(this);
     miniCover.setOnClickListener(v -> playing.open());
     miniCover.setContentDescription(t("Oynatıcıyı aç", "Open player"));
@@ -404,7 +417,7 @@ public class Main extends Activity {
     queue = icon(foot, 1);
     queue.setOnClickListener(v -> openQueue());
     LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(-1, -2);
-    box.setMargins(0, dp(8), 0, dp(6));
+    box.setMargins(dp(4), dp(8), dp(4), dp(15));
     root.addView(mini, box);
     host = new FrameLayout(this);
     host.addView(root, -1, -1);
@@ -631,7 +644,45 @@ public class Main extends Activity {
           String id = visible.get(i);
           LinearLayout r = (LinearLayout) old;
           if (r == null) {
-            r = new LinearLayout(Main.this);
+            r =
+                new LinearLayout(Main.this) {
+                  boolean stacked;
+
+                  protected void onMeasure(int w, int h) {
+                    int width = MeasureSpec.getSize(w);
+                    stacked = tab == 4 && width < dp(392) && width >= dp(250);
+                    if (!stacked) {
+                      super.onMeasure(w, h);
+                      return;
+                    }
+                    int unit = dp(48), rest = width - getPaddingLeft() - getPaddingRight();
+                    for (int j = 0; j < 6; j++)
+                      getChildAt(j)
+                          .measure(
+                              MeasureSpec.makeMeasureSpec(
+                                  j == 0 ? rest - unit : j == 4 ? unit : rest / 4,
+                                  MeasureSpec.EXACTLY),
+                              MeasureSpec.makeMeasureSpec(unit, MeasureSpec.EXACTLY));
+                    setMeasuredDimension(width, unit * 2 + getPaddingTop() + getPaddingBottom());
+                  }
+
+                  protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                    if (!stacked) {
+                      super.onLayout(changed, l, t, r, b);
+                      return;
+                    }
+                    int x = getPaddingLeft(),
+                        y = getPaddingTop(),
+                        end = r - l - getPaddingRight(),
+                        u = dp(48),
+                        w = (end - x) / 4;
+                    getChildAt(0).layout(x, y, end - u, y + u);
+                    getChildAt(4).layout(end - u, y, end, y + u);
+                    for (int j = 0; j < 4; j++)
+                      getChildAt(j == 3 ? 5 : j + 1)
+                          .layout(x + j * w, y + u, x + (j + 1) * w, y + 2 * u);
+                  }
+                };
             r.setPadding(dp(8), dp(compact ? 0 : 6), dp(4), dp(compact ? 0 : 6));
             r.setBackground(frost ? round(0x7611223c) : round(panel));
             LinearLayout texts = new LinearLayout(Main.this);
@@ -651,6 +702,10 @@ public class Main extends Activity {
             icon(r, 0);
             icon(r, 0);
             label(r, "≡", 23, 0, null);
+            icon(r, 0);
+            for (int j = 1; j < 6; j++)
+              ((LinearLayout.LayoutParams) r.getChildAt(j).getLayoutParams())
+                  .setMargins(0, 0, 0, 0);
           }
           LinearLayout name = (LinearLayout) r.getChildAt(0);
           ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(3);
@@ -665,7 +720,17 @@ public class Main extends Activity {
           handle.setTextColor(accent);
           if (handle.getVisibility() == View.VISIBLE) new Arrange(Main.this, id).bind(handle);
           TextView track = (TextView) name.getChildAt(0), detail = (TextView) name.getChildAt(1);
+          ImageButton dl = (ImageButton) r.getChildAt(5);
+          boolean saved = Offline.has(id);
+          dl.setImageResource(saved ? R.drawable.saved : R.drawable.download);
+          dl.setColorFilter(saved ? accent : muted);
+          dl.setContentDescription(
+              (saved ? t("İndirildi", "Downloaded") : t("İndir", "Download"))
+                  + " · "
+                  + Catalog.title(id));
+          dl.setOnClickListener(v -> shelf.download(id));
           boolean current = id.equals(o.current);
+          if (frost) r.setBackground(round(current ? 0xbf513378 : 0x82101335));
           track.setText((current ? "▶  " : "") + Catalog.title(id));
           track.setTextColor(current ? accent : 0xfffaf8ff);
           detail.setVisibility(compact ? View.GONE : View.VISIBLE);
@@ -737,6 +802,11 @@ public class Main extends Activity {
     adapter.notifyDataSetChanged();
     String lastTitle = title.getText().toString();
     boolean has = o.titles.containsKey(o.current);
+    now.setVisibility(tab == 2 && has ? View.VISIBLE : View.GONE);
+    now.setText(
+        has
+            ? t("▶  Şimdi çalıyor   ·   ", "▶  Now playing   ·   ") + Catalog.title(o.current)
+            : "");
     bar.setVisibility(has ? View.VISIBLE : View.GONE);
     seek.setVisibility(has ? View.VISIBLE : View.GONE);
     mode(queue, R.drawable.queue, tab == 2, t("Sıra", "Queue") + " · " + o.queue.size());
@@ -787,6 +857,7 @@ public class Main extends Activity {
 
   protected void onStart() {
     super.onStart();
+    downloads.watch(true);
     CarLink.visible = this;
     CarLink.sync(this);
     refresh = this::refreshList;
@@ -801,9 +872,11 @@ public class Main extends Activity {
     handler.removeCallbacks(tick);
     if (CarLink.visible == this) {
       CarLink.visible = null;
+      if (car.shown) ((CarScreen.Dial) car.cover).cancelScrub();
       refresh = null;
       CarLink.sync(this);
     }
+    downloads.watch(false);
     super.onStop();
   }
 }

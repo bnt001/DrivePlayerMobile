@@ -161,9 +161,7 @@ final class Shelf {
         options,
         i -> {
           if (i == 0) {
-            List<String> ids = new ArrayList<>();
-            for (String id : o.titles.keySet()) if (Offline.has(id)) ids.add(id);
-            tracks(t("İndirilenler", "Downloads"), ids);
+            m.downloads.show();
           } else if (i == 1) create(null);
           else playlist(keys.get(i - 2));
         });
@@ -189,16 +187,62 @@ final class Shelf {
             Arrays.asList(
                 t("Kaynağı aç", "Open source"),
                 t("Klasörü indir", "Download folder"),
-                t("Kaynağı yeniden adlandır", "Rename source folder")));
+                t("Kaynağı yeniden adlandır", "Rename source folder"),
+                t("Klasörü yenile", "Refresh folder")));
     menu(
         name,
         labels,
         i -> {
           if (i == 0) {
-            if (key.startsWith("drive:")) m.drive.browse(key.substring(6), name, null);
-            else edit.open(key);
-          } else if (i == 1) Offline.start(m, ids);
+            edit.open(key);
+          } else if (i == 1) {
+            if (ids.isEmpty()) {
+              toast(t("Klasör boş", "Folder is empty"));
+              return;
+            }
+            Downloads.mark(key);
+            Offline.start(m, ids);
+          } else if (i == 3) refreshFolder(key);
           else if (i == 2) edit.rename(key);
+        });
+  }
+
+  void refreshFolder(String key) {
+    String user = Drive.user();
+    boolean cloud = key.startsWith("drive:");
+    toast(t("Denetleniyor…", "Checking…"));
+    Library.worker.execute(
+        () -> {
+          try {
+            Map<String, String> found = new LinkedHashMap<>();
+            if (cloud)
+              found.putAll(
+                  m.drive.loadPage(
+                          user, key.substring(6), new java.util.concurrent.atomic.AtomicBoolean())
+                      .tracks);
+            else
+              Library.queryFiles(m.getContentResolver(), android.net.Uri.parse(key), true, found);
+            m.runOnUiThread(
+                () -> {
+                  if (m.isDestroyed()
+                      || !folders.containsKey(key)
+                      || cloud && !user.equals(Drive.user())) return;
+                  int before = members(key).size();
+                  o.titles.putAll(found);
+                  Catalog.attach(key, folders.get(key), found.keySet());
+                  save(true);
+                  toast(t("Yeni parça · ", "New tracks · ") + (members(key).size() - before));
+                });
+          } catch (Exception e) {
+            m.runOnUiThread(
+                () -> {
+                  if (!m.isDestroyed())
+                    toast(
+                        cloud
+                            ? Drive.describe(e)
+                            : t("Klasör iznini yenile.", "Renew folder access."));
+                });
+          }
         });
   }
 

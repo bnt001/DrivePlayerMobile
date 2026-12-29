@@ -196,6 +196,11 @@ final class Drive {
       hint = t("Yetki süresi doldu. Tekrar bağlan.", "Authorization expired. Reconnect.");
     else if (code == 429 || reason.contains("rateLimit") || reason.contains("RateLimit"))
       hint = t("İstek sınırı doldu. Daha sonra dene.", "Request limit reached. Retry later.");
+    else if (reason.contains("storageQuotaExceeded"))
+      hint = t("Drive depolama alanı dolu.", "Drive storage is full.");
+    else if (reason.contains("insufficientFilePermissions"))
+      hint =
+          t("Klasör sahibinden düzenleme izni iste.", "Ask the folder owner for editing access.");
     else if (code == 403)
       hint =
           t(

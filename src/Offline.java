@@ -50,6 +50,9 @@ final class Offline {
   static void clear(Context c, boolean driveOnly) {
     synchronized (epoch) {
       epoch.incrementAndGet();
+      for (String k : prefs.getAll().keySet())
+        if (k.startsWith(driveOnly ? "folderJob/drive:" : "folderJob/"))
+          prefs.edit().remove(k).apply();
       for (String id : o.titles.keySet()) if (!driveOnly || id.startsWith("drive:")) remove(c, id);
     }
   }

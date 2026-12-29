@@ -68,6 +68,10 @@ public class Library extends Application {
 
   static void scan(ContentResolver r, Uri uri, boolean tree, Map<String, String> found) {
     r.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    queryFiles(r, uri, tree, found);
+  }
+
+  static void queryFiles(ContentResolver r, Uri uri, boolean tree, Map<String, String> found) {
     Uri query =
         tree
             ? DocumentsContract.buildChildDocumentsUriUsingTree(
@@ -80,7 +84,7 @@ public class Library extends Application {
             null,
             null,
             null)) {
-      if (c == null) return;
+      if (c == null) throw new IllegalStateException();
       while (c.moveToNext()) {
         String name = c.getString(1);
         if (name != null

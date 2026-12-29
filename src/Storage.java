@@ -107,6 +107,7 @@ final class Storage {
         m.startActivity(
             new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(root(tree), Document.MIME_TYPE_DIR)
+                .putExtra(EXTRA_INITIAL_URI, root(tree))
                 .addFlags(1));
         return;
       } catch (Exception e) {
@@ -115,9 +116,20 @@ final class Storage {
                 "Dosyalar açılamadı. Uygulama listesini gösteriyorum.",
                 "Files unavailable. Showing downloads here."));
       }
-    List<String> ids = new ArrayList<>();
-    for (String id : o.titles.keySet()) if (Offline.has(id)) ids.add(id);
-    m.shelf.tracks(t("İndirilenler", "Downloads"), ids);
+    if (!location().isEmpty()) {
+      m.downloads.show();
+      return;
+    }
+    new Sheet(m)
+        .setMessage(
+            t(
+                "Özel klasörü yalnız uygulama açabilir. Yeni indirmeler için Dosyalar'da görünen"
+                    + " bir klasör seçebilirsin.",
+                "Only the app can browse private storage. Choose a shared folder for future"
+                    + " downloads."))
+        .setPositiveButton(t("İndirilenler", "Downloads"), (d, i) -> m.downloads.show())
+        .setNeutralButton(t("Klasör seç", "Choose folder"), (d, i) -> choose(m))
+        .show();
   }
 
   static String unique(String raw) {

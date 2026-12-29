@@ -108,7 +108,9 @@ final class Options {
 
   void show() {
     populate();
+    dialog.getWindow().setWindowAnimations(0);
     dialog.show();
+    Playing.reveal(scroll);
   }
 
   void populate() {
@@ -119,7 +121,7 @@ final class Options {
       t("Nane", "Mint"),
       "OLED • " + t("Tam siyah", "Pure black"),
       t("Özel", "Custom"),
-      "Glass"
+      t("Glass · Cam", "Glass")
     };
     int index =
         m.glass
@@ -152,7 +154,34 @@ final class Options {
                       apply();
                     })
                 .show());
+    if (!m.glass)
+      local(
+          t("✦   Glass · Cam temasını aç", "✦   Try Glass"),
+          () -> {
+            prefs.edit().putBoolean("glass", true).apply();
+            apply();
+          });
+    String[] speeds = {
+      t("Kapalı", "Off"), t("Hızlı", "Fast"), t("Orta", "Medium"), t("Yavaş", "Slow")
+    };
+    local(
+        t("Animasyonlar", "Animations") + "   ·   " + speeds[Motion.speed()],
+        () ->
+            new Sheet(m)
+                .setTitle(t("Animasyonlar", "Animations"))
+                .setSingleChoiceItems(
+                    speeds,
+                    Motion.speed(),
+                    (d, i) -> {
+                      d.dismiss();
+                      prefs.edit().putInt("speed", i).apply();
+                      apply();
+                    })
+                .show());
     if (m.glass) {
+      if (!m.frost && !prefs.getBoolean("solidGlass", false))
+        note(
+            "Sistem kontrastı nedeniyle cam yüzeyler opak.", "System contrast makes Glass opaque.");
       toggle(t("Saydamlığı azalt", "Reduce transparency"), "solidGlass", false, true);
       note(
           "Düz arka plan ve opak düğmeler kullanır.",
@@ -252,7 +281,7 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.8.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.9.0");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
     note(
         "Önizlemeler henüz test aşamasındaki sürümleri de gösterir.",

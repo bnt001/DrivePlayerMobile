@@ -50,11 +50,16 @@ final class FolderEdit {
   void open(String source) {
     try {
       if (source.startsWith("drive:")) {
-        m.startActivity(
+        Intent view =
             new Intent(
                 Intent.ACTION_VIEW,
                 Uri.parse(
-                    "https://drive.google.com/drive/folders/" + Uri.encode(source.substring(6)))));
+                    "https://drive.google.com/drive/folders/" + Uri.encode(source.substring(6))));
+        try {
+          m.startActivity(new Intent(view).setPackage("com.google.android.apps.docs"));
+        } catch (android.content.ActivityNotFoundException missing) {
+          m.startActivity(view);
+        }
       } else
         m.startActivity(
             new Intent(Intent.ACTION_VIEW)
