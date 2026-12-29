@@ -43,6 +43,7 @@ public class Main extends Activity {
   }
 
   LinearLayout root;
+  final Transition transition = new Transition();
   FrameLayout host;
   CarScreen car;
   ImageButton carButton;
@@ -101,17 +102,12 @@ public class Main extends Activity {
         .hideSoftInputFromWindow(root.getWindowToken(), 0);
     refreshList();
     list.setSelection(0);
-    if (!car.shown && Motion.on()) {
+    if (!car.shown
+        && (options == null || !options.dialog.isShowing())
+        && (playing.dialog == null || !playing.dialog.isShowing())) {
       View page = list.getVisibility() == View.VISIBLE ? list : empty;
-      page.animate().cancel();
-      page.setTranslationX(dp(index < from ? -26 : 26));
-      page.setAlpha(.32f);
-      page.animate()
-          .translationX(0)
-          .alpha(1)
-          .setDuration(Motion.ms(235))
-          .setInterpolator(new android.view.animation.DecelerateInterpolator())
-          .start();
+      transition.enter(
+          page, dp(index < from ? -26 : 26), 0, 1, index == 2 || from == 2 ? 460 : 235);
     }
   }
 
@@ -233,6 +229,7 @@ public class Main extends Activity {
   @Override
   protected void onDestroy() {
     if (drive.checkingPermission()) drive.checking.dismiss();
+    transition.cancel();
     if (isFinishing()) grant.releaseSource();
     grant.close();
     super.onDestroy();

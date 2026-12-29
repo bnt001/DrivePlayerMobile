@@ -142,6 +142,7 @@ final class FolderGrant {
   void authorize(int request, boolean picker) {
     picked = picker;
     String user = owner, dest = key;
+    String phase = picker ? "Picker" : "drive.file";
     if (!matches(request)) {
       fail(m.songs.limited());
       return;
@@ -170,13 +171,13 @@ final class FolderGrant {
                   } else verify(request, r);
                 } catch (Exception ex) {
                   pending = 0;
-                  fail(Drive.describe(ex));
+                  fail(Drive.diagnosis(ex, phase));
                 }
               })
-          .addOnFailureListener(e -> fail(Drive.describe(e)))
+          .addOnFailureListener(e -> fail(Drive.diagnosis(e, phase)))
           .addOnCanceledListener(() -> fail(m.songs.limited()));
     } catch (Exception e) {
-      fail(Drive.describe(e));
+      fail(Drive.diagnosis(e, phase));
     }
   }
 
@@ -200,22 +201,36 @@ final class FolderGrant {
     try {
       verify(request, Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data));
     } catch (Exception e) {
-      fail(Drive.describe(e));
+      fail(Drive.diagnosis(e, "Picker · result"));
     }
   }
 
   void verify(int request, AuthorizationResult auth) {
-    if (!matches(request)
-        || auth == null
-        || auth.getAccessToken() == null
-        || auth.getGrantedScopes() == null
-        || !auth.getGrantedScopes().contains(FolderEdit.WRITE)) {
+    if (!matches(request)) {
       fail(
           t(
-              "Google · drive.file · Geçerli yazma izni alınamadı. Bağlı hesabı ve Google izin"
-                  + " ekranını kontrol et.",
-              "Google · drive.file · No valid write grant. Check the connected account and consent"
-                  + " screen."));
+              "Drive · İşlem veya hesap değişti. Hedef klasörde tekrar başlat.",
+              "Drive · Account or pending operation changed. Restart from the destination"
+                  + " folder."));
+      return;
+    }
+    if (auth == null || auth.getAccessToken() == null || auth.getAccessToken().isEmpty()) {
+      fail(
+          t(
+              "Google · TOKEN_EMPTY · Oturum açılamadı. Bağlı hesabı kontrol et.",
+              "Google · TOKEN_EMPTY · No session. Check the connected account."));
+      return;
+    }
+    if (auth.getGrantedScopes() == null || !auth.getGrantedScopes().contains(FolderEdit.WRITE)) {
+      if (!picked && !refreshed) {
+        authorize(request, true);
+        return;
+      }
+      fail(
+          t(
+              "Google · SCOPE · drive.file izni eksik. Google seçicisinde hedef klasörü onayla.",
+              "Google · SCOPE · Missing drive.file permission. Approve the target folder in Google"
+                  + " Picker."));
       return;
     }
     checked(request, auth.getAccessToken(), auth.getTokenResponseParams(), auth);
@@ -226,14 +241,26 @@ final class FolderGrant {
       fail(m.songs.limited());
       return;
     }
+    if (picked
+        && (params == null
+            || !params.containsKey("picked_file_ids")
+            || "".equals(params.get("picked_file_ids")))) {
+      fail(
+          t(
+              "Google · PICKER_EMPTY · Klasör dönmedi. Google Play hizmetlerini güncelle ve hedef"
+                  + " klasörün kendisini seç.",
+              "Google · PICKER_EMPTY · No folder returned. Update Play services and select the"
+                  + " folder itself."));
+      return;
+    }
     if ((picked || params != null && params.containsKey("picked_file_ids"))
         && !Songs.exact(params, key)) {
       fail(
           t(
-              "Google aynı klasörü doğrulamadı. Play hizmetlerini güncelle ve yalnız hedef klasörü"
-                  + " seç. Değişiklik yapılmadı.",
-              "Google did not confirm the same folder. Update Play services and select only the"
-                  + " target. Nothing changed."));
+              "PICKER_TARGET · Google aynı klasörü doğrulamadı. Play hizmetlerini güncelle ve"
+                  + " yalnız hedef klasörü seç. Değişiklik yapılmadı.",
+              "PICKER_TARGET · Google did not confirm the same folder. Update Play services and"
+                  + " select only the target. Nothing changed."));
       return;
     }
     inspect(request, token, auth);
@@ -269,6 +296,7 @@ final class FolderGrant {
     String dest = key, user = owner;
     worker.execute(
         () -> {
+          String step = "about.get";
           try {
             String email =
                 api.info(token, "about?fields=user(emailAddress)")
@@ -277,6 +305,7 @@ final class FolderGrant {
             if (email.isEmpty() || !user.equalsIgnoreCase(email))
               throw new Drive.Problem(
                   t("Bağlı Drive hesabını seç.", "Select the connected Drive account."));
+            step = "files.get";
             JSONObject f =
                 api.info(
                     token,
@@ -333,7 +362,8 @@ final class FolderGrant {
           } catch (WriteApi.Rejection error) {
             m.runOnUiThread(() -> rejected(request, token, error));
           } catch (Exception e) {
-            m.runOnUiThread(() -> fail(Drive.describe(e)));
+            String safe = Drive.diagnosis(e, step);
+            m.runOnUiThread(() -> fail(safe));
           }
         });
   }

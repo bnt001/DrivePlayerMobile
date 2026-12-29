@@ -19,7 +19,8 @@ final class Playing {
   Dialog dialog;
   LinearLayout page;
   Cover art;
-  TextView title, folder, time, download;
+  TextView title, folder, time;
+  ImageButton download;
   ImageButton toggle;
   SeekBar position;
   ImageButton shuffle, repeat, queue;
@@ -245,6 +246,7 @@ final class Playing {
 
   void open() {
     if (o.current.isEmpty() || !o.titles.containsKey(o.current) || m.car.shown) return;
+    if (dialog != null && dialog.isShowing()) return;
     shown = "";
     dialog =
         new Dialog(m, android.R.style.Theme_Material_NoActionBar) {
@@ -268,6 +270,7 @@ final class Playing {
                 && dy > m.dp(10)
                 && dy > Math.abs(event.getX() - x) * 1.4
                 && Motion.on()) {
+              m.transition.release(page);
               page.animate().cancel();
               page.setAlpha(1);
               page.setTranslationY(dy);
@@ -283,17 +286,13 @@ final class Playing {
                         m.dp(74)))) {
               eligible = false;
               if (Motion.on()) {
-                page.animate().cancel();
                 page.setPivotY(0);
-                page.animate()
-                    .scaleY(.22f)
-                    .translationY(
-                        Math.max(page.getTranslationY(), page.getHeight() - m.mini.getHeight()))
-                    .scaleX(.91f)
-                    .alpha(.15f)
-                    .setDuration(Motion.ms(190))
-                    .withEndAction(this::dismiss)
-                    .start();
+                m.transition.exit(
+                    page,
+                    Math.max(page.getTranslationY(), page.getHeight() - m.mini.getHeight()),
+                    true,
+                    300,
+                    this::dismiss);
               } else dismiss();
               return true;
             }
@@ -315,7 +314,7 @@ final class Playing {
     page.setOrientation(landscape ? 0 : 1);
     Glass.backdrop(m, page);
     art = new Cover(m);
-    art.circular = true;
+    art.circular = false;
     page.addView(art, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
     LinearLayout column = new LinearLayout(m);
     column.setOrientation(1);
@@ -340,16 +339,15 @@ final class Playing {
     else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
     int height = m.getResources().getConfiguration().screenHeightDp;
     title =
-        text(
-            column, "", 42, landscape ? 60 : Math.min(120, Math.max(58, (height - 316) / 4)), null);
+        text(column, "", 32, landscape ? 56 : Math.min(76, Math.max(48, height / 2 - 212)), null);
     title.setMaxLines(landscape ? 1 : 3);
     title.setAutoSizeTextTypeUniformWithConfiguration(
-        22, 42, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
+        18, 32, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
     folder =
         text(
             column,
             "",
-            17,
+            15,
             48,
             () -> {
               dialog.dismiss();
@@ -368,8 +366,12 @@ final class Playing {
             if (Audio.live != null && Audio.live.ready) Audio.live.seek(s.getProgress());
           }
         });
-    column.addView(position, -1, m.dp(32));
-    time = text(column, "", 13, 20, null);
+    LinearLayout timeline = new LinearLayout(m);
+    timeline.setGravity(Gravity.CENTER_VERTICAL);
+    timeline.addView(position, new LinearLayout.LayoutParams(0, m.dp(48), 1));
+    time = text(timeline, "", 12, 48, null);
+    time.setLayoutParams(new LinearLayout.LayoutParams(m.dp(100), m.dp(48)));
+    column.addView(timeline, -1, m.dp(48));
     time.setTextColor(m.muted);
     LinearLayout buttons = new LinearLayout(m);
     buttons.setGravity(Gravity.CENTER_VERTICAL);
@@ -404,20 +406,26 @@ final class Playing {
     car.setOnClickListener(v -> m.car.enter());
     repeat = m.icon(actions, 1);
     repeat.setOnClickListener(v -> m.repeat.performClick());
-    download = text(column, "", 15, 48, () -> m.shelf.download(o.current));
-    download.setTextColor(m.accent);
+    download = m.icon(actions, 1);
+    download.setOnClickListener(v -> m.shelf.download(o.current));
     dialog.setContentView(page);
     dialog.getWindow().setWindowAnimations(0);
     dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
     dialog.getWindow().setDimAmount(0);
     dialog.show();
-    insets(page, m.dp(16));
+    insets(page, m.dp(10));
     refresh();
-    reveal(page);
+    View opened = page;
+    dialog.setOnDismissListener(d -> m.transition.release(opened));
+    m.transition.enter(page, 0, m.dp(32), 1, 380);
   }
 
   void close() {
-    if (dialog != null && dialog.isShowing()) dialog.dismiss();
+    if (dialog != null && dialog.isShowing()) {
+      m.transition.release(page);
+      page.animate().cancel();
+      dialog.dismiss();
+    }
   }
 
   void refresh() {
@@ -430,7 +438,8 @@ final class Playing {
     if (!shown.equals(o.current)) {
       shown = o.current;
       art.bind(shown);
-      reveal(art);
+      if (!shown.isEmpty() && m.transition.owner == null && page.isShown() && title.length() > 0)
+        reveal(art);
       title.setText(Catalog.title(shown));
       folder.setText(Catalog.folderName(shown) + (Catalog.parents.containsKey(shown) ? "  ›" : ""));
       folder.setEnabled(Catalog.parents.containsKey(shown));
@@ -445,7 +454,9 @@ final class Playing {
     toggle.setImageResource(
         Audio.live != null && Audio.live.playing ? R.drawable.pause : R.drawable.start);
     toggle.setContentDescription(m.play.getContentDescription());
-    download.setText(
+    download.setImageResource(Offline.has(shown) ? R.drawable.saved : R.drawable.download);
+    download.setColorFilter(m.accent);
+    download.setContentDescription(
         Offline.has(shown)
             ? t("✓  İndirildi · Kopyayı sil", "✓  Downloaded · Remove copy")
             : t("↓  Çevrimdışı indir", "↓  Save offline"));
@@ -463,7 +474,7 @@ final class Playing {
     position.setProgress(m.seek.getProgress());
     time.setText(
         position.isEnabled()
-            ? clock(position.getProgress()) + "    /    " + clock(position.getMax())
+            ? clock(position.getProgress()) + " / " + clock(position.getMax())
             : "–:––");
   }
 }

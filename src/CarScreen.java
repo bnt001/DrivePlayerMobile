@@ -231,7 +231,10 @@ final class CarScreen {
     boolean active = CarLink.mode.active();
     if (active && screen == null) build();
     if (active != shown) {
+      m.transition.cancel();
       shown = active;
+      if (music != null) music.dismiss();
+      if (active && m.options != null && m.options.dialog.isShowing()) m.options.dialog.dismiss();
       if (!active && cover != null) ((Dial) cover).cancelScrub();
       if (active) {
         m.playing.close();
@@ -246,16 +249,7 @@ final class CarScreen {
         if (active) Playing.insets(screen, m.dp(12));
       }
       View incoming = active ? screen : m.root;
-      incoming.animate().cancel();
-      incoming.setScaleX(1);
-      incoming.setScaleY(1);
-      incoming.setAlpha(1);
-      if (Motion.on()) {
-        incoming.setAlpha(.18f);
-        incoming.setScaleX(active ? .96f : 1.035f);
-        incoming.setScaleY(incoming.getScaleX());
-        incoming.animate().scaleX(1).scaleY(1).alpha(1).setDuration(Motion.ms(390)).start();
-      }
+      m.transition.enter(incoming, 0, 0, active ? .96f : 1.035f, 440);
       if (!active && CarLink.visible == m) {
         m.refreshList();
         m.handler.removeCallbacks(m.tick);
@@ -300,26 +294,126 @@ final class CarScreen {
     return v;
   }
 
+  android.app.AlertDialog music;
+
   void browse() {
-    m.shelf.menu(
+    java.util.ArrayList<String> folders = new java.util.ArrayList<>(Catalog.folders.keySet());
+    showMusic(
         t("Park halindeyken seç", "Browse while parked"),
         java.util.Arrays.asList(
             t("Tüm şarkılar", "All tracks"), t("Klasörler", "Folders"), t("Sıra", "Queue")),
+        null,
         i -> {
-          if (i == 1) {
-            java.util.ArrayList<String> keys = new java.util.ArrayList<>(Catalog.folders.keySet());
-            m.shelf.menu(
+          if (i == 1)
+            showMusic(
                 t("Klasörler", "Folders"),
                 new java.util.ArrayList<>(Catalog.folders.values()),
-                j ->
-                    m.shelf.tracks(Catalog.folders.get(keys.get(j)), Catalog.members(keys.get(j))));
-          } else
-            m.shelf.tracks(
-                t("Müzik", "Music"),
-                i == 0
-                    ? new java.util.ArrayList<>(o.titles.keySet())
-                    : new java.util.ArrayList<>(o.queue));
+                null,
+                j -> songs(Catalog.folders.get(folders.get(j)), Catalog.members(folders.get(j))));
+          else
+            songs(
+                i == 0 ? t("Tüm şarkılar", "All tracks") : t("Sıra", "Queue"),
+                new java.util.ArrayList<>(i == 0 ? o.titles.keySet() : o.queue));
         });
+  }
+
+  void songs(String name, java.util.List<String> tracks) {
+    java.util.ArrayList<String> ids = new java.util.ArrayList<>(),
+        labels = new java.util.ArrayList<>();
+    for (String id : tracks)
+      if (o.titles.containsKey(id)) {
+        ids.add(id);
+        labels.add(Catalog.title(id));
+      }
+    showMusic(
+        name,
+        labels,
+        ids,
+        i -> {
+          if (!m.unavailable(ids.get(i))) m.shelf.play(ids, i);
+          else m.shelf.toast(t("Çevrimdışı kullanılamıyor", "Unavailable offline"));
+        });
+  }
+
+  void showMusic(
+      String name,
+      java.util.List<String> labels,
+      java.util.List<String> ids,
+      java.util.function.IntConsumer choose) {
+    if (labels.isEmpty()) {
+      m.shelf.toast(t("Henüz öğe yok", "Nothing here yet"));
+      return;
+    }
+    boolean home = ids == null && name.equals(t("Park halindeyken seç", "Browse while parked"));
+    Sheet panel = new Sheet(m).setTitle(name);
+    panel.setAdapter(
+        new ArrayAdapter<String>(m, android.R.layout.simple_list_item_1, labels) {
+          public View getView(int i, View old, ViewGroup parent) {
+            String id = ids == null ? null : ids.get(i);
+            LinearLayout row = new LinearLayout(m);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(m.dp(12), m.dp(10), m.dp(12), m.dp(10));
+            row.setBackground(
+                m.round(
+                    id != null && id.equals(o.current)
+                        ? Main.tint(m.panel, m.accent, .18f)
+                        : m.panel));
+            if (id != null) {
+              Playing.Cover art = new Playing.Cover(m);
+              art.bind(id);
+              row.addView(art, m.dp(58), m.dp(58));
+            } else {
+              ImageView glyph = new ImageView(m);
+              glyph.setImageResource(
+                  home
+                      ? (i == 0 ? R.drawable.note : i == 1 ? R.drawable.folder : R.drawable.queue)
+                      : R.drawable.folder);
+              glyph.setColorFilter(m.accent);
+              glyph.setBackground(m.round(Main.tint(m.panel, m.accent, .13f)));
+              glyph.setPadding(m.dp(12), m.dp(12), m.dp(12), m.dp(12));
+              row.addView(glyph, m.dp(52), m.dp(52));
+            }
+            LinearLayout words = new LinearLayout(m);
+            words.setOrientation(1);
+            words.setPadding(m.dp(12), 0, m.dp(6), 0);
+            row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView label = new TextView(m);
+            label.setText(getItem(i));
+            label.setMaxLines(2);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setTextSize(19);
+            label.setTypeface(null, 1);
+            label.setTextColor(Color.WHITE);
+            words.addView(label);
+            if (home || id != null) {
+              TextView context = new TextView(m);
+              context.setTextSize(14);
+              context.setTextColor(m.muted);
+              context.setSingleLine();
+              context.setEllipsize(TextUtils.TruncateAt.END);
+              context.setText(
+                  home
+                      ? String.valueOf(
+                          i == 0
+                              ? o.titles.size()
+                              : i == 1 ? Catalog.folders.size() : o.queue.size())
+                      : Catalog.folderName(id));
+              words.addView(context);
+            }
+            TextView mark = new TextView(m);
+            mark.setText(id == null ? "›" : id.equals(o.current) ? "●" : "›");
+            mark.setTextSize(24);
+            mark.setTextColor(m.accent);
+            row.addView(mark);
+            return row;
+          }
+        },
+        (d, i) -> {
+          d.dismiss();
+          if (shown) choose.accept(i);
+        });
+    panel.setNegativeButton(t("Kapat", "Close"), null);
+    music = panel.show();
   }
 
   void build() {

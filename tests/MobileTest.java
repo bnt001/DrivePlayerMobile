@@ -1701,7 +1701,7 @@ public class MobileTest {
     find(settings.body, "Tema").performClick();
     clickItem(3);
     find(settings.body, "Arka plan").performClick();
-    clickItem(2);
+    clickItem(6);
     assertEquals(2, Backdrop.choice());
     SeekBar slider =
         (SeekBar)
@@ -1713,9 +1713,9 @@ public class MobileTest {
     settle();
     render(settings.scroll, "background");
     find(settings.body, "Arka plan").performClick();
-    clickItem(4);
+    clickItem(8);
     Intent intent = Shadows.shadowOf(m).getNextStartedActivityForResult().intent;
-    assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.getAction());
+    assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, intent.getAction());
     assertEquals("image/*", intent.getType());
     m.onActivityResult(Backdrop.PICK, Activity.RESULT_CANCELED, null);
     assertEquals(2, Backdrop.choice());
@@ -1727,6 +1727,12 @@ public class MobileTest {
     }
     m.onActivityResult(
         Backdrop.PICK, Activity.RESULT_OK, new Intent().setData(Uri.fromFile(sample)));
+    Backdrop.disk.submit(() -> {}).get();
+    idle();
+    assertEquals(2, Backdrop.choice());
+    Dialog crop = ShadowDialog.getLatestDialog();
+    settle();
+    find(content(crop), "Uygula").performClick();
     Backdrop.disk.submit(() -> {}).get();
     idle();
     assertEquals(4, Backdrop.choice());
@@ -1751,7 +1757,7 @@ public class MobileTest {
     assertEquals("demo:t", Catalog.lists.get("Mix").get(0));
     next.gear.performClick();
     find(next.options.body, "Arka plan").performClick();
-    clickItem(10);
+    clickItem(14);
     Backdrop.disk.submit(() -> {}).get();
     assertFalse(Backdrop.file(next).getBaseFile().exists());
     assertTrue(sample.exists());
@@ -1800,8 +1806,11 @@ public class MobileTest {
       find(settings.body, "Arka plan").performClick();
       settle();
       if (i == 5)
+        assertEquals(
+            0, ShadowAlertDialog.getLatestAlertDialog().getListView().getFirstVisiblePosition());
+      if (i == 5)
         render(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "palettes");
-      clickItem(i);
+      clickItem(i + 4);
       assertEquals(i, Backdrop.choice());
     }
     settings.dialog.dismiss();
@@ -1814,13 +1823,14 @@ public class MobileTest {
     assertTrue(m.playing.title.getLineCount() <= 3);
     assertTrue(m.playing.title.getLineCount() > 1);
     assertEquals(
-        42 * (int) m.getResources().getDisplayMetrics().density,
+        32 * (int) m.getResources().getDisplayMetrics().density,
         m.playing.title.getAutoSizeMaxTextSize());
     ViewGroup row = (ViewGroup) m.playing.toggle.getParent();
     assertEquals(m.dp(56), row.getChildAt(0).getWidth());
     assertEquals(row.getChildAt(0).getWidth(), m.playing.toggle.getWidth());
     assertEquals(row.getChildAt(4).getWidth(), m.playing.toggle.getWidth());
-    assertTrue(m.playing.art.getHeight() > m.dp(200));
+    assertTrue(m.playing.art.getHeight() > m.dp(280));
+    assertTrue(((View) m.playing.title.getParent()).getHeight() < m.playing.page.getHeight() / 2);
   }
 
   static class Reply extends java.net.HttpURLConnection {
@@ -1919,7 +1929,16 @@ public class MobileTest {
         };
     Bundle params = new Bundle();
     params.putString("picked_file_ids", "abc");
-    next.grant.checked(Songs.WRITE, "mock", params, null);
+    next.grant.verify(
+        Songs.WRITE,
+        new com.google.android.gms.auth.api.identity.AuthorizationResult(
+            null,
+            "mock",
+            null,
+            java.util.Collections.singletonList(FolderEdit.WRITE),
+            null,
+            null,
+            params));
     worker.submit(() -> {}).get();
     idle();
     Offline.jobs.submit(() -> {}).get();
@@ -1930,7 +1949,16 @@ public class MobileTest {
     assertEquals("drive:abc", Catalog.parents.get("drive:copy"));
     assertFalse(next.grant.consume(Songs.WRITE));
     params.putString("picked_file_ids", "xyz");
-    next.grant.checked(Songs.WRITE, "mock", params, null);
+    next.grant.verify(
+        Songs.WRITE,
+        new com.google.android.gms.auth.api.identity.AuthorizationResult(
+            null,
+            "mock",
+            null,
+            java.util.Collections.singletonList(FolderEdit.WRITE),
+            null,
+            null,
+            params));
     assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
     assertEquals(3, calls.size());
   }
@@ -1966,5 +1994,95 @@ public class MobileTest {
     } catch (Drive.Problem ex) {
       assertEquals(Songs.sourceError(), ex.detail);
     }
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h800dp-xhdpi")
+  public void fourthTour() throws Exception {
+    Main m = launch();
+    m.gear.performClick();
+    Options settings = m.options;
+    find(settings.body, "Tema").performClick();
+    clickItem(3);
+    for (int i = 3; i >= 0; i--) {
+      find(settings.body, "Arka plan").performClick();
+      clickItem(i);
+      assertEquals(10 + i, Backdrop.choice());
+    }
+    settings.dialog.dismiss();
+    o.current = "demo:0";
+    for (int i = 0; i < 4; i++)
+      o.titles.put(
+          "demo:" + i, new String[] {"Mavi Saat", "Güneşin Ardında", "Yelken", "Sakin Yol"}[i]);
+    Catalog.attach("demo:f", "Yolculuk", o.titles.keySet());
+    m.refreshList();
+    settle();
+    render(m.root, "ice");
+    m.title.performClick();
+    settle();
+    render(m.playing.page, "square");
+    assertFalse(m.playing.art.circular);
+    assertTrue(((View) m.playing.title.getParent()).getHeight() < m.playing.page.getHeight() / 2);
+    ((ViewGroup) m.playing.queue.getParent()).getChildAt(2).performClick();
+    assertTrue(m.car.shown);
+    assertFalse(m.playing.dialog.isShowing());
+    m.car.exit.performClick();
+    m.title.performClick();
+    m.playing.queue.performClick();
+    assertEquals(2, m.tab);
+    m.onBackPressed();
+    m.carButton.performClick();
+    settle();
+    assertEquals(1, m.car.screen.getAlpha(), .01);
+    find(m.car.screen, "♫").performClick();
+    clickItem(0);
+    settle();
+    assertEquals(4, m.car.music.getListView().getCount());
+    View panel = m.car.music.getWindow().getDecorView();
+    panel.measure(
+        View.MeasureSpec.makeMeasureSpec(m.dp(340), View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(m.dp(700), View.MeasureSpec.AT_MOST));
+    panel.layout(0, 0, panel.getMeasuredWidth(), panel.getMeasuredHeight());
+    Bitmap shot = Bitmap.createBitmap(panel.getWidth(), panel.getHeight(), Bitmap.Config.ARGB_8888);
+    panel.draw(new Canvas(shot));
+    try (FileOutputStream out = new FileOutputStream("build/screens/car-music.png")) {
+      shot.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+    m.car.leave();
+    assertFalse(m.car.music.isShowing());
+    prefs.edit().putInt("speed", 0).apply();
+    m.title.performClick();
+    assertNull(m.transition.owner);
+    m.car.enter();
+    assertNull(m.transition.owner);
+    assertEquals(1, m.car.screen.getAlpha(), 0);
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h760dp-xhdpi")
+  public void cropTour() throws Exception {
+    Main m = launch();
+    Framing f = new Framing(m, Backdrop.art(m, 11));
+    f.show();
+    settle();
+    render(content(f.dialog).getChildAt(0), "editor");
+    f.scale(100, 20, 20);
+    assertEquals(6, f.zoom, 0);
+    f.dx = 50000;
+    f.dy = -50000;
+    f.fit();
+    for (int i = 0; i < 4; i++) {
+      find(content(f.dialog), "Döndür").performClick();
+      RectF area = new RectF(0, 0, f.image.getWidth(), f.image.getHeight());
+      f.matrix.mapRect(area);
+      area.inset(-1, -1);
+      assertTrue(area.contains(f.bounds));
+    }
+    find(content(f.dialog), "Sıfırla").performClick();
+    assertEquals(1, f.zoom, 0);
+    find(content(f.dialog), "Vazgeç").performClick();
+    assertEquals(0, Backdrop.choice());
   }
 }

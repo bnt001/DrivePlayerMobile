@@ -1,5 +1,23 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.4 · Android Beta
+
+**Türkçe**
+
+- Tam ekranda kare kapak ve daha kısa bir kontrol alanı var. İndirme simgesi yardımcı sırada. Araç modundaki yuvarlak plak korundu.
+- Sıra daha yavaş açılıyor. Hızlı ekran değişikliklerinde önceki geçiş iptal ediliyor. Araç modunda Müzik bölümünde kapaklı satırlar var. Park halindeyken kullan.
+- Arka plan menüsünün başında dört çevrimdışı 3B görsel var. Fotoğraf seç → yakınlaştır, taşı veya döndür → Uygula. Vazgeçersen önceki görünüm korunur.
+- Drive yükleme tanısı artık hesap, izin ve klasör seçimi adımlarını ayırıyor. Gerçek hesapta bildirilen sorunun giderildiği henüz doğrulanmadı.
+
+**English**
+
+- Square artwork and compact controls in the full player. Download is in the secondary row. Car mode retains its circular record.
+- The queue opens more slowly. A new screen cancels the previous transition. Car music browsing now features cover art. Browse while parked.
+- Four offline 3D wallpapers appear first. Choose a photo, zoom, drag or rotate, then apply. Cancel keeps the previous background.
+- Drive upload diagnostics distinguish account, authorization and folder selection. The reported live-account issue remains unconfirmed.
+
+“Glass ribbons” by BudgetPixel AI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source](https://budgetpixel.com/images/iridescent-glass-ribbons-wallpaper-d1e1868b). Rotated, resized and converted to WebP.
+
 ## 0.10.0-beta.3 · Android Beta
 
 **Türkçe**

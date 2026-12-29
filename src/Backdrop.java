@@ -16,10 +16,48 @@ final class Backdrop {
   static final int PICK = 776, PHOTO = 4;
   static final ExecutorService disk = Executors.newSingleThreadExecutor();
   static Bitmap photo;
+  static final int[] artwork = {
+    R.drawable.orbit0, R.drawable.orbit1, R.drawable.orbit2, R.drawable.ribbons
+  };
+  static int cacheId;
+  static Bitmap cached;
+
+  static Bitmap art(Main m, int id) {
+    if (cacheId != id || cached == null) {
+      cached = BitmapFactory.decodeResource(m.getResources(), artwork[id - 10]);
+      cacheId = id;
+    }
+    return cached;
+  }
+
+  static int row(int id) {
+    return id >= 10 && id < 14 ? id - 10 : id == 14 ? 14 : id + 4;
+  }
+
+  static void pick(Main m) {
+    Intent i =
+        new Intent(
+                android.os.Build.VERSION.SDK_INT >= 33
+                    ? android.provider.MediaStore.ACTION_PICK_IMAGES
+                    : Intent.ACTION_PICK)
+            .setType("image/*")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    try {
+      m.startActivityForResult(i, PICK);
+    } catch (ActivityNotFoundException e) {
+      m.startActivityForResult(
+          new Intent(Intent.ACTION_OPEN_DOCUMENT)
+              .addCategory(Intent.CATEGORY_OPENABLE)
+              .setType("image/*")
+              .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+          PICK);
+    }
+  }
+
   static int generation;
 
   static int choice() {
-    return Math.max(0, Math.min(9, prefs.getInt("wall", 0)));
+    return Math.max(0, Math.min(13, prefs.getInt("wall", 0)));
   }
 
   static AtomicFile file(Context c) {
@@ -54,13 +92,26 @@ final class Backdrop {
     CharSequence[] labels = java.util.Arrays.copyOf(names, names.length, CharSequence[].class);
     for (int i = 1; i < names.length - 1; i++) {
       if (i == PHOTO) continue;
-      Drawable preview = sky(i);
-      preview.setBounds(0, 0, m.dp(44), m.dp(24));
+      Drawable preview;
+      if (i >= 10) {
+        BitmapFactory.Options opt = new BitmapFactory.Options();
+        opt.inSampleSize = 8;
+        preview =
+            new BitmapDrawable(
+                m.getResources(),
+                BitmapFactory.decodeResource(m.getResources(), artwork[i - 10], opt));
+        preview.setBounds(0, 0, m.dp(25), m.dp(44));
+      } else {
+        preview = sky(i);
+        preview.setBounds(0, 0, m.dp(44), m.dp(24));
+      }
       android.text.SpannableString label = new android.text.SpannableString("   " + names[i]);
       label.setSpan(new android.text.style.ImageSpan(preview), 0, 1, 0);
       labels[i] = label;
     }
-    return labels;
+    CharSequence[] ordered = new CharSequence[names.length];
+    for (int i = 0; i < labels.length; i++) ordered[row(i)] = labels[i];
+    return ordered;
   }
 
   static void paint(Main m, View v) {
@@ -70,9 +121,9 @@ final class Backdrop {
       return;
     }
     Drawable field;
-    if (id == PHOTO && photo != null) {
+    if (id >= 10 || id == PHOTO && photo != null) {
       field =
-          new BitmapDrawable(m.getResources(), photo) {
+          new BitmapDrawable(m.getResources(), id >= 10 ? art(m, id) : photo) {
             final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
             final Matrix transform = new Matrix();
 
@@ -104,7 +155,9 @@ final class Backdrop {
           };
     } else field = sky(id == PHOTO ? 0 : id);
     field.setAlpha(
-        id == 0 ? 255 : prefs.getInt("visibility", 70) * (id == PHOTO ? 100 : 255) / 100);
+        id == 0
+            ? 255
+            : prefs.getInt("visibility", 70) * (id == PHOTO ? 100 : id >= 10 ? 132 : 255) / 100);
     v.setBackground(
         new LayerDrawable(new Drawable[] {new ColorDrawable(id == 0 ? m.bg : Color.BLACK), field}));
   }
@@ -158,23 +211,20 @@ final class Backdrop {
                 b = BitmapFactory.decodeStream(in);
               }
             } else {
-              b = decode(m.getContentResolver(), uri);
-              AtomicFile f = file(m);
-              FileOutputStream out = f.startWrite();
-              try {
-                if (!b.compress(Bitmap.CompressFormat.JPEG, 90, out)) throw new IOException();
-                f.finishWrite(out);
-              } catch (Exception e) {
-                f.failWrite(out);
-                throw e;
-              }
+              Bitmap chosen = decode(m.getContentResolver(), uri);
+              m.runOnUiThread(
+                  () -> {
+                    if (!m.isDestroyed() && !m.isFinishing() && generation == id)
+                      new Framing(m, chosen).show();
+                  });
+              return;
             }
             if (b == null) throw new IOException();
             m.runOnUiThread(
                 () -> {
                   if (generation != id) return;
                   photo = b;
-                  if (uri != null) prefs.edit().putInt("wall", PHOTO).apply();
+
                   refresh(m.isDestroyed() && CarLink.visible != null ? CarLink.visible : m);
                 });
           } catch (Exception e) {
@@ -185,6 +235,40 @@ final class Backdrop {
                         t(
                             "Fotoğraf açılamadı. Başka bir görsel seç.",
                             "Cannot open photo. Choose another image."));
+                });
+          }
+        });
+  }
+
+  static void save(Main m, Bitmap src, Matrix transform, int width, int height) {
+    int id = ++generation;
+    disk.execute(
+        () -> {
+          try {
+            Bitmap b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            new Canvas(b).drawBitmap(src, transform, new Paint(Paint.FILTER_BITMAP_FLAG));
+            AtomicFile f = file(m);
+            FileOutputStream out = f.startWrite();
+            try {
+              if (!b.compress(Bitmap.CompressFormat.JPEG, 91, out)) throw new IOException();
+              f.finishWrite(out);
+            } catch (Exception e) {
+              f.failWrite(out);
+              throw e;
+            }
+            m.runOnUiThread(
+                () -> {
+                  if (generation != id) return;
+                  photo = b;
+                  cached = null;
+                  prefs.edit().putInt("wall", PHOTO).apply();
+                  refresh(m.isDestroyed() && CarLink.visible != null ? CarLink.visible : m);
+                });
+          } catch (Exception ex) {
+            m.runOnUiThread(
+                () -> {
+                  if (!m.isDestroyed())
+                    m.shelf.toast(t("Fotoğraf kaydedilemedi.", "Photo could not be saved."));
                 });
           }
         });
@@ -203,8 +287,13 @@ final class Backdrop {
       t("Nane", "Mint"),
       t("Şeftali", "Peach"),
       t("Leylak", "Lilac"),
+      t("Buz sarmalı", "Ice spiral"),
+      t("Mercan örgüsü", "Coral twist"),
+      t("Yeşim düğümü", "Jade knot"),
+      t("Cam şeritler", "Glass ribbons"),
       t("Sıfırla ve yerel kopyayı sil", "Reset and delete local copy")
     };
+    names[choice()] += "   ✓";
     o.local(
         t("Arka plan", "Background")
             + "    ·    "
@@ -212,19 +301,14 @@ final class Backdrop {
         () ->
             new Sheet(m)
                 .setTitle(t("Arka plan", "Background"))
-                .setSingleChoiceItems(
+                .setItems(
                     samples(m, names),
-                    choice(),
-                    (d, i) -> {
+                    (d, position) -> {
+                      int i = position < 4 ? position + 10 : position == 14 ? 14 : position - 4;
                       d.dismiss();
                       if (i == PHOTO) {
                         try {
-                          m.startActivityForResult(
-                              new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                  .addCategory(Intent.CATEGORY_OPENABLE)
-                                  .setType("image/*")
-                                  .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                              PICK);
+                          pick(m);
                         } catch (ActivityNotFoundException ex) {
                           m.shelf.toast(
                               t("Sistem seçici bulunamadı.", "System picker unavailable."));
@@ -232,6 +316,8 @@ final class Backdrop {
                         return;
                       }
                       generation++;
+                      photo = null;
+                      if (i < 10) cached = null;
                       if (i == names.length - 1) {
                         photo = null;
                         disk.execute(() -> file(m).delete());
