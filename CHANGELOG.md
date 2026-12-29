@@ -1,5 +1,19 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.8 · Android Beta
+
+**Türkçe**
+
+- Klasör adının altındaki boşluk azaldı. İlerleme çubuğu ve oynatma düğmeleri yukarı taşındı. Beş yardımcı düğmenin üstünde daha fazla alan var.
+- Dikey ekranda yeterli yükseklik varsa kare kapak 10 dp büyür. Kısa ekranlarda boyutu korunur.
+- Tam oynatıcı ve araç modu aynı pencerede açılır. Arka plan sabit kalırken kontroller hafifçe kayar. Animasyonlar kapalıysa geçiş anlıktır.
+
+**English**
+
+- Less space below the folder name. The timeline and transport buttons sit higher, leaving more space above the five secondary controls.
+- Square artwork grows by 10 dp on taller portrait screens. Short screens retain the previous size.
+- The full player and car mode share a single window. Controls slide gently over a stationary background. Switching is instant with animations off.
+
 ## 0.10.0-beta.7 · Android Beta
 
 **Türkçe**

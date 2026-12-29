@@ -18,6 +18,7 @@ final class Playing {
   final Main m;
   Dialog dialog;
   LinearLayout page;
+  FrameLayout stage;
   Cover art;
   TextView title, folder, time;
   ImageButton download;
@@ -254,7 +255,14 @@ final class Playing {
           boolean eligible;
 
           @Override
+          public void cancel() {
+            if (m.car.shown && stage.indexOfChild(m.car.screen) >= 0) m.car.leave();
+            else super.cancel();
+          }
+
+          @Override
           public boolean dispatchTouchEvent(MotionEvent event) {
+            if (m.car.shown) return super.dispatchTouchEvent(event);
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
               x = event.getX();
@@ -313,8 +321,13 @@ final class Playing {
     page = new LinearLayout(m);
     page.setOrientation(landscape ? 0 : 1);
     Glass.backdrop(m, page);
+    int widthDp = m.getResources().getConfiguration().screenWidthDp;
     int side =
-        m.dp(Math.min(220, Math.round(m.getResources().getConfiguration().screenWidthDp * .56f)));
+        m.dp(
+            Math.min(220, Math.round(widthDp * .56f))
+                + (!landscape && m.getResources().getConfiguration().screenHeightDp >= 660
+                    ? 10
+                    : 0));
     art =
         new Cover(m) {
           protected void onMeasure(int width, int height) {
@@ -388,7 +401,10 @@ final class Playing {
       title.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
       folder.setIncludeFontPadding(false);
       folder.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-      folder.setPadding(0, m.dp(5), 0, 0);
+      // Extend the hit box upward into the non-interactive title, never into the slider.
+      int extra = Math.min(m.dp(18), Math.max(0, m.dp(33) - Math.round(folder.getTextSize())));
+      ((LinearLayout.LayoutParams) folder.getLayoutParams()).topMargin = -extra;
+      folder.setPadding(0, m.dp(5) + extra, 0, 0);
     }
     position = new SeekBar(m);
     position.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
@@ -434,6 +450,14 @@ final class Playing {
         0,
         m.dp(12),
         m.dp(!landscape && m.getResources().getConfiguration().screenHeightDp < 580 ? 2 : 6));
+    if (!landscape) {
+      int reclaimed = -((LinearLayout.LayoutParams) folder.getLayoutParams()).topMargin;
+      buttons.setPadding(
+          buttons.getPaddingLeft(),
+          0,
+          buttons.getPaddingRight(),
+          buttons.getPaddingBottom() + reclaimed);
+    }
     LinearLayout actions = new LinearLayout(m);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(actions, -1, -2);
@@ -456,7 +480,9 @@ final class Playing {
         .setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-    dialog.setContentView(page);
+    stage = new FrameLayout(m);
+    stage.addView(page, -1, -1);
+    dialog.setContentView(stage);
     dialog.getWindow().setWindowAnimations(0);
     dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
     dialog.getWindow().setDimAmount(0);
@@ -596,7 +622,7 @@ final class Playing {
   }
 
   void refresh() {
-    if (dialog == null || !dialog.isShowing()) return;
+    if (m.car.shown || dialog == null || !dialog.isShowing()) return;
     if (!o.titles.containsKey(o.current)) {
       close();
       return;

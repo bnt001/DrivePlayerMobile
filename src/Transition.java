@@ -1,15 +1,55 @@
 package io.github.bnt001.driveplayermobile;
 
+import android.animation.*;
 import android.view.*;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 final class Transition {
   View owner;
   int generation;
+  ValueAnimator slide;
+
+  // Keep the window and its backdrop opaque. Only the incoming controls move.
+  void slide(ViewGroup group, int distance) {
+    cancel();
+    if (!Motion.on()) return;
+    owner = group;
+    int id = generation;
+    ValueAnimator a = ValueAnimator.ofFloat(distance, 0);
+    slide = a;
+    a.setDuration(Motion.ms(160));
+    a.setInterpolator(new android.view.animation.DecelerateInterpolator());
+    offset(group, distance);
+    a.addUpdateListener(
+        frame -> {
+          if (id == generation) offset(group, (Float) frame.getAnimatedValue());
+        });
+    a.addListener(
+        new AnimatorListenerAdapter() {
+          public void onAnimationEnd(Animator animation) {
+            if (id != generation) return;
+            offset(group, 0);
+            slide = null;
+            owner = null;
+          }
+        });
+    a.start();
+  }
+
+  private static void offset(ViewGroup group, float dy) {
+    for (int i = 0; i < group.getChildCount(); i++) group.getChildAt(i).setTranslationY(dy);
+  }
 
   void cancel() {
     generation++;
     if (owner == null) return;
+    if (slide != null) {
+      slide.cancel();
+      slide = null;
+      offset((ViewGroup) owner, 0);
+      owner = null;
+      return;
+    }
     owner.animate().cancel();
     owner.setTranslationX(0);
     owner.setTranslationY(0);

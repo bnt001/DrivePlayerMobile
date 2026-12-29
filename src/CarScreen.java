@@ -240,7 +240,15 @@ final class CarScreen {
       if (active && m.options != null && m.options.dialog.isShowing()) m.options.dialog.dismiss();
       if (!active && cover != null) ((Dial) cover).cancelScrub();
       if (active) {
-        m.playing.close();
+        if (returning != null) {
+          if (returning.panel != null) returning.panel.dismiss();
+          returning.page.animate().cancel();
+          returning.page.setTranslationY(0);
+          returning.page.setAlpha(1);
+          returning.page.setVisibility(View.GONE);
+          m.host.removeView(screen);
+          returning.stage.addView(screen, -1, -1);
+        } else m.playing.close();
         m.search.clearFocus();
         m.getSystemService(InputMethodManager.class)
             .hideSoftInputFromWindow(m.root.getWindowToken(), 0);
@@ -255,15 +263,18 @@ final class CarScreen {
       if (!active && returning != null) {
         Playing player = returning;
         returning = null;
+        player.stage.removeView(screen);
+        m.host.addView(screen, -1, -1);
         if (player == m.playing
+            && player.dialog.isShowing()
             && o.titles.containsKey(o.current)
             && !m.isFinishing()
             && !m.isDestroyed()) {
-          player.dialog.show();
+          player.page.setVisibility(View.VISIBLE);
           incoming = player.page;
-        }
+        } else player.close();
       }
-      m.transition.enter(incoming, 0, 0, 1, 160);
+      m.transition.slide((ViewGroup) incoming, m.dp(10));
       if (incoming != screen && incoming != m.root) m.playing.refresh();
       if (!active && CarLink.visible == m) {
         m.refreshList();

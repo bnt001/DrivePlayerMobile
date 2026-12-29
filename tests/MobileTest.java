@@ -1855,7 +1855,7 @@ public class MobileTest {
     assertEquals(m.dp(56), row.getChildAt(0).getWidth());
     assertEquals(row.getChildAt(0).getWidth(), m.playing.toggle.getWidth());
     assertEquals(row.getChildAt(4).getWidth(), m.playing.toggle.getWidth());
-    assertTrue(m.playing.art.getHeight() <= m.dp(205) && m.playing.art.getHeight() >= m.dp(180));
+    assertEquals(m.dp(212), m.playing.art.getHeight());
     assertTrue(((View) m.playing.title.getParent()).getHeight() < m.playing.page.getHeight() / 2);
   }
 
@@ -2053,7 +2053,7 @@ public class MobileTest {
     assertTrue(((View) m.playing.title.getParent()).getHeight() < m.playing.page.getHeight() / 2);
     ((ViewGroup) m.playing.queue.getParent()).getChildAt(2).performClick();
     assertTrue(m.car.shown);
-    assertFalse(m.playing.dialog.isShowing());
+    assertEquals(View.GONE, m.playing.page.getVisibility());
     m.car.exit.performClick();
     o.queue.add("demo:1");
     o.queue.add("demo:2");
@@ -2171,12 +2171,15 @@ public class MobileTest {
     assertEquals(m.dp(width < 340 ? 18 : 22), card.getLeft());
     assertEquals(card.getLeft(), p.page.getWidth() - card.getRight());
     assertEquals(m.dp(14), card.getPaddingBottom());
-    assertEquals(m.dp(5), p.folder.getPaddingTop());
-    assertEquals(p.title.getBottom(), p.folder.getTop());
+    assertEquals(p.title.getBottom() + m.dp(5), p.folder.getTop() + p.folder.getPaddingTop());
+    assertEquals(p.title.getBottom() + m.dp(30), p.folder.getBottom());
+    assertEquals(p.folder.getBottom(), ((View) p.position.getParent()).getTop());
+    assertTrue(((View) p.toggle.getParent()).getPaddingBottom() >= m.dp(20));
     assertTrue(p.folder.getHeight() >= m.dp(48));
-    assertEquals(m.dp(Math.min(220, Math.round(width * .56f))), p.art.getWidth());
+    assertEquals(
+        m.dp(Math.min(220, Math.round(width * .56f)) + (height >= 660 ? 10 : 0)), p.art.getWidth());
     assertEquals(p.art.getWidth(), p.art.getHeight());
-    assertTrue(p.art.getWidth() <= m.dp(220) && p.art.getWidth() > 0);
+    assertTrue(p.art.getWidth() <= m.dp(230) && p.art.getWidth() > 0);
     ViewGroup controls = (ViewGroup) p.download.getParent();
     for (int i = 0; i < 5; i++) {
       View control = controls.getChildAt(i);
@@ -2191,11 +2194,32 @@ public class MobileTest {
     View original = p.page;
     controls.getChildAt(2).performClick();
     assertTrue(m.car.shown);
-    assertFalse(p.dialog.isShowing());
+    assertTrue(p.dialog.isShowing());
+    assertSame(p.stage, m.car.screen.getParent());
+    assertEquals(View.GONE, p.page.getVisibility());
     assertSame(Motion.on() ? m.car.screen : null, m.transition.owner);
-    if (Motion.on()) assertEquals((speed + 1) * 80, m.car.screen.animate().getDuration());
-    else assertEquals(1, m.car.screen.getAlpha(), 0);
-    m.onBackPressed();
+    assertEquals(1, m.car.screen.getAlpha(), 0);
+    if (Motion.on()) {
+      android.animation.ValueAnimator slide = m.transition.slide;
+      assertEquals((speed + 1) * 80, slide.getDuration());
+      slide.setCurrentPlayTime(slide.getDuration() / 2);
+      float y = m.car.screen.getChildAt(0).getTranslationY();
+      assertTrue(y > 0 && y < m.dp(10));
+      m.car.refresh();
+      assertEquals(y, m.car.screen.getChildAt(0).getTranslationY(), .01);
+      if (height == 850) render(p.stage, "car-middle");
+    }
+    p.dialog.onBackPressed();
+    assertFalse(m.car.shown);
+    assertSame(m.host, m.car.screen.getParent());
+    assertEquals(View.VISIBLE, p.page.getVisibility());
+    if (Motion.on()) {
+      android.animation.ValueAnimator slide = m.transition.slide;
+      slide.setCurrentPlayTime(slide.getDuration() / 2);
+      assertTrue(card.getTranslationY() > 0 && card.getTranslationY() < m.dp(10));
+      assertEquals(1, p.page.getAlpha(), 0);
+      if (height == 850) render(p.stage, "return-middle");
+    }
     assertTrue(p.dialog.isShowing());
     assertSame(original, p.page);
     assertSame(Motion.on() ? original : null, m.transition.owner);
