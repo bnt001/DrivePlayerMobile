@@ -172,7 +172,7 @@ final class CarLink {
 
   static void sync(Context c) {
     boolean running = visible != null || Audio.live != null;
-    if (!running || selected().isEmpty() || !allowed(c)) {
+    if (!running || !prefs.getBoolean("autoCar", true) || selected().isEmpty() || !allowed(c)) {
       if (observer != null) {
         CarLink old = observer;
         observer = null;
@@ -181,7 +181,8 @@ final class CarLink {
       // No observer means our previous connection information is stale.
       // Keep a manual exit suppressed until a real disconnect is observed.
       if (!running) mode.connected = false;
-      if (selected().isEmpty() || !allowed(c)) mode.link(false);
+      if (!prefs.getBoolean("autoCar", true) || selected().isEmpty() || !allowed(c))
+        mode.link(false);
       draw();
       return;
     }

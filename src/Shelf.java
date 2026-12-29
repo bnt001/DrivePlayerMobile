@@ -83,6 +83,14 @@ final class Shelf {
         });
   }
 
+  void enqueue(String id) {
+    if (!o.queue.contains(id)) {
+      o.queue.add(id);
+      save(false);
+      toast(t("Sıraya eklendi", "Added to queue"));
+    } else toast(t("Zaten sırada", "Already queued"));
+  }
+
   void addTo(String id) {
     ArrayList<String> keys = new ArrayList<>(lists.keySet());
     List<String> options =
@@ -101,9 +109,7 @@ final class Shelf {
         i -> {
           if (i == 0) create(id);
           else if (i == 1) {
-            if (!o.queue.contains(id)) o.queue.add(id);
-            save(false);
-            toast(t("Çalma sırasında", "In queue"));
+            enqueue(id);
           } else if (i == 2) download(id);
           else if (i == 3) go(id);
           else {
@@ -129,12 +135,14 @@ final class Shelf {
         .setTitle(title(id))
         .setMessage(
             t(
-                "Yalnızca cihazdaki çevrimdışı kopya silinsin mi?",
+                "Yalnızca indirilen kopya bulunduğu konumdan silinsin mi?",
                 "Delete only the app's offline copy?"))
         .setPositiveButton(
             t("Sil", "Delete"),
             (d, i) -> {
-              Offline.remove(m, id);
+              Uri stored = Storage.copyUri(id);
+              if (stored != null) Storage.delete(m, id, stored);
+              else Offline.remove(m, id);
               m.refreshList();
             })
         .setNegativeButton(android.R.string.cancel, null)

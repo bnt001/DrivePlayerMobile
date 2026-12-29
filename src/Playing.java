@@ -79,10 +79,12 @@ final class Playing {
       worker.execute(
           () -> {
             File saved = Offline.file(app, id);
-            if (id.startsWith("drive:") && saved == null) return;
+            Uri external = Storage.copyUri(id);
+            if (id.startsWith("drive:") && saved == null && external == null) return;
             MediaMetadataRetriever r = new MediaMetadataRetriever();
             try {
               if (saved != null) r.setDataSource(saved.getAbsolutePath());
+              else if (external != null) r.setDataSource(app, external);
               else if (id.startsWith("content:")
                   && "com.android.externalstorage.documents".equals(Uri.parse(id).getAuthority()))
                 r.setDataSource(app, Uri.parse(id));
@@ -190,10 +192,60 @@ final class Playing {
     return v;
   }
 
+  static boolean dismissGesture(float dx, float dy, long millis, int threshold) {
+    return millis > 0
+        && millis <= 550
+        && dy > threshold
+        && dy > Math.abs(dx) * 1.65f
+        && dy * 1000f / millis >= threshold * 3;
+  }
+
+  boolean interactive(View v, int x, int y) {
+    Rect rect = new Rect();
+    if (!v.getGlobalVisibleRect(rect) || !rect.contains(x, y)) return false;
+    if (v.isClickable() || v instanceof SeekBar || v instanceof ScrollView) return true;
+    if (v instanceof ViewGroup) {
+      ViewGroup group = (ViewGroup) v;
+      for (int i = 0; i < group.getChildCount(); i++)
+        if (interactive(group.getChildAt(i), x, y)) return true;
+    }
+    return false;
+  }
+
   void open() {
     if (o.current.isEmpty() || !o.titles.containsKey(o.current) || m.car.shown) return;
     shown = "";
-    dialog = new Dialog(m, android.R.style.Theme_Material_NoActionBar);
+    dialog =
+        new Dialog(m, android.R.style.Theme_Material_NoActionBar) {
+          float x, y;
+          boolean eligible;
+
+          @Override
+          public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+              x = event.getX();
+              y = event.getY();
+              eligible = !interactive(page, (int) x, (int) y);
+            }
+            if (event.getPointerCount() > 1
+                || action == MotionEvent.ACTION_CANCEL
+                || Math.abs(event.getX() - x) > m.dp(70)) eligible = false;
+            if (eligible
+                && action == MotionEvent.ACTION_UP
+                && dismissGesture(
+                    event.getX() - x,
+                    event.getY() - y,
+                    event.getEventTime() - event.getDownTime(),
+                    m.dp(74))) {
+              eligible = false;
+              dismiss();
+              return true;
+            }
+            boolean result = super.dispatchTouchEvent(event);
+            return result || eligible;
+          }
+        };
     boolean landscape =
         m.getResources().getConfiguration().screenWidthDp
             > m.getResources().getConfiguration().screenHeightDp;

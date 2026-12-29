@@ -157,6 +157,7 @@ final class FolderEdit {
     }
     String source = key, original = folders.get(source), target = name;
     List<String> ids = members(source);
+    ids.removeIf(k -> !source.equals(parents.get(k)));
     Map<String, String> tracks = new LinkedHashMap<>();
     for (String id : ids) tracks.put(id, o.titles.get(id));
     ContentResolver r = m.getContentResolver();
@@ -230,7 +231,7 @@ final class FolderEdit {
                 m,
                 owner,
                 endpoint(key)
-                    + "?fields=id,name,parents,mimeType,isAppAuthorized,capabilities(canRename)&supportsAllDrives=true")));
+                    + "?fields=id,name,parents,mimeType,isAppAuthorized,capabilities(canRename,canAddChildren)&supportsAllDrives=true")));
   }
 
   static boolean writable(JSONObject meta) {

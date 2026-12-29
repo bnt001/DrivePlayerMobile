@@ -67,6 +67,15 @@ final class Options {
         });
   }
 
+  void note(String tr, String en) {
+    TextView v = new TextView(m);
+    v.setText(t(tr, en));
+    v.setTextSize(14);
+    v.setTextColor(m.muted);
+    v.setPadding(m.dp(10), m.dp(3), m.dp(8), m.dp(12));
+    body.addView(v);
+  }
+
   void toggle(String label, String key, boolean initial, boolean reload) {
     Switch v = new Switch(m);
     style(v, label);
@@ -80,6 +89,9 @@ final class Options {
     v.setOnCheckedChangeListener(
         (button, value) -> {
           prefs.edit().putBoolean(key, value).apply();
+          if (key.equals("autoCar")) CarLink.sync(m);
+          if (Audio.live != null && (key.equals("autoplay") || key.equals("crossfade")))
+            Audio.live.mix.sync();
           if (reload) m.render();
         });
   }
@@ -130,8 +142,14 @@ final class Options {
                     })
                 .show());
     local(t("Özel renkler", "Custom colors"), () -> new Palette(this).show());
+    note(
+        "Kitaplık ve araç ekranının renklerini birlikte değiştirir.",
+        "Changes colors in both library and car mode.");
     toggle(t("Sık liste", "Compact rows"), "compact", false, true);
     toggle(t("Büyük parça adları", "Large track titles"), "large", false, true);
+    note(
+        "Sık liste klasör satırını gizler. Büyük adlar başlığı büyütür.",
+        "Compact rows hide folder names. Large titles enlarge track names.");
     local(
         t("Dil    ·    Türkçe", "Language    ·    English"),
         () -> {
@@ -142,16 +160,47 @@ final class Options {
     heading(t("Araba modu · Park halinde ayarla", "Car mode · Set up while parked"));
     action(t("Araba modunu aç", "Enter car mode"), () -> m.car.enter());
     action(t("Bluetooth cihazı seç", "Choose Bluetooth device"), () -> CarLink.choose(m));
-    if (!CarLink.selected().isEmpty()) {
-      String device = CarLink.selected();
-      action(
-          t("Otomatik geçişi kapat", "Disable automatic mode")
-              + " · "
-              + device.substring(Math.max(0, device.length() - 5)),
-          () -> CarLink.select(m, ""));
-    }
+    toggle(
+        t(
+            "Seçili Bluetooth’a bağlanınca araba modunu aç",
+            "Open car mode when selected Bluetooth connects"),
+        "autoCar",
+        true,
+        false);
+    note(
+        "Seçilen aracın medya bağlantısını izler, müziği başlatmaz. Kapak halkasını yalnızca park"
+            + " halindeyken veya yolcu olarak çevir. Bir tur 60 saniye.",
+        "Uses the selected car’s media connection without starting playback. Turn the cover ring"
+            + " only when parked or as a passenger. One turn is 60 seconds.");
+    if (!CarLink.selected().isEmpty())
+      action(t("Seçili cihazı unut", "Forget selected device"), () -> CarLink.select(m, ""));
     heading(t("Oynatma", "Playback"));
     toggle(t("Sonraki parçayı otomatik çal", "Autoplay next track"), "autoplay", true, false);
+    toggle(t("Yumuşak geçiş", "Crossfade"), "crossfade", false, false);
+    local(
+        t("Geçiş süresi", "Fade length") + "  ·  " + Mix.duration() / 1000 + " s",
+        () -> {
+          String[] choices = new String[10];
+          for (int i = 0; i < 10; i++) choices[i] = (i + 1) + " s";
+          new Sheet(m)
+              .setTitle(t("Geçiş süresi", "Fade length"))
+              .setSingleChoiceItems(
+                  choices,
+                  Mix.duration() / 1000 - 1,
+                  (d, i) -> {
+                    d.dismiss();
+                    prefs.edit().putInt("fadeSeconds", i + 1).apply();
+                    if (Audio.live != null) Audio.live.mix.sync();
+                    apply();
+                  })
+              .setNegativeButton(android.R.string.cancel, null)
+              .show();
+        });
+    note(
+        "Otomatik çalmada iki parçanın sesini üst üste geçirir. Drive’da sıradaki parçayı önceden"
+            + " indirir. Kısa veya hazır olmayan parçalarda normal geçiş yapılır.",
+        "Overlaps two tracks during autoplay. Drive preloads the next track. Short or unavailable"
+            + " tracks switch normally.");
     action(
         t("Sırayı boşalt", "Clear queue") + "    ·    " + o.queue.size(),
         () -> {
@@ -159,6 +208,17 @@ final class Options {
           save(false);
         });
     action(t("Oynatmayı durdur", "Stop playback"), () -> m.stopService(new Intent(m, Audio.class)));
+    note(
+        "Sırayı boşaltmak müziği kesmez. Durdurmak oynatma hizmetini kapatır.",
+        "Clearing the queue keeps playback going. Stop ends the playback service.");
+    heading(t("İndirmeler", "Downloads"));
+    action(t("Konumu aç", "Open location") + "  ·  " + Storage.label(), () -> Storage.open(m));
+    action(t("İndirme konumunu değiştir", "Change download folder"), () -> Storage.choose(m));
+    note(
+        "Yeni konum sadece sonraki indirmeler içindir. Özel alandaki parçalar uygulamada açılır."
+            + " Tüm kayıtlar Listeler → İndirilenler altında.",
+        "Only new downloads use this location. Private storage opens in the app. See all copies in"
+            + " Lists → Downloads.");
     heading(t("Kaynaklar ve gizlilik", "Sources and privacy"));
     action(
         Drive.user().isEmpty()
@@ -170,8 +230,16 @@ final class Options {
     action(t("Kaynak ekle", "Add source"), m::add);
     action(
         t("Kitaplığı temizle", "Clear library") + "    ·    " + o.titles.size(), m::clearLibrary);
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.6.0");
+    note(
+        "Temizleme kayıtları ve özel kopyaları siler. Kaynak dosyalar ve seçtiğin klasördeki"
+            + " kopyalar kalır.",
+        "Clearing removes entries and private copies. Originals and copies in your chosen folder"
+            + " stay.");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.7.0");
     toggle(t("Önizleme sürümlerini dahil et", "Include previews"), "preview", true, false);
+    note(
+        "Önizlemeler henüz test aşamasındaki sürümleri de gösterir.",
+        "Previews include releases still being tested.");
     action(t("Güncellemeleri kontrol et", "Check for updates"), m.updates::check);
   }
 }

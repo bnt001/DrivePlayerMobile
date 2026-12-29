@@ -1,0 +1,349 @@
+package io.github.bnt001.driveplayermobile;
+
+import static android.provider.DocumentsContract.*;
+import static io.github.bnt001.driveplayermobile.Library.*;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import com.google.android.gms.auth.api.identity.*;
+import com.google.android.gms.common.api.Scope;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.util.*;
+import org.json.JSONObject;
+
+// Never re-parent an original. A virtual reference and a physical copy are separate actions.
+final class Songs {
+  static final int FILE = 452, TARGET = 453, WRITE = 454;
+  final Main m;
+  String key, track, raw, owner;
+
+  Songs(Main m) {
+    this.m = m;
+  }
+
+  void save(Bundle b) {
+    b.putStringArray("addSong", new String[] {key, track, raw, owner});
+  }
+
+  void restore(Bundle b) {
+    String[] data = b.getStringArray("addSong");
+    if (data != null) {
+      key = data[0];
+      track = data[1];
+      raw = data[2];
+      owner = data[3];
+    }
+  }
+
+  boolean valid() {
+    return !m.isDestroyed()
+        && !m.isFinishing()
+        && Catalog.folders.containsKey(key)
+        && Drive.user().equals(owner);
+  }
+
+  void error() {
+    if (!m.isDestroyed())
+      m.shelf.toast(
+          t(
+              "Kopyalanamadı. Hedef klasörün yazma iznini kontrol et. Kaynak korundu.",
+              "Copy failed. Check destination write access. The original is unchanged."));
+  }
+
+  void choose(String target) {
+    key = target;
+    owner = Drive.user();
+    m.shelf.menu(
+        t("Parça ekle", "Add track"),
+        Arrays.asList(
+            t("Ses dosyası seç", "Choose audio file"), t("Kitaplıktan seç", "Choose from library")),
+        i -> {
+          if (i == 0) {
+            try {
+              m.startActivityForResult(
+                  new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                      .addCategory(Intent.CATEGORY_OPENABLE)
+                      .setType("audio/*")
+                      .addFlags(65),
+                  FILE);
+            } catch (Exception e) {
+              error();
+            }
+          } else {
+            ArrayList<String> ids = new ArrayList<>(), labels = new ArrayList<>();
+            Set<String> existing = new HashSet<>(Catalog.members(key));
+            for (String id : o.titles.keySet())
+              if (!existing.contains(id)) {
+                ids.add(id);
+                labels.add(Catalog.title(id) + "  ·  " + Catalog.folderName(id));
+              }
+            m.shelf.menu(
+                t("Parça seç", "Choose track"),
+                labels,
+                n -> {
+                  track = ids.get(n);
+                  raw = o.titles.get(track);
+                  confirm();
+                });
+          }
+        });
+  }
+
+  void result(int request, int code, Intent data) {
+    if (code != Activity.RESULT_OK || data == null) return;
+    if (!valid()) {
+      error();
+      return;
+    }
+    try {
+      if (request == WRITE) {
+        authorized(Identity.getAuthorizationClient(m).getAuthorizationResultFromIntent(data));
+        return;
+      }
+      Uri u = data.getData();
+      if (u == null || !"content".equals(u.getScheme())) throw new IOException();
+      if (request == TARGET) {
+        if (!same(Uri.parse(key), u) || (data.getFlags() & 2) == 0) throw new IOException();
+        copy(null, Storage.root(u));
+        return;
+      }
+      track = u.toString();
+      worker.execute(
+          () -> {
+            String name = FolderEdit.label(m.getContentResolver(), u);
+            m.runOnUiThread(
+                () -> {
+                  if (valid() && u.toString().equals(track)) {
+                    raw = name;
+                    confirm();
+                  }
+                });
+          });
+    } catch (Exception e) {
+      error();
+    }
+  }
+
+  static boolean same(Uri expected, Uri tree) {
+    return isTreeUri(tree)
+        && Objects.equals(expected.getAuthority(), tree.getAuthority())
+        && getDocumentId(expected).equals(getTreeDocumentId(tree));
+  }
+
+  void confirm() {
+    if (!valid() || raw == null) return;
+    boolean cloud = key.startsWith("drive:");
+    new Sheet(m)
+        .setTitle(Catalog.display(raw) + " → " + Catalog.folders.get(key))
+        .setMessage(
+            t(
+                    "Uygulamada ekle, dosya taşımadan bu görünümde gösterir. Kopyala hedefte yeni"
+                        + " bir dosya oluşturur. ",
+                    "Add in app shows a reference without moving the file. Copy creates a new file"
+                        + " in the destination. ")
+                + (cloud
+                    ? t(
+                        "Drive için drive.file izni gerekir. Paylaşılan klasördeki kopyayı"
+                            + " başkaları görebilir.",
+                        "Drive requires drive.file consent. Others can see copies in a shared"
+                            + " folder.")
+                    : t(
+                        "Kopyalamak için aynı klasörü seç.",
+                        "Pick this same folder to allow copying.")))
+        .setNegativeButton(android.R.string.cancel, null)
+        .setNeutralButton(t("Uygulamada ekle", "Add in app"), (d, i) -> link())
+        .setPositiveButton(
+            t("Kopyala", "Copy"),
+            (d, i) -> {
+              if (!valid()) return;
+              if (cloud) checkDrive();
+              else
+                try {
+                  m.startActivityForResult(
+                      new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                          .putExtra(EXTRA_INITIAL_URI, Uri.parse(key))
+                          .addFlags(3),
+                      TARGET);
+                } catch (Exception e) {
+                  error();
+                }
+            })
+        .show();
+  }
+
+  void link() {
+    if (!valid()) return;
+    if (!o.titles.containsKey(track)) {
+      try {
+        m.getContentResolver().takePersistableUriPermission(Uri.parse(track), 1);
+      } catch (Exception e) {
+        m.shelf.toast(
+            t(
+                "Kalıcı okuma izni yok. Kopyala seçeneğini kullan.",
+                "No persistent read access. Try Copy."));
+        return;
+      }
+      o.titles.put(track, raw);
+    }
+    ArrayList<String> group = Catalog.members(key);
+    if (!group.contains(track)) group.add(track);
+    Catalog.layout.put(key, group);
+    o.refill();
+    Library.save(true);
+  }
+
+  void checkDrive() {
+    String dest = key, user = owner, id = track;
+    worker.execute(
+        () -> {
+          try {
+            JSONObject meta = m.shelf.edit.metadata(dest, user);
+            boolean ok =
+                meta.optBoolean("isAppAuthorized")
+                    && meta.getJSONObject("capabilities").optBoolean("canAddChildren")
+                    && Drive.FOLDER.equals(meta.optString("mimeType"));
+            m.runOnUiThread(
+                () -> {
+                  if (!valid() || !id.equals(track) || !dest.equals(key)) return;
+                  if (!ok) {
+                    new Sheet(m)
+                        .setMessage(
+                            t(
+                                "Drive bu klasöre yazma izni vermedi. Kaynağı değiştirmeden"
+                                    + " uygulamada ekleyebilirsin.",
+                                "Drive has not authorized this folder for writing. Add an app-only"
+                                    + " reference instead."))
+                        .setPositiveButton(t("Uygulamada ekle", "Add in app"), (d, i) -> link())
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+                    return;
+                  }
+                  try {
+                    AuthorizationRequest request =
+                        AuthorizationRequest.builder()
+                            .setAccount(Drive.account(user))
+                            .setOptOutIncludingGrantedScopes(true)
+                            .setRequestedScopes(
+                                Collections.singletonList(new Scope(FolderEdit.WRITE)))
+                            .build();
+                    Identity.getAuthorizationClient(m)
+                        .authorize(request)
+                        .addOnSuccessListener(
+                            m,
+                            r -> {
+                              if (!valid() || !id.equals(track) || !dest.equals(key)) return;
+                              try {
+                                if (r.hasResolution())
+                                  m.startIntentSenderForResult(
+                                      r.getPendingIntent().getIntentSender(), WRITE, null, 0, 0, 0);
+                                else authorized(r);
+                              } catch (Exception e) {
+                                error();
+                              }
+                            })
+                        .addOnFailureListener(m, e -> error());
+                  } catch (Exception e) {
+                    error();
+                  }
+                });
+          } catch (Exception e) {
+            m.runOnUiThread(this::error);
+          }
+        });
+  }
+
+  void authorized(AuthorizationResult a) {
+    if (!valid()
+        || a.getAccessToken() == null
+        || a.getGrantedScopes() == null
+        || !a.getGrantedScopes().contains(FolderEdit.WRITE)) {
+      error();
+      return;
+    }
+    copy(a.getAccessToken(), null);
+  }
+
+  void copy(String token, Uri parent) {
+    String dest = key, source = track, user = owner, name = Storage.unique(raw);
+    Portable job = new Portable(m, "", Collections.emptyList());
+    AlertDialog progress =
+        new Sheet(m)
+            .setMessage(t("Kopyalanıyor…", "Copying…"))
+            .setNegativeButton(android.R.string.cancel, (d, i) -> job.cancelled = true)
+            .setOnCancelListener(d -> job.cancelled = true)
+            .show();
+    Offline.jobs.execute(
+        () -> {
+          HttpURLConnection h = null;
+          try {
+            job.check();
+            File local = Offline.file(m, source);
+            Uri stored = Storage.copyUri(source);
+            InputStream input;
+            long size = -1;
+            if (local != null && local.length() > 0) {
+              input = new FileInputStream(local);
+              size = local.length();
+            } else if (stored != null) input = m.getContentResolver().openInputStream(stored);
+            else if (source.startsWith("drive:")) {
+              h =
+                  Drive.open(
+                      m, user, Drive.API + "/" + Uri.encode(source.substring(6)) + "?alt=media");
+              size = h.getContentLengthLong();
+              input = h.getInputStream();
+            } else input = m.getContentResolver().openInputStream(Uri.parse(source));
+            String result, actual = name;
+            try (InputStream in = input) {
+              if (in == null) throw new IOException();
+              if (token != null) {
+                job.remote = dest.substring(6);
+                result = "drive:" + job.upload(token, name, Storage.mime(name), in, size);
+              } else {
+                Uri created =
+                    Storage.write(
+                        m.getContentResolver(),
+                        parent,
+                        name,
+                        in,
+                        size,
+                        () ->
+                            job.cancelled
+                                || m.isDestroyed()
+                                || job.generation != Offline.epoch.get(),
+                        false);
+                Uri readable = buildDocumentUriUsingTree(Uri.parse(dest), getDocumentId(created));
+                actual = FolderEdit.label(m.getContentResolver(), readable);
+                result = readable.toString();
+              }
+            }
+            String display = actual;
+            m.runOnUiThread(
+                () -> {
+                  if (m.isDestroyed()) return;
+                  progress.dismiss();
+                  if (job.cancelled
+                      || !Catalog.folders.containsKey(dest)
+                      || !user.equals(Drive.user())) return;
+                  o.titles.put(result, display);
+                  Catalog.attach(dest, Catalog.folders.get(dest), Collections.singleton(result));
+                  o.refill();
+                  Library.save(true);
+                  m.shelf.toast(t("Kopya eklendi", "Copy added"));
+                });
+          } catch (Exception e) {
+            m.runOnUiThread(
+                () -> {
+                  if (!m.isDestroyed()) {
+                    progress.dismiss();
+                    if (!job.cancelled) error();
+                  }
+                });
+          } finally {
+            if (h != null) h.disconnect();
+          }
+        });
+  }
+}

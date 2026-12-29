@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.6.0/release/DrivePlayerMobile.apk)　·　[0.6.0 Preview](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.6.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[APK indir / Download APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.7.0/release/DrivePlayerMobile.apk)　·　[0.7.0 Checkpoint](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -14,7 +14,7 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.6.0 önizlemesi** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.7.0** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 <div align="center">
 <img src="docs/library.png" width="23%" alt="OLED kitaplık ve oynatma düğmeleri / OLED library and playback controls">
@@ -27,18 +27,31 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
+### 0.7.0 kullanım rehberi
+
+
+- Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
+- Sırada ve klasörde **≡** tutamacını sürükle veya konum seçmek için dokun. Klasör sırası uygulamada saklanır. Klasörden çalmaya başlayınca bu sıra kullanılır.
+- Klasörde **＋** ile ses dosyası veya kitaplık parçası seç. **Uygulamada ekle** bir bağlantı ekler. **Kopyala** izinli hedefte yeni dosya oluşturur. Drive yazma yetkisi sadece önceden yetkilendirilmiş klasörlerde ve ayrı onayla kullanılabilir.
+- Araç kapağının çevresinde bir tur 60 saniye sarar. Bırakınca uygulanır. Yalnız park halindeyken veya yolcu olarak kullan.
+- Ayarlarda Bluetooth açıklamaları, yeni indirme konumu ve isteğe bağlı yumuşak geçiş var. Süre 1–10 saniye, başlangıç değeri 5. Otomatik çalmada desteklenen parçalar üst üste çalar. Drive için önceden veri indirilir. Eski indirmeler otomatik taşınmaz.
+
+[Klasör içi](docs/in-folder.png) · [Sıra](docs/queue.png) · [Halka ile sarma](docs/seek-ring.png) · [Ayarlar](docs/settings.png)
+
+İndirmeler varsayılan olarak uygulamanın özel alanında listelenir. Ayarlardan yeni kopyalar için yazılabilir yerel bir klasör seçebilirsin. Klasöre erişimi olanlar dosyaları görebilir. Dosyalar uygulaması açamazsa indirme listesini kullan. Erişim izni kaybolursa klasörü yeniden seç. Kısa parçalarda, tek parça tekrarında veya sonraki parça hazır değilse normal geçiş kullanılır.
+
 ### Klasörlerle çalış
 
 **Klasörler** sekmesinde cihaz ve Drive kaynakları ayrı kartlarda görünür. Kartı açınca alttaki oynatıcı yerinde kalır. **‹** ile geri dön, **＋** ile yeni kaynak ekle. Klasör içindeki **⋯** menüsünden kaynağı açabilir, indirebilir veya izin varsa yeniden adlandırabilirsin.
 
-**Sıra** için alt çubuktaki çizgili oynatma simgesine dokun. Aynı simge tam ekranda da var. Bir parçanın yanındaki **＋ → Sıraya ekle** ile sırayı genişlet. Sıradaki bir parçayı **−** ile çıkarmak özgün dosyayı etkilemez.
+**Sıra** için alt çubuktaki çizgili oynatma simgesine dokun. Aynı simge tam ekranda da var. Kalbin yanındaki çizgili **＋** ile sırayı genişlet. Sıradaki bir parçayı **−** ile çıkarmak özgün dosyayı etkilemez.
 
 **＋ → Google Drive → Birden çok klasör seç** yolunu izle. Kutuyla seç, **›** ile alt klasörleri aç. **↑ Üst** ile dönüp başka klasörleri işaretle. **Ekle** yalnız işaretlediğin klasörlerin doğrudan içindeki erişilebilir sesleri ekler. Yeniden eklemek aynı Drive parçasını çoğaltmaz. **Klasörler** sekmesi kaynak adını, parça sayısını ve cihaz veya Drive bilgisini gösterir.
 
 ### Parçalar ve listeler
 
 - Alt çubukta kapağa veya ada dokun. Zaman çubuğu tam ekranda. Tam ekrandaki klasör adına dokunup **⋯ → Kaynağı aç** seçeneğini kullan. Klasör yoksa eski kaynağı klasör olarak yeniden ekle. Yerel kapak bulunamazsa plak çizimi gösterilir.
-- Satırdaki **＋** ile liste oluştur veya mevcut listeye ekle. **Klasörler** bölümünde klasörü, **＋** ile tek parçayı indir. **Listeler → İndirilenler** içinden çevrimdışı çal. Uygulama içindeki kopyayı silmek kaynağı etkilemez. Uygulamayı kaldırınca kopyalar silinir.
+- Satırdaki **＋** ile liste oluştur veya mevcut listeye ekle. **Klasörler** bölümünde klasörü, **＋** ile tek parçayı indir. **Listeler → İndirilenler** içinden çevrimdışı çal. Uygulama içindeki kopyayı silmek kaynağı etkilemez. Uygulamayı kaldırınca özel alandaki kopyalar silinir.
 - **Listeler → liste adı → Parçaları ve listeyi dışa aktar → Klasör seç** ile telefonda veya klasör erişimi sunan bir sağlayıcıda yeni klasör oluştur. Çevrimdışı kopyalar önceliklidir. Numaralanmış parçalarla birlikte Playlist.m3u8 dosyasını aynı klasörde tut. Paylaşılan klasördekiler sesleri görebilir. Aktarım boyunca uygulamayı açık tut. İptal veya hata sonrası yarım klasör kalabilir.
 - **Google Drive** düğmesi bağlı hesaba ayrı onayla doğrudan yüklemeyi dener. Bu deneysel seçenek için yayıncı OAuth kaydı ve `drive.file` izni gerekir. Bu sürümde gerçek hesapla doğrulanmadı.
 - Listeyi M3U8 olarak Android dosya seçicisinden telefona veya görünüyorsa Drive’a kaydet. Yalnızca göreli dosya adları aktarılır. Başka oynatıcıda kullanmak için aynı adlı ses dosyalarını listenin yanına koy.
@@ -46,7 +59,7 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 ### İlk kullanım
 
-1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.5.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
+1. APK’yı indirip Android’in kurulum ekranını onayla. Resmî 0.1.0–0.6.0 kuruluysa kaldırmadan güncelle. 0.2.x’te önizlemeler açıkken ayarlardan da güncelleyebilirsin.
 2. **＋ → Google Drive** ile hesabını seç ve okuma iznini incele. Klasörde bir parçaya dokun veya **Tümünü ekle** ile doğrudan içindeki ses dosyalarını ekle. Yeni dosyalar için klasörü yeniden aç.
 3. **＋ → Yerel dosyalar** veya **Klasör seç** ile Android’in seçicisini kullan. Birden fazla klasör ekleyebilirsin. Arama ve favoriler listeyi filtreler.
 4. Alt oynatıcıda ve tam ekranda çapraz oklar karışık çalmayı açar. Döngü simgesi kapalı, tümü ve tek parça arasında geçiş yapar. Etkin seçenek vurgu rengini alır.
@@ -60,7 +73,7 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 1. Android ayarlarında aracı eşleştir ve medya sesini aç.
 2. **⋮ → Araba modu → Bluetooth cihazı seç** yolunu izle. Android 12 ve sonrasında Yakındaki cihazlar izni istenir. İzin vermesen de elle açabilirsin.
 3. Eşleştirilmiş cihazı seç. Yalnızca bu cihazın Bluetooth medya bağlantısı (A2DP) etkin olduğunda otomatik geçiş yapılır. Sadece arama veya LE Audio bağlantısı yeterli değildir.
-4. Bağlantı kesilince otomatik mod kapanır. Elle açtığın mod açık kalır. Elle çıktıysan bağlantı kesilip yeniden kurulana kadar otomatik geçiş durur. **Otomatik geçişi kapat** cihaz tercihini siler.
+4. Bağlantı kesilince otomatik mod kapanır. Elle açtığın mod açık kalır. Elle çıktıysan bağlantı kesilip yeniden kurulana kadar otomatik geçiş durur. Otomatik açmayı kapatırsan seçilen cihaz kayıtlı kalır. Cihazı unutmak için ayrı seçeneği kullan.
 
 Uygulama görünürken veya mevcut oynatma hizmeti çalışırken bağlantı olayları izlenir. Arka planda ekran açılmaz, müzik kendiliğinden başlamaz. Uygulama tamamen kapalıysa açtığında bağlantı yeniden kontrol edilir. Bu bir telefon görünümüdür. Android Auto entegrasyonu yoktur.
 
@@ -78,9 +91,9 @@ Google’ın salt okunur kapsamı tüm Drive dosyalarını görme ve indirme yet
 
 Play local and Google Drive audio in a single library. Tap a title to play, the heart to save a favorite or **＋** on a row to add it to a playlist or queue. Android media sessions provide background and lock screen controls.
 
-> **Preview** • OAuth is in testing. A user confirmed connection and folder import on 0.4.1 with an approved account. Public access is pending. Local playback needs no Google account.
+> **OAuth testing** • OAuth is in testing. A user confirmed connection and folder import on 0.4.1 with an approved account. Public access is pending. Local playback needs no Google account.
 
-- **Install** the APK above. Update official 0.1.0–0.5.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
+- **Install** the APK above. Update official 0.1.0–0.6.0 in place. On 0.2.x you can also enable previews and check for updates in Settings.
 - **＋ → Google Drive** opens Google account selection. Review the permission, browse a folder and tap a track or **Add all**. Reopen a folder to import new tracks. Subfolders are separate.
 - **Local files / Choose folder** use Android’s system picker. Add multiple folders, search by name, filter favorites and manage your queue.
 - **Playback** uses crossed arrows for shuffle and a loop for repeat off, all or one. Active modes use the accent color.
@@ -89,11 +102,24 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 [Source panel](docs/source-panel.png) · [Settings](docs/settings.png) · [Custom car theme](docs/car-custom.png)
 
+### Using 0.7.0
+
+
+- Folders is the third tab. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
+- Drag **≡** or tap it for move options. Queue and folder order persist independently. Starting a folder track queues the remaining tracks in that order.
+- In a folder tap **＋** to select audio or a library track. **Add in app** saves a reference. **Copy** creates a file in a writable destination. Drive writes require an already authorized folder and separate consent.
+- One turn on the car dial seeks 60 seconds. Release to apply. Only use when parked or as a passenger.
+- Settings explain Bluetooth, download location and optional crossfade. Supported autoplay transitions overlap for 1–10 seconds, initially 5. Drive preloads data. Previous downloads stay in place.
+
+[Inside a folder](docs/in-folder.png) · [Queue](docs/queue.png) · [Rotary seek](docs/seek-ring.png) · [Settings](docs/settings.png)
+
+Private downloads open in the app. Choose a writable local folder in Settings for future copies. Anyone with folder access may see them. Use the downloads list if Files cannot open the location. Select the folder again if permission expires. Short tracks, repeat-one and tracks that are not ready use normal transitions.
+
 ### Work with folders
 
 Open **Folders** to see source cards with track counts. Tap a card to browse while keeping the player on screen. Use **‹** to return or **＋** to add a source. Inside a folder, **⋯** opens source actions.
 
-Use the queue icon in the bottom bar or full player to open the queue. Tap **＋ → Add to queue** beside a track. **−** removes a queued item without deleting the source file.
+Use the queue icon in the bottom bar or full player to open the queue. Tap the list-plus button next to the heart. **−** removes a queued item without deleting the source file.
 
 Open **＋ → Google Drive → Select multiple folders**. Check folders, open subfolders with **›** and return with **↑ Up** to select more. **Add** imports only the accessible audio directly inside checked folders. Importing the same Drive track again keeps a single entry. **Folders** shows each source name, track count and device or Drive origin.
 
@@ -113,7 +139,7 @@ Open **＋ → Google Drive → Select multiple folders**. Check folders, open s
 1. Pair your car in Android settings and enable media audio.
 2. Open **⋮ → Car mode → Choose Bluetooth device**. Android 12+ asks for Nearby devices permission. Manual mode also works without permission.
 3. Choose a paired device. Only an active A2DP media connection to that device triggers automatic mode. Calls-only and LE Audio-only connections do not qualify.
-4. Automatic mode ends on disconnect. Manual mode stays on until you exit. Exiting manually suppresses automatic re-entry until the next observed disconnect and reconnect. **Disable automatic mode** clears the saved address.
+4. Automatic mode ends on disconnect. Manual mode stays on until you exit. Exiting manually suppresses automatic re-entry until the next observed disconnect and reconnect. Turning off automatic entry retains the selection. Forget the device separately.
 
 The app listens while visible or while the existing playback service runs. It checks again when opened. No background screen launch, autoplay on connection, location access, scanning or additional service. Only the selected address is stored in private preferences.
 

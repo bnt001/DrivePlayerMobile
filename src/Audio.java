@@ -13,6 +13,12 @@ import android.widget.Toast;
 
 public class Audio extends Service {
   static Audio live;
+  final Mix mix = new Mix(this);
+
+  boolean accepts(MediaPlayer p) {
+    return p == player || p == mix.next;
+  }
+
   volatile MediaPlayer player;
   MediaSession session;
   AudioManager manager;
@@ -103,6 +109,7 @@ public class Audio extends Service {
   }
 
   void clear() {
+    mix.reset();
     ready = playing = false;
     if (player != null) player.release();
     player = null;
@@ -116,6 +123,11 @@ public class Audio extends Service {
     MediaPlayer p = new MediaPlayer();
     player = p;
     p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+    listen(p);
+    fetch(p, id);
+  }
+
+  void listen(MediaPlayer p) {
     p.setOnPreparedListener(
         m -> {
           if (m == player) {
@@ -126,6 +138,7 @@ public class Audio extends Service {
     p.setOnCompletionListener(
         m -> {
           if (m == player) {
+            if (mix.promote()) return;
             if (prefs.getBoolean("autoplay", true)) step(1, true);
             else stopSelf();
           }
@@ -135,8 +148,12 @@ public class Audio extends Service {
           failed(m);
           return true;
         });
+  }
+
+  void fetch(MediaPlayer p, String id) {
     worker.execute(
         () -> {
+          if (!accepts(p)) return;
           java.io.File local = Offline.file(this, id);
           if (local != null) {
             try {
@@ -153,13 +170,42 @@ public class Audio extends Service {
               prefs.edit().remove(Offline.PREFIX + id).apply();
             }
           }
+          android.net.Uri stored = Storage.copyUri(id);
+          if (stored != null) {
+            try (android.content.res.AssetFileDescriptor src =
+                getContentResolver().openAssetFileDescriptor(stored, "r")) {
+              if (src == null) throw new java.io.IOException();
+              android.system.Os.lseek(
+                  src.getFileDescriptor(), 0, android.system.OsConstants.SEEK_CUR);
+              prepare(
+                  p,
+                  ParcelFileDescriptor.dup(src.getFileDescriptor()),
+                  src.getStartOffset(),
+                  src.getLength());
+              return;
+            } catch (Exception lost) {
+              if (p == player)
+                main.post(
+                    () ->
+                        android.widget.Toast.makeText(
+                                this,
+                                t(
+                                    "İndirme konumu açılamadı. Kaynak deneniyor.",
+                                    "Download folder unavailable. Trying source."),
+                                1)
+                            .show());
+            }
+          }
           if (id.startsWith("drive:")) {
             try {
               Drive.play(this, p, id);
             } catch (Exception ex) {
               main.post(
                   () -> {
-                    if (p != player) return;
+                    if (p != player) {
+                      mix.failed(p);
+                      return;
+                    }
                     Toast.makeText(this, Drive.describe(ex), Toast.LENGTH_LONG).show();
                     clear();
                     stopSelf();
@@ -182,7 +228,7 @@ public class Audio extends Service {
                 int count;
                 long total = 0;
                 while ((count = in.read(buffer)) != -1) {
-                  if (p != player) return;
+                  if (!accepts(p)) return;
                   if ((total += count) > 268435456L) throw new java.io.IOException();
                   out.write(buffer, 0, count);
                 }
@@ -207,7 +253,7 @@ public class Audio extends Service {
     main.post(
         () -> {
           try (ParcelFileDescriptor f = copy) {
-            if (p != player) return;
+            if (!accepts(p)) return;
             if (length < 0) p.setDataSource(f.getFileDescriptor());
             else p.setDataSource(f.getFileDescriptor(), offset, length);
             p.prepareAsync();
@@ -218,7 +264,10 @@ public class Audio extends Service {
   }
 
   void failed(MediaPlayer p) {
-    if (p != player) return;
+    if (p != player) {
+      mix.failed(p);
+      return;
+    }
     Toast.makeText(
             this,
             o.current.startsWith("drive:")
@@ -245,10 +294,12 @@ public class Audio extends Service {
     }
     player.start();
     playing = true;
+    mix.sync();
     update();
   }
 
   void pause() {
+    mix.reset();
     if (!ready) {
       stopSelf();
       return;
@@ -264,6 +315,11 @@ public class Audio extends Service {
 
   void seek(int ms) {
     if (ready) {
+      mix.reset();
+      player.setOnSeekCompleteListener(
+          p -> {
+            if (p == player) mix.sync();
+          });
       player.seekTo(ms);
       update();
       if (!playing) stopForeground(STOP_FOREGROUND_DETACH);

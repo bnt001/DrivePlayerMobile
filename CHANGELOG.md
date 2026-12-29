@@ -1,5 +1,27 @@
 # Değişiklikler / Changes
 
+## 0.7.0 · Android · Pre-Glass checkpoint
+
+**Türkçe**
+
+- Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
+- Sırada ve klasörde **≡** tutamacını sürükle veya konum seçmek için dokun. Klasör sırası uygulamada saklanır. Klasörden çalmaya başlayınca bu sıra kullanılır.
+- Klasörde **＋** ile ses dosyası veya kitaplık parçası seç. **Uygulamada ekle** bir bağlantı ekler. **Kopyala** izinli hedefte yeni dosya oluşturur. Drive yazma yetkisi sadece önceden yetkilendirilmiş klasörlerde ve ayrı onayla kullanılabilir.
+- Araç kapağının çevresinde bir tur 60 saniye sarar. Bırakınca uygulanır. Yalnız park halindeyken veya yolcu olarak kullan.
+- Ayarlarda Bluetooth açıklamaları, yeni indirme konumu ve isteğe bağlı yumuşak geçiş var. Süre 1–10 saniye, başlangıç değeri 5. Otomatik çalmada desteklenen parçalar üst üste çalar. Drive için önceden veri indirilir. Eski indirmeler otomatik taşınmaz.
+
+**English**
+
+- Folders is the third tab. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
+- Drag **≡** or tap it for move options. Queue and folder order persist independently. Starting a folder track queues the remaining tracks in that order.
+- In a folder tap **＋** to select audio or a library track. **Add in app** saves a reference. **Copy** creates a file in a writable destination. Drive writes require an already authorized folder and separate consent.
+- One turn on the car dial seeks 60 seconds. Release to apply. Only use when parked or as a passenger.
+- Settings explain Bluetooth, download location and optional crossfade. Supported autoplay transitions overlap for 1–10 seconds, initially 5. Drive preloads data. Previous downloads stay in place.
+
+**v0.7.0** · Liquid Glass öncesi sabit sürüm. Google OAuth hâlâ test aşamasında. Otomatik testler simülasyonda çalıştırıldı. Android daha eski APK’yı doğrudan kurmayı engelleyebilir. Uygulamayı kaldırmak özel verileri siler.
+
+Checkpoint before Liquid Glass. Google OAuth remains in testing. Automated checks ran in simulation. Android may block installing an older APK over a newer one. Uninstalling erases private data.
+
 ## 0.6.0 · Android Preview
 
 **Türkçe**

@@ -18,11 +18,13 @@ public class Main extends Activity {
   final Shelf shelf = new Shelf(this);
   final Playing playing = new Playing(this);
   TextView shelves;
+  final Songs songs = new Songs(this);
   final Drive drive = new Drive(this);
   final Updates updates = new Updates(this);
   boolean compact, large;
 
   protected void onSaveInstanceState(Bundle state) {
+    songs.save(state);
     state.putInt("tab", tab);
     state.putString("source", source);
     state.putInt("returnTab", returnTab);
@@ -83,6 +85,7 @@ public class Main extends Activity {
   }
 
   void section(int index, String key) {
+    int from = tab;
     tab = index;
     source = key;
     search.setText("");
@@ -91,6 +94,18 @@ public class Main extends Activity {
         .hideSoftInputFromWindow(root.getWindowToken(), 0);
     refreshList();
     list.setSelection(0);
+    if (!car.shown && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+      View page = list.getVisibility() == View.VISIBLE ? list : empty;
+      page.animate().cancel();
+      page.setTranslationX(dp(index < from ? -26 : 26));
+      page.setAlpha(.32f);
+      page.animate()
+          .translationX(0)
+          .alpha(1)
+          .setDuration(235)
+          .setInterpolator(new android.view.animation.DecelerateInterpolator())
+          .start();
+    }
   }
 
   void leaveQueue() {
@@ -172,6 +187,7 @@ public class Main extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     if (state != null) {
+      songs.restore(state);
       tab = state.getInt("tab");
       source = state.getString("source");
       returnTab = state.getInt("returnTab");
@@ -251,8 +267,8 @@ public class Main extends Activity {
                 section(n, null);
               });
     }
-    shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
     folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, () -> section(3, null));
+    shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
     for (int i = 0; i < nav.getChildCount(); i++)
       ((TextView) nav.getChildAt(i))
           .setAutoSizeTextTypeUniformWithConfiguration(
@@ -281,6 +297,7 @@ public class Main extends Activity {
           }
         });
     list = new ListView(this);
+    Arrange.enable(this, list);
     empty = new TextView(this);
     empty.setGravity(Gravity.CENTER);
     empty.setTextColor(muted);
@@ -377,15 +394,18 @@ public class Main extends Activity {
     new Sheet(this)
         .setMessage(
             t(
-                "Listeler, favoriler, sıra ve çevrimdışı kopyalar silinir. Kaynaklar korunur.",
-                "Clears playlists, favorites, queue and offline copies. Original files are kept."))
+                "Listeler, favoriler, sıra ve özel kopyalar silinir. Seçilen klasördeki kopyalar"
+                    + " kalır.",
+                "Clears playlists, favorites, queue and private copies. Files in your chosen folder"
+                    + " stay."))
         .setPositiveButton(
             t("Temizle", "Clear"),
             (a, b) -> {
               stopService(new Intent(this, Audio.class));
               for (UriPermission p : getContentResolver().getPersistedUriPermissions())
                 try {
-                  getContentResolver().releasePersistableUriPermission(p.getUri(), 1);
+                  if (!p.getUri().toString().equals(Storage.location()))
+                    getContentResolver().releasePersistableUriPermission(p.getUri(), 1);
                 } catch (SecurityException ignored) {
                 }
               o.current = "";
@@ -469,6 +489,14 @@ public class Main extends Activity {
 
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == Storage.PICK) {
+      if (result == RESULT_OK && data != null) Storage.select(this, data);
+      return;
+    }
+    if (request == Songs.FILE || request == Songs.TARGET || request == Songs.WRITE) {
+      songs.result(request, result, data);
+      return;
+    }
     if (request == Portable.TREE || request == Portable.WRITE) {
       Portable job = shelf.pending;
       shelf.pending = null;
@@ -591,9 +619,21 @@ public class Main extends Activity {
             }
             icon(r, 0);
             icon(r, 0);
+            icon(r, 0);
+            label(r, "≡", 23, 0, null);
           }
           LinearLayout name = (LinearLayout) r.getChildAt(0);
-          ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(2);
+          ImageButton star = (ImageButton) r.getChildAt(1), q = (ImageButton) r.getChildAt(3);
+          ImageButton quick = (ImageButton) r.getChildAt(2);
+          quick.setVisibility(tab == 2 ? View.GONE : View.VISIBLE);
+          quick.setImageResource(R.drawable.enqueue);
+          quick.setColorFilter(o.queue.contains(id) ? accent : muted);
+          quick.setContentDescription(t("Sıraya ekle", "Add to queue") + " · " + Catalog.title(id));
+          quick.setOnClickListener(v -> shelf.enqueue(id));
+          TextView handle = (TextView) r.getChildAt(4);
+          handle.setVisibility(tab == 2 || tab == 4 ? View.VISIBLE : View.GONE);
+          handle.setTextColor(accent);
+          if (handle.getVisibility() == View.VISIBLE) new Arrange(Main.this, id).bind(handle);
           TextView track = (TextView) name.getChildAt(0), detail = (TextView) name.getChildAt(1);
           boolean current = id.equals(o.current);
           track.setText((current ? "▶  " : "") + Catalog.title(id));
@@ -649,9 +689,9 @@ public class Main extends Activity {
     if (tab == 4 && !Catalog.folders.containsKey(source)) tab = 3;
     sources.update();
     String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-    for (String id : tab == 2 ? o.queue : o.titles.keySet()) {
+    for (String id : tab == 2 ? o.queue : tab == 4 ? Catalog.members(source) : o.titles.keySet()) {
       if (tab != 3
-          && (tab != 4 || source.equals(Catalog.parents.get(id)))
+          && o.titles.containsKey(id)
           && (tab != 1 || o.stars.contains(id))
           && o.titles.get(id).toLowerCase(Locale.ROOT).contains(query)) visible.add(id);
     }

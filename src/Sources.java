@@ -12,7 +12,7 @@ final class Sources extends BaseAdapter {
   final ArrayList<String> ids = new ArrayList<>();
   final Map<String, Integer> counts = new HashMap<>();
   LinearLayout header;
-  TextView back, heading, action;
+  TextView back, heading, action, add;
 
   Sources(Main main) {
     m = main;
@@ -29,6 +29,8 @@ final class Sources extends BaseAdapter {
     heading.setTypeface(null, 1);
     heading.setPadding(m.dp(8), 0, 0, 0);
     heading.setAccessibilityHeading(true);
+    add = m.label(header, "＋", 22, 0, () -> m.songs.choose(m.source));
+    add.setContentDescription(t("Parça ekle", "Add track"));
     action =
         m.label(
             header,
@@ -51,6 +53,7 @@ final class Sources extends BaseAdapter {
       ids.addAll(Catalog.folders.keySet());
       counts.clear();
       for (String key : Catalog.parents.values()) counts.merge(key, 1, Integer::sum);
+      for (String key : Catalog.layout.keySet()) counts.put(key, Catalog.members(key).size());
       notifyDataSetChanged();
     }
     heading.setText(
@@ -59,6 +62,7 @@ final class Sources extends BaseAdapter {
             : queue
                 ? t("Çalma sırası", "Queue") + "  ·  " + o.queue.size()
                 : detail ? Catalog.folders.get(m.source) : "");
+    add.setVisibility(detail ? View.VISIBLE : View.GONE);
     action.setVisibility(queue ? View.GONE : View.VISIBLE);
     action.setText(overview ? "＋" : "⋯");
     action.setContentDescription(

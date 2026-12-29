@@ -92,6 +92,9 @@ final class Offline {
   static void start(Main m, List<String> tracks) {
     if (tracks.isEmpty()) return;
     ArrayList<String> ids = new ArrayList<>(tracks);
+    String target = Storage.location();
+    Map<String, String> labels = new HashMap<>();
+    for (String id : ids) labels.put(id, o.titles.get(id));
     AtomicBoolean cancelled = new AtomicBoolean();
     int generation = epoch.get();
     String account = Drive.user();
@@ -116,7 +119,7 @@ final class Offline {
             if (cancelled.get() || generation != epoch.get() || m.isDestroyed()) break;
             String id = ids.get(index);
             File old = file(app, id);
-            if (old != null && old.length() > 0) {
+            if (Storage.copyUri(id) != null || old != null && old.length() > 0) {
               skipped++;
               continue;
             }
@@ -166,13 +169,28 @@ final class Offline {
                     });
               }
               if (cancelled.get() || generation != epoch.get() || m.isDestroyed()) break;
-              if (!tmp.renameTo(done)) throw new IOException();
+              String locator = uuid;
+              if (target.isEmpty()) {
+                if (!tmp.renameTo(done)) throw new IOException();
+              } else
+                try (FileInputStream staged = new FileInputStream(tmp)) {
+                  locator =
+                      Storage.write(
+                              app.getContentResolver(),
+                              Storage.root(Uri.parse(target)),
+                              Storage.unique(labels.get(id)),
+                              staged,
+                              tmp.length(),
+                              () -> cancelled.get() || generation != epoch.get() || m.isDestroyed(),
+                              true)
+                          .toString();
+                }
               synchronized (epoch) {
                 if (generation != epoch.get() || cancelled.get()) {
                   done.delete();
                   break;
                 }
-                prefs.edit().putString(PREFIX + id, uuid).apply();
+                prefs.edit().putString(PREFIX + id, locator).apply();
               }
               added++;
             } catch (Exception e) {

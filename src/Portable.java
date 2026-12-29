@@ -233,6 +233,8 @@ final class Portable {
         if (local != null && local.length() > 0) {
           length = local.length();
           input = new FileInputStream(local);
+        } else if (Storage.copyUri(id) != null) {
+          input = m.getContentResolver().openInputStream(Storage.copyUri(id));
         } else if (id.startsWith("drive:")) {
           h = Drive.open(m, owner, Drive.API + "/" + Uri.encode(id.substring(6)) + "?alt=media");
           length = h.getContentLengthLong();

@@ -12,6 +12,18 @@ class Order {
   int repeat;
   boolean shuffle;
 
+  String peek() {
+    if (repeat == 2) return current;
+    if (!queue.isEmpty()) return queue.get(0);
+    if (shuffle) return bag.isEmpty() ? null : bag.get(0);
+    boolean take = !titles.containsKey(current);
+    for (String id : titles.keySet()) {
+      if (take) return id;
+      take = id.equals(current);
+    }
+    return repeat == 1 && !titles.isEmpty() ? titles.keySet().iterator().next() : null;
+  }
+
   String step(int delta, boolean automatic) {
     if (automatic && repeat == 2) return current;
     if (delta < 0 && !history.isEmpty()) return history.remove(history.size() - 1);

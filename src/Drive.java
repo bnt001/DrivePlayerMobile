@@ -353,8 +353,10 @@ final class Drive {
         .setTitle(t("Drive bağlantısını kes?", "Disconnect Drive?"))
         .setMessage(
             t(
-                "Drive kayıtları ve çevrimdışı kopyaları kaldırılır. Drive dosyaları korunur.",
-                "Remove Drive entries and offline copies. Original Drive files remain intact."))
+                "Drive kayıtları ve özel kopyalar kaldırılır. Seçtiğin klasördeki dosyalar"
+                    + " korunur.",
+                "Remove Drive entries and private copies. Originals and copies in chosen folders"
+                    + " stay."))
         .setNegativeButton(android.R.string.cancel, null)
         .setPositiveButton(
             t("Bağlantıyı kes", "Disconnect"),
@@ -604,7 +606,7 @@ final class Drive {
       long size = 0;
       int n;
       while ((n = stream.read(buf)) != -1) {
-        if (p != service.player || !name.equals(user())) return;
+        if (!service.accepts(p) || !name.equals(user())) return;
         if ((size += n) > 268435456L)
           throw new Problem(t("Parça 256 MiB sınırını aşıyor.", "Track exceeds 256 MiB."));
         out.write(buf, 0, n);

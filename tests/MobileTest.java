@@ -26,6 +26,273 @@ import org.robolectric.shadows.*;
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
   @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  public void phaseDial() throws Exception {
+    Main m = launch();
+    o.current = "demo:ring";
+    o.titles.put(o.current, "Gece Yolculuğu");
+    Catalog.attach("demo:drive", "Akşam", o.titles.keySet());
+    save(true);
+    org.robolectric.android.controller.ServiceController<Audio> ctl =
+        Robolectric.buildService(Audio.class).create();
+    Audio a = ctl.get();
+    try {
+      a.player = simulated(7000);
+      a.ready = true;
+      m.carButton.performClick();
+      idle();
+      render(m.car.screen, "dial-start");
+      CarScreen.Dial dial = (CarScreen.Dial) m.car.cover;
+      float x = dial.getWidth() / 2f, y = dial.getHeight() / 2f, r = Math.min(x, y) * .92f;
+      assertFalse(dial.onTouchEvent(MotionEvent.obtain(1, 1, 0, x, y, 0)));
+      assertTrue(dial.onTouchEvent(MotionEvent.obtain(1, 2, 0, x, y - r, 0)));
+      dial.onTouchEvent(MotionEvent.obtain(1, 100, 2, x + r, y, 0));
+      assertEquals(22000, dial.preview);
+      assertEquals(7000, a.player.getCurrentPosition());
+      render(m.car.screen, "seek-ring");
+      dial.onTouchEvent(MotionEvent.obtain(1, 150, 3, x + r, y, 0));
+      assertEquals(7000, a.player.getCurrentPosition());
+      dial.onTouchEvent(MotionEvent.obtain(160, 160, 0, x, y - r, 0));
+      dial.onTouchEvent(MotionEvent.obtain(160, 260, 2, x + r, y, 0));
+      dial.onTouchEvent(MotionEvent.obtain(160, 360, 1, x + r, y, 0));
+      Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(80));
+      assertFalse(a.playing);
+      assertEquals(22000, a.player.getCurrentPosition());
+    } finally {
+      ctl.destroy();
+    }
+  }
+
+  @Test
+  public void phasePreloadCancel() throws Exception {
+    org.robolectric.android.controller.ServiceController<Audio> ctl =
+        Robolectric.buildService(Audio.class).create();
+    Audio a = ctl.get();
+    try {
+      o.current = "demo:a";
+      o.titles.put(o.current, "First");
+      o.titles.put("demo:b", "Second");
+      a.player = simulated(17500);
+      a.player.start();
+      a.ready = a.playing = true;
+      prefs.edit().putBoolean("crossfade", true).apply();
+      a.mix.run();
+      assertNotNull(a.mix.next);
+      assertEquals("demo:b", a.mix.key);
+      assertFalse(a.mix.started);
+      a.session.getController().getTransportControls().pause();
+      a.pause();
+      assertNull(a.mix.next);
+      assertFalse(a.playing);
+      worker.submit(() -> {}).get();
+      idle();
+      assertNull(a.mix.next);
+      assertFalse(a.playing);
+    } finally {
+      ctl.destroy();
+    }
+  }
+
+  @Test
+  public void phaseOrderUi() throws Exception {
+    Main m = launch();
+    assertTrue(
+        ((ViewGroup) m.folderTab.getParent()).indexOfChild(m.folderTab)
+            < ((ViewGroup) m.shelves.getParent()).indexOfChild(m.shelves));
+    for (String s : new String[] {"a", "b", "c"}) o.titles.put("demo:" + s, s + ".wav");
+    o.current = "demo:a";
+    o.history.add("prior");
+    Catalog.attach("local", "Music", java.util.Arrays.asList("demo:a", "demo:b"));
+    save(true);
+    for (int n : new int[] {1, 1, 2})
+      ((ViewGroup) m.adapter.getView(n, null, m.list)).getChildAt(2).performClick();
+    assertEquals(2, o.queue.size());
+    m.queue.performClick();
+    ((ViewGroup) m.adapter.getView(1, null, m.list)).getChildAt(4).performClick();
+    clickItem(0);
+    assertEquals("demo:c", o.queue.get(0));
+    assertEquals("demo:a", o.current);
+    assertEquals("prior", o.history.get(0));
+    assertEquals("demo:c", new JSONArray(prefs.getString("queue", "[]")).getString(0));
+    m.folderTab.performClick();
+    m.sources.getView(0, null, m.list).performClick();
+    m.sources.add.performClick();
+    clickItem(1);
+    clickItem(0);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-3).performClick();
+    idle();
+    assertNull(Catalog.parents.get("demo:c"));
+    assertEquals(3, m.visible.size());
+    ((ViewGroup) m.adapter.getView(2, null, m.list)).getChildAt(4).performClick();
+    clickItem(2);
+    Catalog.load();
+    assertEquals(java.util.Arrays.asList("demo:c", "demo:a", "demo:b"), Catalog.members("local"));
+    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(0).performClick();
+    assertEquals("demo:c", Shadows.shadowOf(m).getNextStartedService().getStringExtra("id"));
+    assertEquals(java.util.Arrays.asList("demo:a", "demo:b"), o.queue);
+  }
+
+  @Test
+  public void phaseSettings() {
+    Main m = launch();
+    m.settings();
+    View v = content(ShadowDialog.getLatestDialog());
+    assertNotNull(find(v, "Seçili Bluetooth"));
+    find(v, "Yumuşak geçiş").performClick();
+    assertTrue(prefs.getBoolean("crossfade", false));
+    assertEquals(5000, Mix.duration());
+    find(v, "Geçiş süresi").performClick();
+    clickItem(2);
+    assertEquals(3000, Mix.duration());
+    find(v, "İndirme konumunu değiştir").performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    Intent tree = Shadows.shadowOf(m).getNextStartedActivity();
+    assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, tree.getAction());
+    assertTrue(tree.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false));
+    prefs.edit().putString(Offline.PREFIX + "demo:x", "content://example/test").apply();
+    m.onActivityResult(Storage.PICK, Activity.RESULT_CANCELED, null);
+    assertEquals("", Storage.location());
+    assertEquals("content://example/test", Storage.copyUri("demo:x").toString());
+  }
+
+  @Test
+  public void phaseGestures() {
+    assertEquals(
+        2, Math.toDegrees(CarScreen.delta(Math.toRadians(179), Math.toRadians(-179))), .001);
+    assertEquals(
+        -2, Math.toDegrees(CarScreen.delta(Math.toRadians(-179), Math.toRadians(179))), .001);
+    assertEquals(0, CarScreen.target(2000, -2, 200000));
+    assertEquals(99999, CarScreen.target(95000, 2, 100000));
+    assertEquals(63000, CarScreen.target(3000, Math.PI * 2, 200000));
+    assertFalse(Playing.dismissGesture(100, 90, 200, 70));
+    assertFalse(Playing.dismissGesture(10, 200, 900, 70));
+    Main m = launch();
+    o.current = "demo:a";
+    o.titles.put(o.current, "Tone.wav");
+    save(true);
+    m.title.performClick();
+    idle();
+    Dialog d = m.playing.dialog;
+    View art = m.playing.art;
+    int[] xy = new int[2];
+    art.getLocationInWindow(xy);
+    float x = xy[0] + art.getWidth() / 2, y = xy[1] + art.getHeight() / 3;
+    d.dispatchTouchEvent(MotionEvent.obtain(1, 1, 0, x, y, 0));
+    d.dispatchTouchEvent(MotionEvent.obtain(1, 151, 1, x, y + m.dp(100), 0));
+    idle();
+    assertFalse(d.isShowing());
+    assertEquals("demo:a", o.current);
+    assertNull(Shadows.shadowOf(m).getNextStartedService());
+  }
+
+  android.media.MediaPlayer simulated(int position) throws Exception {
+    android.media.MediaPlayer p = new android.media.MediaPlayer();
+    ShadowMediaPlayer.setMediaInfoProvider(s -> new ShadowMediaPlayer.MediaInfo(30000, 0));
+    p.setDataSource("test-track.wav");
+    p.prepare();
+    Shadows.shadowOf(p).setCurrentPosition(position);
+    return p;
+  }
+
+  @Test
+  public void phaseMix() throws Exception {
+    org.robolectric.android.controller.ServiceController<Audio> ctl =
+        Robolectric.buildService(Audio.class).create();
+    Audio a = ctl.get();
+    try {
+      o.current = "demo:a";
+      o.titles.put(o.current, "A");
+      o.titles.put("demo:b", "B");
+      o.titles.put("demo:c", "C");
+      o.queue.add("demo:b");
+      a.player = simulated(27500);
+      a.player.start();
+      a.ready = a.playing = true;
+      assertFalse(a.mix.enabled());
+      prefs.edit().putBoolean("crossfade", true).apply();
+      a.mix.next = simulated(0);
+      a.mix.prepared = true;
+      a.mix.key = "demo:b";
+      a.mix.span = 5000;
+      a.mix.run();
+      assertTrue(a.mix.started);
+      assertTrue(a.mix.next.isPlaying());
+      assertEquals(.5f, Shadows.shadowOf(a.player).getLeftVolume(), .01f);
+      assertEquals(.5f, Shadows.shadowOf(a.mix.next).getRightVolume(), .01f);
+      o.queue.add(0, "demo:c");
+      a.mix.sync();
+      assertNull(a.mix.next);
+      assertEquals(1f, Shadows.shadowOf(a.player).getLeftVolume(), .001f);
+      a.mix.next = simulated(0);
+      a.mix.prepared = true;
+      a.mix.key = "demo:c";
+      a.mix.run();
+      assertTrue(a.mix.promote());
+      assertEquals("demo:c", o.current);
+      assertEquals("demo:b", o.peek());
+      assertEquals(1, o.history.size());
+      assertNull(a.mix.next);
+      assertTrue(a.playing);
+      a.mix.next = simulated(0);
+      a.mix.key = "demo:b";
+      a.mix.prepared = true;
+      a.seek(3000);
+      assertNull(a.mix.next);
+      a.mix.next = simulated(0);
+      a.pause();
+      assertFalse(a.playing);
+      assertNull(a.mix.next);
+      o.repeat = 2;
+      assertFalse(a.mix.enabled());
+    } finally {
+      ctl.destroy();
+    }
+  }
+
+  @Test
+  public void phaseSafCopy() throws Exception {
+    Main m = launch();
+    Destination dest = new Destination();
+    android.content.pm.ProviderInfo info = new android.content.pm.ProviderInfo();
+    info.authority = "test.export";
+    dest.attachInfo(m, info);
+    dest.root = m.getCacheDir();
+    ShadowContentResolver.registerProviderInternal("test.export", dest);
+    Uri tree = DocumentsContract.buildTreeDocumentUri("test.export", "root");
+    Uri parent = Storage.root(tree);
+    assertTrue(Songs.same(parent, tree));
+    assertFalse(Songs.same(parent, DocumentsContract.buildTreeDocumentUri("test.export", "other")));
+    String f = Storage.unique("../Tone.wav");
+    assertFalse(f.contains("/"));
+    assertTrue(f.endsWith(".wav"));
+    byte[] data = new byte[] {0, 1, 2, 3};
+    Uri created =
+        Storage.write(
+            m.getContentResolver(),
+            parent,
+            f,
+            new ByteArrayInputStream(data),
+            4,
+            () -> false,
+            false);
+    assertNotNull(created);
+    assertArrayEquals(data, java.nio.file.Files.readAllBytes(dest.files.get(f).toPath()));
+    assertThrows(
+        IOException.class,
+        () ->
+            Storage.write(
+                m.getContentResolver(),
+                parent,
+                "cancel.wav",
+                new ByteArrayInputStream(data),
+                4,
+                () -> true,
+                true));
+    assertEquals(1, dest.files.size());
+  }
+
+  @Test
   public void manualCarControls() {
     Main m = launch();
     m.carButton.performClick();
@@ -152,7 +419,7 @@ public class MobileTest {
   }
 
   void plus(Main m, int index) {
-    ((ViewGroup) m.adapter.getView(index, null, m.list)).getChildAt(2).performClick();
+    ((ViewGroup) m.adapter.getView(index, null, m.list)).getChildAt(3).performClick();
     idle();
   }
 
@@ -411,6 +678,7 @@ public class MobileTest {
     CarLink.mode.exit();
     CarLink.mode.link(false);
     CarLink.visible = null;
+    Catalog.layout.clear();
     Catalog.parents.clear();
     Catalog.folders.clear();
     Catalog.lists.clear();
@@ -823,6 +1091,7 @@ public class MobileTest {
     save(true);
     m.folderTab.performClick();
     idle();
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
     render(m.root, "folders");
     assertEquals(3, m.tab);
     assertTrue(m.folderTab.isSelected());
@@ -837,6 +1106,8 @@ public class MobileTest {
     idle();
     assertEquals(4, m.tab);
     assertEquals(2, m.visible.size());
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+    render(m.root, "in-folder");
     m.sources.action.performClick();
     idle();
     AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
@@ -845,6 +1116,8 @@ public class MobileTest {
         Gravity.BOTTOM, sheet.getWindow().getAttributes().gravity & Gravity.VERTICAL_GRAVITY_MASK);
     sheet.dismiss();
     m.queue.performClick();
+    Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+    render(m.root, "queue");
     assertTrue(m.queue.isSelected());
     assertEquals(1, m.visible.size());
     m.title.performClick();
@@ -860,7 +1133,7 @@ public class MobileTest {
     idle();
     assertEquals(2, m.tab);
     assertFalse(m.playing.dialog.isShowing());
-    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(2).performClick();
+    ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(3).performClick();
     assertTrue(o.queue.isEmpty());
     assertTrue(o.titles.containsKey("demo:2"));
     m.sources.back.performClick();
@@ -947,7 +1220,12 @@ public class MobileTest {
     m.settings();
     Dialog d = ShadowDialog.getLatestDialog();
     assertTrue(d.isShowing());
-    render(((ViewGroup) d.findViewById(android.R.id.content)).getChildAt(0), "settings");
+    View settings = ((ViewGroup) d.findViewById(android.R.id.content)).getChildAt(0);
+    render(settings, "settings");
+    TextView fade = find(content(d), "Yumuşak geçiş");
+    settings.scrollTo(0, fade.getTop() - m.dp(140));
+    render(settings, "playback-settings");
+    settings.scrollTo(0, 0);
     find(content(d), "Özel renkler").performClick();
     AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
     EditText color = (EditText) find(content(editor), "#C5A8FF");

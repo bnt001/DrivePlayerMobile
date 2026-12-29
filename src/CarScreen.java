@@ -18,14 +18,84 @@ final class CarScreen {
   Playing.Cover cover;
   TextView folder;
 
-  // A stationary album dial. Nothing moves or polls while driving.
+  static double delta(double last, double angle) {
+    return Math.atan2(Math.sin(angle - last), Math.cos(angle - last));
+  }
+
+  static int target(int start, double radians, int duration) {
+    return (int)
+        Math.max(0, Math.min(duration - 1L, start + Math.round(radians * 60000 / (2 * Math.PI))));
+  }
+
+  // Only a deliberate arc starting on the bezel seeks, once on release.
+
   final class Dial extends Playing.Cover {
     final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path circle = new Path();
 
+    double angle, turn;
+    int start, total, preview;
+    boolean tracking, moved;
+    android.media.MediaPlayer owner;
+
+    public boolean onTouchEvent(MotionEvent e) {
+      float dx = e.getX() - getWidth() / 2f, dy = e.getY() - getHeight() / 2f;
+      float radius = Math.min(getWidth(), getHeight()) * .48f;
+      double distance = Math.hypot(dx, dy), now = Math.atan2(dy, dx);
+      Audio a = Audio.live;
+      if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+        tracking = moved = false;
+        if (a == null
+            || !a.ready
+            || radius < 1
+            || distance < radius * .72
+            || distance > radius * 1.06) return false;
+        owner = a.player;
+        total = owner.getDuration();
+        if (total <= 0) return false;
+        start = preview = owner.getCurrentPosition();
+        turn = 0;
+        angle = now;
+        tracking = true;
+        return true;
+      }
+      if (!tracking) return false;
+      if (e.getPointerCount() != 1
+          || e.getActionMasked() == MotionEvent.ACTION_CANCEL
+          || a == null
+          || !a.ready
+          || a.player != owner
+          || distance < radius * .48
+          || distance > radius * 1.4) {
+        tracking = moved = false;
+        owner = null;
+        invalidate();
+        return true;
+      }
+      turn += delta(angle, now);
+      angle = now;
+      if (Math.abs(turn) > .14) moved = true;
+      preview = target(start, turn, total);
+      if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+        if (moved) a.seek(preview);
+        tracking = moved = false;
+        owner = null;
+      }
+      invalidate();
+      return true;
+    }
+
+    void cancelScrub() {
+      tracking = moved = false;
+      owner = null;
+      invalidate();
+    }
+
     Dial() {
       super(m);
       theme = m.accent;
+      setContentDescription(
+          t("Sarma halkası. Park halindeyken çevir.", "Seek ring. Turn only when parked."));
     }
 
     protected void onDraw(Canvas canvas) {
@@ -49,6 +119,26 @@ final class CarScreen {
       canvas.scale(.89f, .89f, x, y);
       super.onDraw(canvas);
       canvas.restore();
+      if (tracking && moved) {
+        rim.setColor(0xec090910);
+        rim.setStyle(Paint.Style.FILL);
+        canvas.drawRoundRect(
+            x - r * .82f, y - r * .24f, x + r * .82f, y + r * .24f, r * .1f, r * .1f, rim);
+        rim.setTextAlign(Paint.Align.CENTER);
+        rim.setTypeface(Typeface.DEFAULT_BOLD);
+        String timing = Playing.clock(preview) + " / " + Playing.clock(total);
+        rim.setColor(Color.WHITE);
+        rim.setTextSize(r * .20f);
+        if (rim.measureText(timing) > r * 1.52f)
+          rim.setTextSize(rim.getTextSize() * r * 1.52f / rim.measureText(timing));
+        canvas.drawText(timing, x, y - (rim.ascent() + rim.descent()) / 2, rim);
+        rim.setColor(m.accent);
+        canvas.drawCircle(
+            x + (float) Math.cos(angle) * r * .93f,
+            y + (float) Math.sin(angle) * r * .93f,
+            r * .056f,
+            rim);
+      }
     }
   }
 
@@ -86,6 +176,7 @@ final class CarScreen {
     if (active && screen == null) build();
     if (active != shown) {
       shown = active;
+      if (!active && cover != null) ((Dial) cover).cancelScrub();
       if (active) {
         m.playing.close();
         m.search.clearFocus();
@@ -225,6 +316,7 @@ final class CarScreen {
     String key = o.current.isEmpty() && has ? o.titles.keySet().iterator().next() : o.current;
     title.setText(
         has ? Catalog.title(key) : t("Park halindeyken müzik ekle", "Add music while parked"));
+    if (!key.equals(cover.key)) ((Dial) cover).cancelScrub();
     cover.bind(key);
     if (folder != null) folder.setText(has ? Catalog.folderName(key) : "");
     for (View v : new View[] {previous, play, next, shuffle, repeat}) {

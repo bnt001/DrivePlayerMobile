@@ -62,6 +62,7 @@ public class Library extends Application {
         .putString("current", o.current)
         .putString("queue", new JSONArray(o.queue).toString())
         .apply();
+    if (Audio.live != null) Audio.live.mix.sync();
     if (refresh != null) refresh.run();
   }
 

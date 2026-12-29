@@ -11,6 +11,7 @@ import org.json.*;
 final class Catalog {
   static final Map<String, String> parents = new LinkedHashMap<>(), folders = new LinkedHashMap<>();
   static final Map<String, ArrayList<String>> lists = new LinkedHashMap<>();
+  static final Map<String, ArrayList<String>> layout = new LinkedHashMap<>();
   static final Pattern AUDIO =
       Pattern.compile(
           "(?i)\\.(mp[123a]|m4[abpr]|aac|aacp|ac3|eac3|dts|flac|alac|aif[fc]?|ape|wav[e]?|wma|ogg|oga|opus|amr|awb|mid[i]?|rtttl|xmf|mxmf|imy|ota|rtx|3gpp?|3ga|mka|mp4|webm|weba|caf|aax|au|snd|dsf|dff|wv|mpc|tta|tak|pcm|adts|m4s|mod|s3m|it|xm|spx|ra|rm|asf|matroska|mkv)$");
@@ -35,11 +36,22 @@ final class Catalog {
     parents.clear();
     folders.clear();
     lists.clear();
+    layout.clear();
     try {
       JSONObject data = new JSONObject(prefs.getString("catalog", "{}"));
       JSONObject p = data.optJSONObject("parents"),
           f = data.optJSONObject("folders"),
           l = data.optJSONObject("lists");
+      JSONObject order = data.optJSONObject("layout");
+      if (order != null)
+        for (Iterator<String> it = order.keys(); it.hasNext(); ) {
+          String key = it.next();
+          JSONArray arr = order.getJSONArray(key);
+          ArrayList<String> items = new ArrayList<>();
+          for (int i = 0; i < arr.length(); i++)
+            if (o.titles.containsKey(arr.getString(i))) items.add(arr.getString(i));
+          layout.put(key, items);
+        }
       if (p != null)
         for (Iterator<String> it = p.keys(); it.hasNext(); ) {
           String id = it.next();
@@ -79,12 +91,15 @@ final class Catalog {
     parents.keySet().retainAll(o.titles.keySet());
     Set<String> used = new HashSet<>(parents.values());
     folders.keySet().retainAll(used);
+    layout.keySet().retainAll(folders.keySet());
+    for (List<String> group : layout.values()) group.removeIf(id -> !o.titles.containsKey(id));
     for (List<String> tracks : lists.values()) tracks.removeIf(id -> !o.titles.containsKey(id));
     try {
       JSONObject data =
           new JSONObject()
               .put("parents", new JSONObject(parents))
               .put("folders", new JSONObject(folders))
+              .put("layout", new JSONObject(layout))
               .put("lists", new JSONObject(lists));
       prefs.edit().putString("catalog", data.toString()).apply();
     } catch (JSONException e) {
@@ -98,9 +113,10 @@ final class Catalog {
   }
 
   static ArrayList<String> members(String folder) {
-    ArrayList<String> out = new ArrayList<>();
+    LinkedHashSet<String> out = new LinkedHashSet<>();
+    if (layout.containsKey(folder)) out.addAll(layout.get(folder));
     for (String id : o.titles.keySet()) if (folder.equals(parents.get(id))) out.add(id);
-    return out;
+    return new ArrayList<>(out);
   }
 
   static boolean valid(String name) {
@@ -139,6 +155,8 @@ final class Catalog {
       if (o.current.equals(id)) o.current = newId;
       Offline.move(id, newId);
     }
+    if (layout.containsKey(oldFolder)) layout.put(newFolder, layout.remove(oldFolder));
+    for (List<String> group : layout.values()) group.replaceAll(k -> changed.getOrDefault(k, k));
     for (List<String> list : lists.values()) list.replaceAll(k -> changed.getOrDefault(k, k));
     o.queue.replaceAll(k -> changed.getOrDefault(k, k));
     o.history.clear();
