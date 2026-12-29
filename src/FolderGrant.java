@@ -13,7 +13,7 @@ import org.json.JSONObject;
 final class FolderGrant {
   final Main m;
   int pending;
-  String key, owner;
+  String key, owner, operation, filename;
   AlertDialog busy;
 
   FolderGrant(Main m) {
@@ -22,6 +22,8 @@ final class FolderGrant {
 
   void save(Bundle b) {
     b.putInt("pickerRequest", pending);
+    b.putString("pickerOperation", operation);
+    b.putString("pickerFilename", filename);
     b.putString("pickerFolder", key);
     b.putString("pickerOwner", owner);
     b.putBoolean("checkingWrite", busy != null && busy.isShowing());
@@ -29,6 +31,8 @@ final class FolderGrant {
 
   void restore(Bundle b) {
     pending = b.getInt("pickerRequest");
+    operation = b.getString("pickerOperation");
+    filename = b.getString("pickerFilename");
     key = b.getString("pickerFolder");
     owner = b.getString("pickerOwner");
     if (b.getBoolean("checkingWrite") && pending == 0)
@@ -66,7 +70,11 @@ final class FolderGrant {
 
   boolean matches(int code) {
     boolean rename = code == FolderEdit.CONSENT;
-    return key != null
+    return (rename || code == Songs.WRITE)
+        && operation != null
+        && operation.equals(rename ? m.shelf.edit.name : m.songs.track)
+        && (rename || java.util.Objects.equals(filename, m.songs.raw))
+        && key != null
         && key.startsWith("drive:")
         && Catalog.folders.containsKey(key)
         && owner != null
@@ -77,10 +85,16 @@ final class FolderGrant {
         && (rename ? m.shelf.edit.name != null : m.songs.track != null && m.songs.raw != null);
   }
 
-  void begin(int request, String dest, String user) {
-    if (pending != 0) return;
+  void capture(int request, String dest, String user) {
     key = dest;
     owner = user;
+    operation = request == FolderEdit.CONSENT ? m.shelf.edit.name : m.songs.track;
+    filename = request == Songs.WRITE ? m.songs.raw : null;
+  }
+
+  void begin(int request, String dest, String user) {
+    if (pending != 0) return;
+    capture(request, dest, user);
     if (!matches(request)) {
       fail(m.songs.limited());
       return;

@@ -254,7 +254,7 @@ final class CarScreen {
         incoming.setAlpha(.18f);
         incoming.setScaleX(active ? .96f : 1.035f);
         incoming.setScaleY(incoming.getScaleX());
-        incoming.animate().scaleX(1).scaleY(1).alpha(1).setDuration(Motion.ms(195)).start();
+        incoming.animate().scaleX(1).scaleY(1).alpha(1).setDuration(Motion.ms(390)).start();
       }
       if (!active && CarLink.visible == m) {
         m.refreshList();
@@ -329,7 +329,7 @@ final class CarScreen {
     screen.setBackgroundColor(m.bg);
     int pad = m.dp(12);
     Playing.insets(screen, pad);
-    if (m.frost) Glass.backdrop(m, screen);
+    if (m.frost || Backdrop.choice() != 0) Glass.backdrop(m, screen);
     else if (m.bg != Color.BLACK)
       screen.setBackground(
           new android.graphics.drawable.GradientDrawable(

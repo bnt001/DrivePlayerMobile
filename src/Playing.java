@@ -151,8 +151,8 @@ final class Playing {
         int a = Color.HSVToColor(new float[] {base, .64f, .95f}),
             b = Color.HSVToColor(new float[] {base + 56, .7f, .65f});
         if (getContext() instanceof Main && ((Main) getContext()).frost) {
-          a = 0xffff4e9c;
-          b = 0xff6c37fc;
+          a = 0xff99999d;
+          b = 0xff414145;
         } else if (theme != 0) {
           a = theme;
           b = Main.tint(0xff09091a, theme, .33f);
@@ -367,31 +367,37 @@ final class Playing {
     LinearLayout buttons = new LinearLayout(m);
     buttons.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(buttons, -1, -2);
-    shuffle = m.icon(buttons, 0);
-    shuffle.setOnClickListener(v -> m.shuffle.performClick());
+    buttons.setGravity(Gravity.CENTER);
     ImageButton prev = m.transport(buttons, R.drawable.previous, t("Önceki", "Previous"), "prev");
-    toggle = m.icon(buttons, 1);
+    buttons.addView(new View(m), new LinearLayout.LayoutParams(0, 1, 1));
+    toggle = m.icon(buttons, 0);
     toggle.setImageResource(R.drawable.start);
     toggle.setColorFilter(m.bg);
     toggle.setBackground(m.round(m.accent));
     toggle.setOnClickListener(v -> m.command("toggle", null));
-    toggle.getLayoutParams().height = m.dp(66);
-    m.transport(buttons, R.drawable.skip, t("Sonraki", "Next"), "next");
-    repeat = m.icon(buttons, 0);
-    repeat.setOnClickListener(v -> m.repeat.performClick());
+    toggle.getLayoutParams().width = toggle.getLayoutParams().height = m.dp(72);
+    buttons.addView(new View(m), new LinearLayout.LayoutParams(0, 1, 1));
+    ImageButton next = m.transport(buttons, R.drawable.skip, t("Sonraki", "Next"), "next");
+    for (ImageButton control : new ImageButton[] {prev, next})
+      control.getLayoutParams().width = control.getLayoutParams().height = m.dp(60);
+    buttons.setPadding(m.dp(12), m.dp(6), m.dp(12), m.dp(12));
     LinearLayout actions = new LinearLayout(m);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(actions, -1, -2);
-    queue = m.icon(actions, 0);
+    shuffle = m.icon(actions, 1);
+    shuffle.setOnClickListener(v -> m.shuffle.performClick());
+    queue = m.icon(actions, 1);
     queue.setOnClickListener(
         v -> {
           close();
           if (m.tab != 2) m.openQueue();
         });
-    ImageButton car = m.icon(actions, 0);
+    ImageButton car = m.icon(actions, 1);
     m.mode(car, R.drawable.car, false, t("Araba modu", "Car mode"));
     car.setOnClickListener(v -> m.car.enter());
-    download = text(actions, "", 15, 52, () -> m.shelf.download(o.current));
+    repeat = m.icon(actions, 1);
+    repeat.setOnClickListener(v -> m.repeat.performClick());
+    download = text(column, "", 15, 52, () -> m.shelf.download(o.current));
     download.setTextColor(m.accent);
     dialog.setContentView(page);
     dialog.getWindow().setWindowAnimations(0);

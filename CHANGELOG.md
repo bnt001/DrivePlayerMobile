@@ -1,5 +1,23 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.2 · Android Beta
+
+**Türkçe**
+
+- Ayarlar → Görünüm → Arka plan bölümünde Grafit, Gece, Alacakaranlık veya tek fotoğraf seç. Görünürlüğü %0–100 arasında ayarla. Okunabilirlik için fotoğrafın üzerinde koyu katman kalır. Sıfırlama yalnız uygulamanın yerel kopyasını siler.
+- Glass artık siyah cam ve ince beyaz yansımalara sahip. OLED varsayılanı tam siyah. Başlıkta özgün uygulama simgesi geri geldi.
+- Tam ekran oynatıcıda önceki, oynat/duraklat ve sonraki düğmeleri ayrı sırada. Ayarlar ve araç modu daha yumuşak açılıp kapanır.
+- Drive seçiciden dönerken hesap ve klasörle birlikte seçilen parça veya yeni ad da kontrol edilir. Yalnız hedef klasöre verilen drive.file izni kullanılır. Google hesabıyla yazma testi bekliyor.
+- Beta.1’de önizlemeleri açıp güncellemeleri kontrol et. v0.9.0 ve öncesinde bu APK’yı mevcut uygulamanın üzerine kur.
+
+**English**
+
+- In Settings → Appearance → Background choose Graphite, Midnight, Twilight or one photo. Adjust visibility from 0 to 100%. A dark overlay keeps text readable. Reset deletes only the private copy.
+- Glass uses black surfaces and fine white reflections. OLED still defaults to pure black. The original icon returns to the header.
+- The full player separates transport controls from secondary actions. Settings and car mode transitions are gentler.
+- Drive checks the requested track or new name alongside the exact account and folder on return from Picker. Writes require drive.file for that folder. Live Google account testing is pending.
+- From beta.1 enable previews and check for updates. On v0.9.0 or earlier install this APK over the existing app.
+
 ## 0.10.0-beta.1 · Android Beta
 
 **Türkçe**

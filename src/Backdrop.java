@@ -1,0 +1,241 @@
+package io.github.bnt001.driveplayermobile;
+
+import static io.github.bnt001.driveplayermobile.Library.*;
+
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.util.AtomicFile;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.concurrent.*;
+
+final class Backdrop {
+  static final int PICK = 776, PHOTO = 4;
+  static final ExecutorService disk = Executors.newSingleThreadExecutor();
+  static Bitmap photo;
+  static int generation;
+
+  static int choice() {
+    return Math.max(0, Math.min(PHOTO, prefs.getInt("wall", 0)));
+  }
+
+  static AtomicFile file(Context c) {
+    return new AtomicFile(new File(c.getNoBackupFilesDir(), "backdrop.jpg"));
+  }
+
+  static void paint(Main m, View v) {
+    int id = choice();
+    if (id == 0 && !m.frost) {
+      v.setBackgroundColor(m.bg);
+      return;
+    }
+    int[][] colors = {
+      {0xff25262a, 0xff08090b, 0xff131416},
+      {0xff41454b, 0xff101316, 0xff22252a},
+      {0xff223855, 0xff0b1221, 0xff25223d},
+      {0xff473138, 0xff1a101b, 0xff302536}
+    };
+    Drawable field;
+    if (id == PHOTO && photo != null) {
+      field =
+          new BitmapDrawable(m.getResources(), photo) {
+            final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            final Matrix transform = new Matrix();
+
+            public int getIntrinsicWidth() {
+              return -1;
+            }
+
+            public int getIntrinsicHeight() {
+              return -1;
+            }
+
+            protected void onBoundsChange(Rect r) {
+              super.onBoundsChange(r);
+              Bitmap b = getBitmap();
+              float scale =
+                  Math.max((float) r.width() / b.getWidth(), (float) r.height() / b.getHeight());
+              transform.setScale(scale, scale);
+              transform.postTranslate(
+                  r.centerX() - b.getWidth() * scale / 2, r.centerY() - b.getHeight() * scale / 2);
+            }
+
+            public void draw(Canvas c) {
+              p.setAlpha(getAlpha());
+              int n = c.save();
+              c.clipRect(getBounds());
+              c.drawBitmap(getBitmap(), transform, p);
+              c.restoreToCount(n);
+            }
+          };
+    } else
+      field =
+          new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors[id == PHOTO ? 0 : id]);
+    field.setAlpha(
+        id == 0 ? 255 : prefs.getInt("visibility", 70) * (id == PHOTO ? 100 : 255) / 100);
+    v.setBackground(
+        new LayerDrawable(new Drawable[] {new ColorDrawable(id == 0 ? m.bg : Color.BLACK), field}));
+  }
+
+  static void refresh(Main m) {
+    if (m.isDestroyed()) return;
+    paint(m, m.root);
+    if (m.options != null && m.options.dialog.isShowing()) m.options.apply();
+    if (m.car.screen != null) paint(m, m.car.screen);
+  }
+
+  static Bitmap decode(ContentResolver resolver, Uri uri) throws IOException {
+    try {
+      return ImageDecoder.decodeBitmap(
+          ImageDecoder.createSource(resolver, uri),
+          (decoder, info, source) -> {
+            int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+            double ratio = Math.min(1, 1440d / Math.max(w, h));
+            decoder.setTargetSize(Math.max(1, (int) (w * ratio)), Math.max(1, (int) (h * ratio)));
+            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+          });
+    } catch (IOException | RuntimeException unsupported) {
+      // Some document providers expose only a stream, not a seekable descriptor.
+      BitmapFactory.Options bounds = new BitmapFactory.Options();
+      bounds.inJustDecodeBounds = true;
+      try (InputStream stream = resolver.openInputStream(uri)) {
+        BitmapFactory.decodeStream(stream, null, bounds);
+      }
+      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IOException();
+      bounds.inJustDecodeBounds = false;
+      bounds.inSampleSize = 1;
+      while (Math.max(bounds.outWidth, bounds.outHeight) / (long) bounds.inSampleSize > 1440)
+        bounds.inSampleSize *= 2;
+      try (InputStream stream = resolver.openInputStream(uri)) {
+        Bitmap b = BitmapFactory.decodeStream(stream, null, bounds);
+        if (b == null) throw new IOException();
+        return b;
+      }
+    }
+  }
+
+  static void load(Main m, Uri uri) {
+    if (uri == null && (choice() != PHOTO || photo != null)) return;
+    int id = uri == null ? generation : ++generation;
+    disk.execute(
+        () -> {
+          try {
+            Bitmap b;
+            if (uri == null) {
+              try (InputStream in = file(m).openRead()) {
+                b = BitmapFactory.decodeStream(in);
+              }
+            } else {
+              b = decode(m.getContentResolver(), uri);
+              AtomicFile f = file(m);
+              FileOutputStream out = f.startWrite();
+              try {
+                if (!b.compress(Bitmap.CompressFormat.JPEG, 90, out)) throw new IOException();
+                f.finishWrite(out);
+              } catch (Exception e) {
+                f.failWrite(out);
+                throw e;
+              }
+            }
+            if (b == null) throw new IOException();
+            m.runOnUiThread(
+                () -> {
+                  if (generation != id) return;
+                  photo = b;
+                  if (uri != null) prefs.edit().putInt("wall", PHOTO).apply();
+                  refresh(m.isDestroyed() && CarLink.visible != null ? CarLink.visible : m);
+                });
+          } catch (Exception e) {
+            m.runOnUiThread(
+                () -> {
+                  if (!m.isDestroyed() && generation == id)
+                    m.shelf.toast(
+                        t(
+                            "Fotoğraf açılamadı. Başka bir görsel seç.",
+                            "Cannot open photo. Choose another image."));
+                });
+          }
+        });
+  }
+
+  static void controls(Options o) {
+    Main m = o.m;
+    String[] names = {
+      t("Tema varsayılanı", "Theme default"),
+      t("Grafit", "Graphite"),
+      t("Gece", "Midnight"),
+      t("Alacakaranlık", "Twilight"),
+      t("Fotoğraf seç", "Choose photo"),
+      t("Sıfırla ve yerel kopyayı sil", "Reset and delete local copy")
+    };
+    o.local(
+        t("Arka plan", "Background")
+            + "    ·    "
+            + (choice() == PHOTO ? t("Fotoğraf", "Photo") : names[choice()]),
+        () ->
+            new Sheet(m)
+                .setTitle(t("Arka plan", "Background"))
+                .setSingleChoiceItems(
+                    names,
+                    choice(),
+                    (d, i) -> {
+                      d.dismiss();
+                      if (i == PHOTO) {
+                        try {
+                          m.startActivityForResult(
+                              new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                  .addCategory(Intent.CATEGORY_OPENABLE)
+                                  .setType("image/*")
+                                  .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                              PICK);
+                        } catch (ActivityNotFoundException ex) {
+                          m.shelf.toast(
+                              t("Sistem seçici bulunamadı.", "System picker unavailable."));
+                        }
+                        return;
+                      }
+                      generation++;
+                      if (i == 5) {
+                        photo = null;
+                        disk.execute(() -> file(m).delete());
+                        prefs.edit().remove("wall").remove("visibility").apply();
+                      } else prefs.edit().putInt("wall", i).apply();
+                      refresh(m.isDestroyed() && CarLink.visible != null ? CarLink.visible : m);
+                    })
+                .show());
+    if (choice() == 0) return;
+    String title = t("Görünürlük", "Visibility");
+    TextView label = new TextView(m);
+    o.body.addView(label);
+    label.setTextColor(Color.WHITE);
+    SeekBar slider = new SeekBar(m);
+    slider.setThumbTintList(android.content.res.ColorStateList.valueOf(m.accent));
+    slider.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
+    slider.setContentDescription(title);
+    slider.setMax(100);
+    slider.setProgress(prefs.getInt("visibility", 70));
+    label.setText(title + "  " + slider.getProgress() + "%");
+    slider.setOnSeekBarChangeListener(
+        new SeekBar.OnSeekBarChangeListener() {
+          public void onStartTrackingTouch(SeekBar v) {}
+
+          public void onStopTrackingTouch(SeekBar v) {}
+
+          public void onProgressChanged(SeekBar v, int value, boolean user) {
+            label.setText(title + "  " + value + "%");
+            prefs.edit().putInt("visibility", value).apply();
+            paint(m, o.scroll);
+            paint(m, m.root);
+            if (m.car.screen != null) paint(m, m.car.screen);
+          }
+        });
+    o.body.addView(slider, -1, m.dp(48));
+    if (choice() == PHOTO)
+      o.note(
+          "Fotoğraf cihazda kalır. Yazılar için koyu katman korunur.",
+          "Photo stays on this device. A dark layer keeps text readable.");
+  }
+}

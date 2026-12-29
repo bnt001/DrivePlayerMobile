@@ -147,7 +147,7 @@ public class Main extends Activity {
     if (frost && color == accent) {
       GradientDrawable active =
           new GradientDrawable(
-              GradientDrawable.Orientation.TL_BR, new int[] {0xffffbcf2, 0xffbdb7ff, accent});
+              GradientDrawable.Orientation.TL_BR, new int[] {0xffffffff, 0xffd2d3d6, accent});
       active.setCornerRadius(dp(24));
       return active;
     }
@@ -225,6 +225,7 @@ public class Main extends Activity {
     }
     if (state != null) drive.pending = state.getString("pendingAccount");
     render();
+    Backdrop.load(this, null);
     if (state == null) updates.launch();
     if (state != null && state.getBoolean("checkingDrive")) drive.interrupted();
   }
@@ -263,11 +264,11 @@ public class Main extends Activity {
             && !prefs.getBoolean("solidGlass", false)
             && (Build.VERSION.SDK_INT < 34
                 || getSystemService(android.app.UiModeManager.class).getContrast() < .5f);
-    muted = glass ? 0xffdaeaff : 0xffbdb8cf;
+    muted = glass ? 0xffd7d7da : 0xffbdb8cf;
     if (glass) {
-      bg = 0xff081022;
-      panel = 0xff1a2b47;
-      accent = 0xff89f2ff;
+      bg = 0xff0b0b0d;
+      panel = 0xff212124;
+      accent = 0xfff6f6f7;
     }
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
@@ -286,8 +287,9 @@ public class Main extends Activity {
           });
     LinearLayout head = row();
     TextView logo = label(head, "Drive Player", 20, 1, null);
-    logo.setCompoundDrawablesWithIntrinsicBounds(R.drawable.note, 0, 0, 0);
-    logo.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(accent));
+    android.graphics.drawable.Drawable mark = getDrawable(R.drawable.icon);
+    mark.setBounds(0, 0, dp(27), dp(27));
+    logo.setCompoundDrawables(mark, null, null, null);
     logo.setCompoundDrawablePadding(dp(5));
     logo.setTextColor(frost ? 0xffffffff : accent);
     logo.setGravity(Gravity.CENTER_VERTICAL);
@@ -455,8 +457,11 @@ public class Main extends Activity {
     car.display();
   }
 
+  Options options;
+
   void settings() {
-    new Options(this).show();
+    options = new Options(this);
+    options.show();
   }
 
   void clearLibrary() {
@@ -559,6 +564,11 @@ public class Main extends Activity {
 
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == Backdrop.PICK) {
+      if (result == RESULT_OK && data != null && data.getData() != null)
+        Backdrop.load(this, data.getData());
+      return;
+    }
     if (request == Storage.PICK) {
       if (result == RESULT_OK && data != null) Storage.select(this, data);
       return;
@@ -715,7 +725,7 @@ public class Main extends Activity {
                   }
                 };
             r.setPadding(dp(8), dp(compact ? 0 : 6), dp(4), dp(compact ? 0 : 6));
-            r.setBackground(frost ? round(0x7611223c) : round(panel));
+            r.setBackground(frost ? round(0x90141416) : round(panel));
             LinearLayout texts = new LinearLayout(Main.this);
             texts.setOrientation(1);
             texts.setGravity(Gravity.CENTER_VERTICAL);
@@ -761,7 +771,7 @@ public class Main extends Activity {
                   + Catalog.title(id));
           dl.setOnClickListener(v -> shelf.download(id));
           boolean current = id.equals(o.current);
-          if (frost) r.setBackground(round(current ? 0xbf513378 : 0x82101335));
+          if (frost) r.setBackground(round(current ? 0xdd424246 : 0xad101012));
           track.setText((current ? "▶  " : "") + Catalog.title(id));
           track.setTextColor(current ? accent : 0xfffaf8ff);
           if (unavailable(id)) track.setTextColor(tint(panel, muted, .65f));

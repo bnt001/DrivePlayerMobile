@@ -1317,6 +1317,12 @@ public class MobileTest {
     idle();
     Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
     render(m.playing.page, "glass-playing");
+    assertNotSame(m.playing.toggle.getParent(), m.playing.shuffle.getParent());
+    for (View control :
+        new View[] {m.playing.toggle, m.playing.repeat, m.playing.shuffle, m.playing.queue}) {
+      assertTrue(control.getWidth() >= m.dp(48));
+      assertTrue(control.getHeight() >= m.dp(48));
+    }
     m.playing.close();
     m.carButton.performClick();
     assertTrue(m.car.shown);
@@ -1536,6 +1542,10 @@ public class MobileTest {
     JSONArray releases = new JSONArray("[{tag_name:'v0.10.0-beta.1',prerelease:true}]");
     assertNull(Updates.latest(releases, "0.9.0", false));
     assertNotNull(Updates.latest(releases, "0.9.0", true));
+    releases.put(new JSONObject().put("tag_name", "v0.10.0-beta.2").put("prerelease", true));
+    assertEquals(
+        "v0.10.0-beta.2", Updates.latest(releases, "0.10.0-beta.1", true).getString("tag_name"));
+    assertNull(Updates.latest(releases, "0.10.0-beta.1", false));
     assertFalse(Updates.due(0, 0, 100));
     assertFalse(Updates.due(7, 100, 86400001));
     assertTrue(Updates.due(1, 100, 86400100));
@@ -1678,6 +1688,104 @@ public class MobileTest {
     dir.mkdirs();
     try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
       b.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h780dp-xhdpi")
+  public void backgroundPicker() throws Exception {
+    Main m = launch();
+    m.gear.performClick();
+    Options settings = m.options;
+    find(settings.body, "Tema").performClick();
+    clickItem(3);
+    find(settings.body, "Arka plan").performClick();
+    clickItem(2);
+    assertEquals(2, Backdrop.choice());
+    SeekBar slider =
+        (SeekBar)
+            settings.body.getChildAt(
+                settings.body.indexOfChild(find(settings.body, "Görünürlük")) + 1);
+    slider.setProgress(0);
+    assertEquals(0, prefs.getInt("visibility", -1));
+    slider.setProgress(100);
+    settle();
+    render(settings.scroll, "background");
+    find(settings.body, "Arka plan").performClick();
+    clickItem(4);
+    Intent intent = Shadows.shadowOf(m).getNextStartedActivityForResult().intent;
+    assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.getAction());
+    assertEquals("image/*", intent.getType());
+    m.onActivityResult(Backdrop.PICK, Activity.RESULT_CANCELED, null);
+    assertEquals(2, Backdrop.choice());
+    File sample = new File(m.getCacheDir(), "plain.png");
+    Bitmap plain = Bitmap.createBitmap(2048, 128, Bitmap.Config.ARGB_8888);
+    plain.eraseColor(Color.BLUE);
+    try (FileOutputStream out = new FileOutputStream(sample)) {
+      plain.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+    m.onActivityResult(
+        Backdrop.PICK, Activity.RESULT_OK, new Intent().setData(Uri.fromFile(sample)));
+    Backdrop.disk.submit(() -> {}).get();
+    idle();
+    assertEquals(4, Backdrop.choice());
+    assertTrue(Backdrop.photo.getWidth() <= 1440);
+    slider =
+        (SeekBar)
+            settings.body.getChildAt(
+                settings.body.indexOfChild(find(settings.body, "Görünürlük")) + 1);
+    slider.setProgress(32);
+    settings.dialog.dismiss();
+    Backdrop.photo = null;
+    o.titles.put("demo:t", "Tone");
+    Catalog.lists.put(
+        "Mix", new java.util.ArrayList<>(java.util.Collections.singletonList("demo:t")));
+    save(true);
+    Catalog.load();
+    Main next = launch();
+    Backdrop.disk.submit(() -> {}).get();
+    idle();
+    assertNotNull(Backdrop.photo);
+    assertEquals(32, prefs.getInt("visibility", -1));
+    assertEquals("demo:t", Catalog.lists.get("Mix").get(0));
+    next.gear.performClick();
+    find(next.options.body, "Arka plan").performClick();
+    clickItem(5);
+    Backdrop.disk.submit(() -> {}).get();
+    assertFalse(Backdrop.file(next).getBaseFile().exists());
+    assertTrue(sample.exists());
+    assertEquals(0, Backdrop.choice());
+  }
+
+  @Test
+  public void pendingIntentIntegrity() throws Exception {
+    Main m = launch();
+    prefs.edit().putString("account", "demo").apply();
+    Catalog.folders.put("drive:abc", "Sample");
+    for (int code : new int[] {Songs.WRITE, FolderEdit.CONSENT}) {
+      m.shelf.edit.owner = m.songs.owner = "demo";
+      m.shelf.edit.key = m.songs.key = "drive:abc";
+      m.shelf.edit.name = "New";
+      m.songs.track = "demo:t";
+      m.songs.raw = "Tone.wav";
+      m.grant.capture(code, "drive:abc", "demo");
+      m.grant.pending = code;
+      Bundle state = new Bundle();
+      m.onSaveInstanceState(state);
+      Main next =
+          Robolectric.buildActivity(Main.class).create(state).start().resume().visible().get();
+      assertTrue(next.grant.matches(code));
+      assertTrue(next.grant.consume(code));
+      assertFalse(next.grant.consume(code));
+      prefs.edit().putString("account", "other").apply();
+      assertFalse(next.grant.matches(code));
+      prefs.edit().putString("account", "demo").apply();
+      next.songs.key = next.shelf.edit.key = "drive:other";
+      assertFalse(next.grant.matches(code));
+      next.songs.key = next.shelf.edit.key = "drive:abc";
+      next.songs.track = next.shelf.edit.name = "changed";
+      assertFalse(next.grant.matches(code));
     }
   }
 }

@@ -16,7 +16,12 @@ final class Options {
 
   Options(Main m) {
     this.m = m;
-    dialog = new Dialog(m, android.R.style.Theme_Material_NoActionBar);
+    dialog =
+        new Dialog(m, android.R.style.Theme_Material_NoActionBar) {
+          public void onBackPressed() {
+            leave();
+          }
+        };
     scroll = new ScrollView(m);
     Glass.backdrop(m, scroll);
     scroll.setFitsSystemWindows(true);
@@ -109,12 +114,33 @@ final class Options {
   void show() {
     populate();
     dialog.getWindow().setWindowAnimations(0);
+    dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+    dialog.getWindow().setDimAmount(0);
     dialog.show();
-    Playing.reveal(scroll);
+    if (Motion.on()) {
+      scroll.setAlpha(0);
+      scroll.setTranslationY(m.dp(36));
+      scroll.animate().alpha(1).translationY(0).setDuration(Motion.ms(390)).start();
+    }
+  }
+
+  void leave() {
+    scroll.animate().cancel();
+    if (!Motion.on()) {
+      dialog.dismiss();
+      return;
+    }
+    scroll
+        .animate()
+        .translationY(m.dp(36))
+        .alpha(0)
+        .setDuration(Motion.ms(360))
+        .withEndAction(dialog::dismiss)
+        .start();
   }
 
   void populate() {
-    action("‹    " + t("Kitaplığa dön", "Back to library"), () -> {});
+    local("‹    " + t("Kitaplığa dön", "Back to library"), this::leave);
     heading(t("Görünüm", "Appearance"));
     String[] themes = {
       t("Mor", "Lilac"),
@@ -154,6 +180,7 @@ final class Options {
                       apply();
                     })
                 .show());
+    Backdrop.controls(this);
     String[] speeds = {
       t("Kapalı", "Off"), t("Hızlı", "Fast"), t("Orta", "Medium"), t("Yavaş", "Slow")
     };
@@ -177,8 +204,8 @@ final class Options {
             "Sistem kontrastı nedeniyle cam yüzeyler opak.", "System contrast makes Glass opaque.");
       toggle(t("Saydamlığı azalt", "Reduce transparency"), "solidGlass", false, true);
       note(
-          "Düz arka plan ve opak düğmeler kullanır.",
-          "Uses a solid background and opaque controls.");
+          "Cam düğmeleri ve panelleri opak yapar.",
+          "Makes Glass buttons and panels opaque.");
     }
     toggle(t("Sık liste", "Compact rows"), "compact", false, true);
     toggle(t("Büyük parça adları", "Large track titles"), "large", false, true);
@@ -296,7 +323,7 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.10.0-beta.1");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.10.0-beta.2");
     int[] periods = {0, 1, 7, 30};
     String[] choices = {
       t("Elle", "Manual"),

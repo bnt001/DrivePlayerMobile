@@ -13,8 +13,8 @@ final class Glass extends GradientDrawable {
     super(
         Orientation.TL_BR,
         strong
-            ? new int[] {0xde42256a, 0xd519143e, 0xca172d54}
-            : new int[] {0x8c30174f, 0x8c191343, 0x88211b58});
+            ? new int[] {0xdd3c3c3e, 0xe60a0a0b, 0xd51b1b1e}
+            : new int[] {0xb32b2b2e, 0xb3101011, 0xb31b1b1d});
     setCornerRadius(m.dp(strong ? 28 : 22));
     rim.setStyle(Paint.Style.STROKE);
     rim.setStrokeWidth(m.getResources().getDisplayMetrics().density * .85f);
@@ -32,7 +32,7 @@ final class Glass extends GradientDrawable {
             0,
             r.width(),
             r.height(),
-            new int[] {0xc0ffffff, 0x3562eaff, 0x12bbcfff, 0x78d6bbff, 0x30ffffff},
+            new int[] {0xe0ffffff, 0x41ffffff, 0x12ffffff, 0x74ffffff, 0x30ffffff},
             null,
             Shader.TileMode.CLAMP));
   }
@@ -43,11 +43,6 @@ final class Glass extends GradientDrawable {
   }
 
   static void backdrop(Main m, View v) {
-    if (!m.frost) {
-      v.setBackgroundColor(m.bg);
-      return;
-    }
-    v.setBackground(
-        new GradientDrawable(Orientation.TL_BR, new int[] {0xff15151e, 0xff090a10, 0xff101218}));
+    Backdrop.paint(m, v);
   }
 }

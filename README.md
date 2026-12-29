@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.1/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.1](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.1)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.2/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.2](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.2)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -23,9 +23,13 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.10.0-beta.1** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.2** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
+
+**[Görünüm → Arka plan](docs/background.png)** altında Grafit, Gece, Alacakaranlık veya Fotoğraf seç. Kaydırıcıyla %0–100 görünürlüğü anında dene. Fotoğraf en fazla 1440 piksele küçültülür ve uygulamanın yedeklenmeyen özel alanında kalır. Galeri izni gerekmez, görsel yüklenmez. Yazıların okunması için en yüksek ayarda da karartma sürer. Sıfırlama özgün fotoğrafa dokunmaz. OLED varsayılanı tam siyahtır.
+
+Beta.1 kullanıyorsan önizlemeleri açıp güncellemeleri kontrol et. Tam ekran oynatıcıda ana düğmeler ayrı sırada. Ayarlar ve araç geçişleri için Animasyonlar bölümünü kullan.
 
 - **⚙ → Tema → Glass · Cam** ile aç. Yeni görünüm isteğe bağlı. Mevcut temanız korunur.
 - Işık yansımaları, yüzer sekme çubuğu ve mini oynatıcı, tam ekran oynatıcı, araç modu ve uygulama panelleri için yeni tasarım. Canlı ekran bulanıklaştırması kullanılmaz.
@@ -55,7 +59,7 @@ Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça 
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.10.0-beta.1 kullanım rehberi
+### 0.10.0-beta.2 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
@@ -143,11 +147,15 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 ### [Glass](#glass)
 
+**[Appearance → Background](docs/background.png)** offers Graphite, Midnight, Twilight and a single photo picker. Adjust visibility live from 0 to 100%. A dark layer remains for contrast. Photos stay private on the device, scaled to at most 1440 pixels and excluded from backup. No gallery permission or upload. Reset keeps the original intact. OLED defaults to pure black.
+
+On beta.1 enable previews and check for updates. The full player now has a separate transport row. Adjust settings and car mode transitions under Animations.
+
 - Open **⚙ → Theme → Glass**. The new theme is optional. Your current theme stays selected.
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.10.0-beta.1
+### Using 0.10.0-beta.2
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.
@@ -200,11 +208,3 @@ You do not need a personal Cloud project. Review consent, then choose **Add all*
 Google’s read-only scope allows viewing and downloading all Drive files. The app queries folders you browse and temporarily stages audio for playback, up to 256 MiB per Drive track. Large files may start slowly. Account name, library and preferences stay in private app storage. The app does not persist Google tokens. **Disconnect** removes Drive entries and requests revocation without modifying original files.
 
 [MIT](LICENSE) · [Google Play services terms](https://developers.google.com/android/guides/terms) · [AndroidX licenses](https://source.android.com/docs/setup/about/licenses)
-
-## Sürüm geri dönüşü / Version rollback
-
-[Glass öncesi / Pre-Glass v0.7.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.7.0) · `d122e1edd747ffa1578750def7e51ee8d88df720`
-
-Eski görünüm için temayı değiştirin. Kod geri dönüşü gerekirse yayıncı bu etiketi daha yüksek bir versionCode ile aynı anahtarla imzalayıp veri uyumluluğunu sınamalı. Uygulamayı kaldırmayın.
-
-Switch themes to restore the previous look. For a code rollback the publisher should rebuild that tag with a higher versionCode, sign with the same key and verify data compatibility. Keep the app installed.
