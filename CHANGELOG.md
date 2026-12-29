@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.5 · Android Beta
+
+**Türkçe**
+
+- Tam ekran oynatıcıda daha küçük kare kapak, tek satır başlık ve eşit boyutlu oynatma düğmeleri var.
+- Sıra, oynatıcının üzerinde açılır. Geri ile aynı parçaya dönersin. Ana ekran sekmesi değişmez.
+- Drive klasörlerinden parça ekleme kaldırıldı. Yerel klasörler ve liste dışa aktarma korunuyor.
+- Arka plan önizlemeleri gruplandı. Gün halkaları ve Kutup ışığı adlı iki özgün 3B görsel eklendi.
+
+**English**
+
+- The full player has smaller square artwork, a single-line title and equally sized transport controls.
+- The queue opens over the player. Back returns to the same song without changing library tabs.
+- Removed Add track from Drive folders. Local folders and playlist export remain available.
+- Grouped wallpaper previews include two new original 3D designs, Solar rings and Aurora.
+
 ## 0.10.0-beta.4 · Android Beta
 
 **Türkçe**

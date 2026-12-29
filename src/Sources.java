@@ -88,7 +88,8 @@ final class Sources extends BaseAdapter {
                             : queue
                                 ? t("Çalma sırası", "Queue") + "  ·  " + o.queue.size()
                                 : detail ? Catalog.folders.get(m.source) : "");
-    add.setVisibility(detail ? View.VISIBLE : View.GONE);
+    add.setVisibility(
+        detail && m.source != null && !m.source.startsWith("drive:") ? View.VISIBLE : View.GONE);
     action.setVisibility(queue || m.tab >= 7 ? View.GONE : View.VISIBLE);
     m.glyph(action, overview || m.tab == 5 ? R.drawable.plus : R.drawable.more);
     action.setContentDescription(

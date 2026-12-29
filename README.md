@@ -4,7 +4,7 @@
 
 **Android 10+**　·　**Türkçe / English**　·　**MIT**
 
-[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.4/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.4](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.4)　·　[Windows](https://github.com/bnt001/DrivePlayer)
+[Beta APK indir / Download beta APK](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v0.10.0-beta.5/release/DrivePlayerMobile-beta.apk)　·　[0.10.0-beta.5](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v0.10.0-beta.5)　·　[Windows](https://github.com/bnt001/DrivePlayer)
 
 [English ↓](#english)　·　[Drive yardımı / Help](docs/DRIVE.md)　·　[Yayıncı / Publisher](docs/SETUP.md)　·　[Değişiklikler / Changes](CHANGELOG.md)
 
@@ -23,11 +23,15 @@
 
 Telefondaki ve Google Drive’daki parçalarını tek kitaplıkta topla. Parça adına dokunarak çal, kalple favorilerine kaydet veya satırdaki **＋** ile listeye veya sıraya ekle. Android’in medya oturumu arka plan ve kilit ekranı kontrollerini sağlar.
 
-> **0.10.0-beta.4** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
+> **0.10.0-beta.5** • Kendi Google Cloud projen gerekmez. Drive erişimi test aşamasında. Bir kullanıcı 0.4.1’de izinli test hesabıyla bağlanıp klasör ekledi. Genel erişim henüz açık değil. Yerel müzik hesap gerektirmez. [Drive yardımı](docs/DRIVE.md)
 
 ### Glass
 
-**Ayarlar → Arka plan** menüsünde dört çevrimdışı 3B görseli önizleyebilirsin. **Fotoğraf seç** ile galeriden tek resim al, iki parmakla yakınlaştır, sürükle ve döndür. Yalnız **Uygula** seçimi kaydeder. Eski cihazlarda sistemin desteklediği seçici açılır.
+[Tam ekranda sıra / Queue over player](docs/now-queue.png) · [Arka plan galerisi / Wallpaper gallery](docs/palettes.png)
+
+Sıra simgesine dokun. Oynatıcı açık kalır. Geri ile sırayı kapatabilirsin. / Tap Queue over the full player, then Back to close it without leaving the player.
+
+**Ayarlar → Arka plan** menüsünde altı çevrimdışı 3B görseli önizleyebilirsin. **Fotoğraf seç** ile galeriden tek resim al, iki parmakla yakınlaştır, sürükle ve döndür. Yalnız **Uygula** seçimi kaydeder. Eski cihazlarda sistemin desteklediği seçici açılır.
 
 <img src="docs/ice.png" width="23%" alt="Buz sarmalı / Ice spiral"> <img src="docs/square.png" width="23%" alt="Kare kapak / Square artwork"> <img src="docs/editor.png" width="23%" alt="Düzenleme / Editor"> <img src="docs/car-music.png" width="23%" alt="Araçta müzik / Car browser">
 
@@ -67,7 +71,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 [Kaynak ekleme paneli](docs/source-panel.png) · [Ayarlar](docs/settings.png) · [Özel renklerle araç modu](docs/car-custom.png)
 
-### 0.10.0-beta.4 kullanım rehberi
+### 0.10.0-beta.5 kullanım rehberi
 
 - **⚙ → Animasyonlar** altında Kapalı, Hızlı, Orta veya Yavaş seç. Varsayılan Hızlı. Sistem hareketleri kapalıysa uygulama da buna uyar.
 - **Araç → Müzik** ile şarkıları, klasörleri ve sırayı aç. Tam ekran oynatıcıdaki araç simgesiyle de geçiş yapabilirsin.
@@ -77,7 +81,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 - Çevrimiçiyken Klasörler üçüncü sekme. Tam ekran oynatıcıyı kapaktan hızlıca aşağı kaydırarak küçült. Kalbin yanındaki çizgili **＋** sıraya tek dokunuşla ekler.
 - Sırada ve klasörde **≡** tutamacını sürükle veya konum seçmek için dokun. Klasör sırası uygulamada saklanır. Klasörden çalmaya başlayınca bu sıra kullanılır.
-- Klasörde **＋** ile ses dosyası veya kitaplık parçası seç. **Uygulamada ekle** bir bağlantı ekler. **Kopyala** izinli hedefte yeni dosya oluşturur. Google seçicisinde aynı klasörü onayla. Düzenleme izni gerekir.
+- Yerel klasörde **＋** ile ses dosyası veya kitaplık parçası seç. **Uygulamada ekle** bir bağlantı ekler. **Kopyala** izinli hedefte yeni dosya oluşturur.
 - Araç modunda plağın üzerinde bir tur 60 saniye sarar. Bırakınca uygulanır. Yalnız park halindeyken veya yolcu olarak kullan.
 - Ayarlarda Bluetooth açıklamaları, yeni indirme konumu ve isteğe bağlı yumuşak geçiş var. Süre 1–10 saniye, başlangıç değeri 5. Otomatik çalmada desteklenen parçalar üst üste çalar. Drive için önceden veri indirilir. Eski indirmeler otomatik taşınmaz.
 
@@ -87,7 +91,7 @@ Android 15 · Robolectric · Örnek veriler / Simulated views using sample data
 
 ### Klasörlerle çalış
 
-**Parça ekle → Ses dosyası seç → Kopyala** ile telefondan Drive klasörüne yükle. Google seçicisi açılırsa bağlı hesabı ve hedef klasörün kendisini seç. Telefon kaynak hatasında dosyayı tekrar seç. `appNotAuthorizedToFile` uygulamanın klasöre erişemediğini, `insufficientFilePermissions` ise hesabın düzenleme izninin yetersiz olduğunu gösterir. Gerçek hesapta yükleme henüz doğrulanmadı.
+Drive klasörlerinde parça ekleme kapalıdır. Drive kitaplığını açma, çalma ve yenileme devam eder.
 
 **Klasörler** sekmesinde cihaz ve Drive kaynakları ayrı kartlarda görünür. Kartı açınca alttaki oynatıcı yerinde kalır. **‹** ile geri dön, **＋** ile yeni kaynak ekle. Klasör içindeki **⋯** menüsünden kaynağı açabilir, indirebilir veya izin varsa yeniden adlandırabilirsin.
 
@@ -157,7 +161,7 @@ Play local and Google Drive audio in a single library. Tap a title to play, the 
 
 ### [Glass](#glass)
 
-**Settings → Background** previews four offline 3D wallpapers. Choose a single gallery image, pinch to zoom, drag and rotate. Only **Apply** saves the selection. Older devices use an available system picker.
+**Settings → Background** previews six offline 3D wallpapers. Choose a single gallery image, pinch to zoom, drag and rotate. Only **Apply** saves the selection. Older devices use an available system picker.
 
 **[Appearance → Background](docs/background.png)** offers Graphite, Midnight, Twilight and a single photo picker. Adjust visibility live from 0 to 100%. A dark layer remains for contrast. Photos stay private on the device, scaled to at most 1440 pixels and excluded from backup. No gallery permission or upload. Reset keeps the original intact. OLED defaults to pure black.
 
@@ -167,7 +171,7 @@ On earlier betas enable previews and check for updates. The full player uses thr
 - Soft highlights and floating controls across navigation, playback, car mode and app panels. No live screen blur.
 - Turn on **Reduce transparency** for opaque surfaces. Higher system contrast on Android 14+ also activates this option visually.
 
-### Using 0.10.0-beta.4
+### Using 0.10.0-beta.5
 
 - **⚙ → Animations** offers Off, Fast (default), Medium and Slow. System animation disabling takes priority.
 - **Car → Music** opens songs, folders and the queue. You can also enter car mode from the full player.
@@ -177,7 +181,7 @@ On earlier betas enable previews and check for updates. The full player uses thr
 
 - Folders is the third tab online. Swipe down quickly on the artwork to minimize the player. The list-plus button beside the heart queues a track in one tap.
 - Drag **≡** or tap it for move options. Queue and folder order persist independently. Starting a folder track queues the remaining tracks in that order.
-- In a folder tap **＋** to select audio or a library track. **Add in app** saves a reference. **Copy** creates a file in a writable destination. Approve the exact folder in Google Picker. Edit rights are required.
+- In a local folder tap **＋** to select audio or a library track. **Add in app** saves a reference. **Copy** creates a file in a writable destination.
 - One turn on the record seeks 60 seconds. Release to apply. Only use when parked or as a passenger.
 - Settings explain Bluetooth, download location and optional crossfade. Supported autoplay transitions overlap for 1–10 seconds, initially 5. Drive preloads data. Previous downloads stay in place.
 
@@ -187,7 +191,7 @@ Private downloads open in the app. Choose a writable local folder in Settings fo
 
 ### Work with folders
 
-Choose **Add track → Choose audio file → Copy** to upload to a Drive folder. If Google Picker opens, select the connected account and the destination folder itself. Reselect the local document for a phone read error. `appNotAuthorizedToFile` indicates missing app access and `insufficientFilePermissions` means the account lacks editing rights. Live account upload testing is pending.
+Add track is unavailable in Drive folders. Browsing, playback and refresh remain available.
 
 Open **Folders** to see source cards with track counts. Tap a card to browse while keeping the player on screen. Use **‹** to return or **＋** to add a source. Inside a folder, **⋯** opens source actions.
 

@@ -315,7 +315,19 @@ final class Playing {
     Glass.backdrop(m, page);
     art = new Cover(m);
     art.circular = false;
-    page.addView(art, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
+    int side =
+        m.dp(Math.min(220, Math.round(m.getResources().getConfiguration().screenWidthDp * .56f)));
+    if (landscape) {
+      FrameLayout slot = new FrameLayout(m);
+      slot.addView(art, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
+      page.addView(slot, new LinearLayout.LayoutParams(0, -1, 1));
+    } else {
+      page.addView(new View(m), new LinearLayout.LayoutParams(-1, 0, 1));
+      LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
+      square.gravity = Gravity.CENTER_HORIZONTAL;
+      square.bottomMargin = m.dp(22);
+      page.addView(art, square);
+    }
     LinearLayout column = new LinearLayout(m);
     column.setOrientation(1);
     column.setGravity(Gravity.CENTER);
@@ -324,7 +336,10 @@ final class Playing {
       scroll.setFillViewport(true);
       scroll.addView(column);
       page.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1.3f));
-    } else page.addView(column, -1, -2);
+    } else {
+      page.addView(column, -1, -2);
+      page.addView(new View(m), new LinearLayout.LayoutParams(-1, 0, 1));
+    }
     LinearLayout head = new LinearLayout(m);
     text(head, t("Küçült", "Minimize"), 15, 48, () -> dialog.dismiss()).setTextColor(m.accent);
     text(head, t("Listeye ekle", "Add to list"), 15, 48, () -> m.shelf.addTo(o.current));
@@ -337,12 +352,11 @@ final class Playing {
     }
     if (landscape) column.addView(head, -1, -2);
     else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
-    int height = m.getResources().getConfiguration().screenHeightDp;
-    title =
-        text(column, "", 32, landscape ? 56 : Math.min(76, Math.max(48, height / 2 - 212)), null);
-    title.setMaxLines(landscape ? 1 : 3);
+    title = text(column, "", 23, 50, null);
+    title.setSingleLine();
+    title.setEllipsize(TextUtils.TruncateAt.END);
     title.setAutoSizeTextTypeUniformWithConfiguration(
-        18, 32, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
+        20, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     folder =
         text(
             column,
@@ -354,6 +368,7 @@ final class Playing {
               m.shelf.go(o.current);
             });
     folder.setTextColor(m.accent);
+    folder.setTypeface(null, 0);
     position = new SeekBar(m);
     position.setProgressTintList(android.content.res.ColorStateList.valueOf(m.accent));
     position.setOnSeekBarChangeListener(
@@ -396,11 +411,7 @@ final class Playing {
     shuffle = m.icon(actions, 1);
     shuffle.setOnClickListener(v -> m.shuffle.performClick());
     queue = m.icon(actions, 1);
-    queue.setOnClickListener(
-        v -> {
-          close();
-          if (m.tab != 2) m.openQueue();
-        });
+    queue.setOnClickListener(v -> showQueue());
     ImageButton car = m.icon(actions, 1);
     m.mode(car, R.drawable.car, false, t("Araba modu", "Car mode"));
     car.setOnClickListener(v -> m.car.enter());
@@ -420,7 +431,122 @@ final class Playing {
     m.transition.enter(page, 0, m.dp(32), 1, 380);
   }
 
+  AlertDialog panel;
+  BaseAdapter rows;
+
+  void showQueue() {
+    if (panel != null && panel.isShowing() || dialog == null || !dialog.isShowing()) return;
+    m.transition.release(page);
+    page.animate().cancel();
+    page.setTranslationY(0);
+    page.setAlpha(1);
+    page.setScaleX(1);
+    page.setScaleY(1);
+    Sheet sheet = new Sheet(m).setTitle(t("Çalma sırası", "Play queue"));
+    rows =
+        new BaseAdapter() {
+          public int getCount() {
+            return 1 + o.queue.size();
+          }
+
+          public String getItem(int i) {
+            return i == 0 ? o.current : o.queue.get(i - 1);
+          }
+
+          public long getItemId(int i) {
+            return i;
+          }
+
+          public View getView(int i, View unused, ViewGroup parent) {
+            String id = getItem(i);
+            LinearLayout row = new LinearLayout(m);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(m.dp(12), m.dp(6), m.dp(6), m.dp(6));
+            row.setBackground(m.round(i == 0 ? Main.tint(m.panel, m.accent, .15f) : m.panel));
+            LinearLayout names = new LinearLayout(m);
+            names.setOrientation(1);
+            row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView label =
+                text(
+                    names,
+                    i == 0
+                        ? t("Şimdi çalıyor", "Now playing")
+                        : i + "  ·  " + Catalog.folderName(id),
+                    13,
+                    22,
+                    null);
+            label.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            label.setTextColor(m.accent);
+            TextView song = text(names, Catalog.title(id), 16, 28, null);
+            song.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            if (i > 0) {
+              names.setOnClickListener(
+                  v -> {
+                    if (m.unavailable(id)) {
+                      m.shelf.toast(t("İnternet gerekli", "Internet required"));
+                      return;
+                    }
+                    if (o.queue.remove(id)) {
+                      panel.dismiss();
+                      m.command("open", id);
+                    }
+                  });
+              ImageButton move = m.icon(row, 0);
+              move.setImageResource(R.drawable.drag);
+              move.setColorFilter(m.muted);
+              move.setContentDescription(t("Konuma taşı", "Move to position"));
+              move.setOnClickListener(
+                  v -> {
+                    ArrayList<String> slots = new ArrayList<>();
+                    for (int j = 0; j < o.queue.size(); j++)
+                      slots.add((j + 1) + " · " + Catalog.title(o.queue.get(j)));
+                    m.shelf.menu(
+                        t("Konuma taşı", "Move to position"),
+                        slots,
+                        n -> {
+                          if (o.queue.remove(id)) {
+                            o.queue.add(Math.min(n, o.queue.size()), id);
+                            save(false);
+                            notifyDataSetChanged();
+                          }
+                        });
+                  });
+              ImageButton remove = m.icon(row, 0);
+              remove.setImageResource(R.drawable.minus);
+              remove.setColorFilter(m.accent);
+              remove.setContentDescription(
+                  t("Sıradan çıkar", "Dequeue") + " · " + Catalog.title(id));
+              remove.setOnClickListener(
+                  v -> {
+                    o.queue.remove(id);
+                    save(false);
+                    notifyDataSetChanged();
+                  });
+            }
+            return row;
+          }
+        };
+    sheet.setAdapter(rows, null);
+    sheet.setNegativeButton(t("Kapat", "Close"), null);
+    AlertDialog active = sheet.create();
+    panel = active;
+    active.getWindow().setWindowAnimations(0);
+    active.show();
+    sheet.style(active);
+    View surface = active.getWindow().getDecorView();
+    active.setOnDismissListener(
+        d -> {
+          m.transition.release(surface);
+          if (panel == active) {
+            panel = null;
+            rows = null;
+          }
+        });
+    m.transition.enter(surface, 0, m.dp(90), 1, 460);
+  }
+
   void close() {
+    if (panel != null) panel.dismiss();
     if (dialog != null && dialog.isShowing()) {
       m.transition.release(page);
       page.animate().cancel();
@@ -434,6 +560,7 @@ final class Playing {
       close();
       return;
     }
+    if (panel != null && panel.isShowing() && rows != null) rows.notifyDataSetChanged();
     art.bind(o.current);
     if (!shown.equals(o.current)) {
       shown = o.current;

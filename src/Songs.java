@@ -54,6 +54,7 @@ final class Songs {
   }
 
   void choose(String target) {
+    if (target == null || target.startsWith("drive:")) return;
     key = target;
     owner = Drive.user();
     m.shelf.menu(

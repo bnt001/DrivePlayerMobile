@@ -17,7 +17,12 @@ final class Backdrop {
   static final ExecutorService disk = Executors.newSingleThreadExecutor();
   static Bitmap photo;
   static final int[] artwork = {
-    R.drawable.orbit0, R.drawable.orbit1, R.drawable.orbit2, R.drawable.ribbons
+    R.drawable.orbit0,
+    R.drawable.orbit1,
+    R.drawable.orbit2,
+    R.drawable.ribbons,
+    R.drawable.orbit3,
+    R.drawable.orbit4
   };
   static int cacheId;
   static Bitmap cached;
@@ -28,10 +33,6 @@ final class Backdrop {
       cacheId = id;
     }
     return cached;
-  }
-
-  static int row(int id) {
-    return id >= 10 && id < 14 ? id - 10 : id == 14 ? 14 : id + 4;
   }
 
   static void pick(Main m) {
@@ -57,7 +58,7 @@ final class Backdrop {
   static int generation;
 
   static int choice() {
-    return Math.max(0, Math.min(13, prefs.getInt("wall", 0)));
+    return Math.max(0, Math.min(15, prefs.getInt("wall", 0)));
   }
 
   static AtomicFile file(Context c) {
@@ -88,30 +89,92 @@ final class Backdrop {
     return new LayerDrawable(new Drawable[] {base, glow});
   }
 
-  static CharSequence[] samples(Main m, String[] names) {
-    CharSequence[] labels = java.util.Arrays.copyOf(names, names.length, CharSequence[].class);
-    for (int i = 1; i < names.length - 1; i++) {
-      if (i == PHOTO) continue;
-      Drawable preview;
-      if (i >= 10) {
-        BitmapFactory.Options opt = new BitmapFactory.Options();
-        opt.inSampleSize = 8;
-        preview =
-            new BitmapDrawable(
-                m.getResources(),
-                BitmapFactory.decodeResource(m.getResources(), artwork[i - 10], opt));
-        preview.setBounds(0, 0, m.dp(25), m.dp(44));
-      } else {
-        preview = sky(i);
-        preview.setBounds(0, 0, m.dp(44), m.dp(24));
+  static void gallery(Main m, String[] names) {
+    ScrollView scroll = new ScrollView(m);
+    LinearLayout box = new LinearLayout(m);
+    box.setOrientation(1);
+    scroll.addView(box);
+    Sheet panel = new Sheet(m).setTitle(t("Arka plan", "Background"));
+    panel.setView(scroll);
+    android.app.AlertDialog dialog = panel.create();
+    int[][] sections = {{14, 15, 10, 11, 12, 13}, {PHOTO}, {5, 6, 7, 8, 9, 0, 1, 2, 3}, {16}};
+    String[] titles = {
+      t("3B koleksiyonu", "3D collection"),
+      t("Kendi fotoğrafın", "Your photo"),
+      t("Renkler ve sade tonlar", "Colors and neutrals"),
+      ""
+    };
+    for (int g = 0; g < sections.length; g++) {
+      if (g != 3) {
+        TextView header = new TextView(m);
+        header.setText(titles[g]);
+        header.setTextColor(m.accent);
+        header.setTypeface(null, 1);
+        header.setPadding(m.dp(8), m.dp(12), 0, m.dp(6));
+        box.addView(header);
       }
-      android.text.SpannableString label = new android.text.SpannableString("   " + names[i]);
-      label.setSpan(new android.text.style.ImageSpan(preview), 0, 1, 0);
-      labels[i] = label;
+      LinearLayout line = null;
+      int n = 0;
+      for (int i : sections[g]) {
+        if (n++ % 3 == 0) {
+          line = new LinearLayout(m);
+          box.addView(line, -1, -2);
+        }
+        LinearLayout tile = new LinearLayout(m);
+        tile.setTag("wall" + i);
+        tile.setOrientation(1);
+        tile.setSelected(i == choice());
+        GradientDrawable bg = m.round(m.panel);
+        if (i == choice()) bg.setStroke(m.dp(2), m.accent);
+        tile.setBackground(bg);
+        tile.setPadding(m.dp(5), m.dp(5), m.dp(5), m.dp(5));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMargins(m.dp(3), m.dp(3), m.dp(3), m.dp(3));
+        line.addView(tile, lp);
+        if (g == 0 || g == 2) {
+          ImageView image = new ImageView(m);
+          image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+          if (g == 0) {
+            BitmapFactory.Options opt = new BitmapFactory.Options();
+            opt.inSampleSize = 4;
+            image.setImageBitmap(
+                BitmapFactory.decodeResource(m.getResources(), artwork[i - 10], opt));
+          } else image.setBackground(i == 0 ? new ColorDrawable(m.bg) : sky(i));
+          tile.addView(image, -1, m.dp(g == 0 ? 94 : 32));
+        }
+        TextView label = new TextView(m);
+        label.setGravity(Gravity.CENTER);
+        label.setTextColor(i == choice() ? m.accent : Color.WHITE);
+        label.setText((i == choice() ? "✓ " : "") + names[i]);
+        label.setTextSize(g == 0 || g == 2 ? 13 : 15);
+        label.setMaxLines(2);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tile.addView(label, -1, m.dp(40));
+        tile.setOnClickListener(
+            v -> {
+              dialog.dismiss();
+              if (i == PHOTO) {
+                try {
+                  pick(m);
+                } catch (ActivityNotFoundException ex) {
+                  m.shelf.toast(t("Sistem seçici bulunamadı.", "System picker unavailable."));
+                }
+                return;
+              }
+              generation++;
+              photo = null;
+              if (i < 10 || i == 16) cached = null;
+              if (i == 16) {
+                disk.execute(() -> file(m).delete());
+                prefs.edit().remove("wall").remove("visibility").apply();
+              } else prefs.edit().putInt("wall", i).apply();
+              refresh(m);
+            });
+      }
     }
-    CharSequence[] ordered = new CharSequence[names.length];
-    for (int i = 0; i < labels.length; i++) ordered[row(i)] = labels[i];
-    return ordered;
+    dialog.getWindow().setWindowAnimations(0);
+    dialog.show();
+    panel.style(dialog);
   }
 
   static void paint(Main m, View v) {
@@ -291,41 +354,16 @@ final class Backdrop {
       t("Mercan örgüsü", "Coral twist"),
       t("Yeşim düğümü", "Jade knot"),
       t("Cam şeritler", "Glass ribbons"),
+      t("Gün halkaları", "Solar rings"),
+      t("Kutup ışığı", "Aurora"),
       t("Sıfırla ve yerel kopyayı sil", "Reset and delete local copy")
     };
-    names[choice()] += "   ✓";
+
     o.local(
         t("Arka plan", "Background")
             + "    ·    "
             + (choice() == PHOTO ? t("Fotoğraf", "Photo") : names[choice()]),
-        () ->
-            new Sheet(m)
-                .setTitle(t("Arka plan", "Background"))
-                .setItems(
-                    samples(m, names),
-                    (d, position) -> {
-                      int i = position < 4 ? position + 10 : position == 14 ? 14 : position - 4;
-                      d.dismiss();
-                      if (i == PHOTO) {
-                        try {
-                          pick(m);
-                        } catch (ActivityNotFoundException ex) {
-                          m.shelf.toast(
-                              t("Sistem seçici bulunamadı.", "System picker unavailable."));
-                        }
-                        return;
-                      }
-                      generation++;
-                      photo = null;
-                      if (i < 10) cached = null;
-                      if (i == names.length - 1) {
-                        photo = null;
-                        disk.execute(() -> file(m).delete());
-                        prefs.edit().remove("wall").remove("visibility").apply();
-                      } else prefs.edit().putInt("wall", i).apply();
-                      refresh(m.isDestroyed() && CarLink.visible != null ? CarLink.visible : m);
-                    })
-                .show());
+        () -> gallery(m, names));
     if (choice() == 0) return;
     String title = t("Görünürlük", "Visibility");
     TextView label = new TextView(m);

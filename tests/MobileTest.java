@@ -424,6 +424,13 @@ public class MobileTest {
     }
   }
 
+  void wall(int id) {
+    View v = content(ShadowAlertDialog.getLatestAlertDialog()).findViewWithTag("wall" + id);
+    assertNotNull(v);
+    v.performClick();
+    idle();
+  }
+
   void clickItem(int n) {
     AlertDialog d = ShadowAlertDialog.getLatestAlertDialog();
     d.getListView().performItemClick(null, n, n);
@@ -1148,10 +1155,31 @@ public class MobileTest {
     m.title.performClick();
     idle();
     assertFalse(m.playing.queue.isSelected());
-    m.playing.queue.performClick();
+    assertEquals(View.GONE, m.sources.add.getVisibility());
+    for (int speed : new int[] {0, 1, 2, 3}) {
+      prefs.edit().putInt("speed", speed).apply();
+      int y = m.playing.art.getTop();
+      m.playing.queue.performClick();
+      idle();
+      AlertDialog active = m.playing.panel;
+      assertTrue(active.isShowing());
+      assertTrue(m.playing.dialog.isShowing());
+      assertEquals(4, m.tab);
+      assertEquals(y, m.playing.art.getTop());
+      assertEquals(2, active.getListView().getCount());
+      if (speed == 0) assertNull(m.transition.owner);
+      active.onBackPressed();
+      m.playing.queue.performClick();
+      idle();
+      assertTrue(m.playing.panel.isShowing());
+      assertTrue(m.playing.dialog.isShowing());
+      m.playing.panel.dismiss();
+      idle();
+    }
+    prefs.edit().putInt("speed", 1).apply();
+    m.playing.close();
+    m.queue.performClick();
     idle();
-    assertEquals(2, m.tab);
-    assertFalse(m.playing.dialog.isShowing());
     ((ViewGroup) m.adapter.getView(0, null, m.list)).getChildAt(3).performClick();
     assertTrue(o.queue.isEmpty());
     assertTrue(o.titles.containsKey("demo:2"));
@@ -1701,7 +1729,7 @@ public class MobileTest {
     find(settings.body, "Tema").performClick();
     clickItem(3);
     find(settings.body, "Arka plan").performClick();
-    clickItem(6);
+    wall(2);
     assertEquals(2, Backdrop.choice());
     SeekBar slider =
         (SeekBar)
@@ -1713,7 +1741,7 @@ public class MobileTest {
     settle();
     render(settings.scroll, "background");
     find(settings.body, "Arka plan").performClick();
-    clickItem(8);
+    wall(4);
     Intent intent = Shadows.shadowOf(m).getNextStartedActivityForResult().intent;
     assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, intent.getAction());
     assertEquals("image/*", intent.getType());
@@ -1757,7 +1785,7 @@ public class MobileTest {
     assertEquals("demo:t", Catalog.lists.get("Mix").get(0));
     next.gear.performClick();
     find(next.options.body, "Arka plan").performClick();
-    clickItem(14);
+    wall(16);
     Backdrop.disk.submit(() -> {}).get();
     assertFalse(Backdrop.file(next).getBaseFile().exists());
     assertTrue(sample.exists());
@@ -1805,12 +1833,10 @@ public class MobileTest {
     for (int i = 5; i < 10; i++) {
       find(settings.body, "Arka plan").performClick();
       settle();
-      if (i == 5)
-        assertEquals(
-            0, ShadowAlertDialog.getLatestAlertDialog().getListView().getFirstVisiblePosition());
+
       if (i == 5)
         render(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "palettes");
-      clickItem(i + 4);
+      wall(i);
       assertEquals(i, Backdrop.choice());
     }
     settings.dialog.dismiss();
@@ -1821,15 +1847,15 @@ public class MobileTest {
     settle();
     render(m.playing.page, "long-title");
     assertTrue(m.playing.title.getLineCount() <= 3);
-    assertTrue(m.playing.title.getLineCount() > 1);
+    assertEquals(1, m.playing.title.getLineCount());
     assertEquals(
-        32 * (int) m.getResources().getDisplayMetrics().density,
+        24 * (int) m.getResources().getDisplayMetrics().density,
         m.playing.title.getAutoSizeMaxTextSize());
     ViewGroup row = (ViewGroup) m.playing.toggle.getParent();
     assertEquals(m.dp(56), row.getChildAt(0).getWidth());
     assertEquals(row.getChildAt(0).getWidth(), m.playing.toggle.getWidth());
     assertEquals(row.getChildAt(4).getWidth(), m.playing.toggle.getWidth());
-    assertTrue(m.playing.art.getHeight() > m.dp(280));
+    assertTrue(m.playing.art.getHeight() <= m.dp(205) && m.playing.art.getHeight() >= m.dp(180));
     assertTrue(((View) m.playing.title.getParent()).getHeight() < m.playing.page.getHeight() / 2);
   }
 
@@ -2005,9 +2031,9 @@ public class MobileTest {
     Options settings = m.options;
     find(settings.body, "Tema").performClick();
     clickItem(3);
-    for (int i = 3; i >= 0; i--) {
+    for (int i = 5; i >= 0; i--) {
       find(settings.body, "Arka plan").performClick();
-      clickItem(i);
+      wall(i + 10);
       assertEquals(10 + i, Backdrop.choice());
     }
     settings.dialog.dismiss();
@@ -2028,10 +2054,31 @@ public class MobileTest {
     assertTrue(m.car.shown);
     assertFalse(m.playing.dialog.isShowing());
     m.car.exit.performClick();
+    o.queue.add("demo:1");
+    o.queue.add("demo:2");
     m.title.performClick();
+    settle();
     m.playing.queue.performClick();
-    assertEquals(2, m.tab);
-    m.onBackPressed();
+    settle();
+    assertTrue(m.playing.panel.isShowing());
+    View decor = m.playing.panel.getWindow().getDecorView();
+    Bitmap overlay =
+        Bitmap.createBitmap(
+            m.playing.page.getWidth(), m.playing.page.getHeight(), Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(overlay);
+    m.playing.page.draw(c);
+    c.drawColor(0x87000000);
+    c.translate(
+        (overlay.getWidth() - decor.getWidth()) / 2f,
+        overlay.getHeight() - decor.getHeight() - m.dp(10));
+    decor.draw(c);
+    try (FileOutputStream out = new FileOutputStream("build/screens/now-queue.png")) {
+      overlay.compress(Bitmap.CompressFormat.PNG, 100, out);
+    }
+    m.playing.panel.onBackPressed();
+    idle();
+    assertTrue(m.playing.dialog.isShowing());
+    m.playing.close();
     m.carButton.performClick();
     settle();
     assertEquals(1, m.car.screen.getAlpha(), .01);
