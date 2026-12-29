@@ -22,6 +22,7 @@ final class Playing {
   Cover art;
   TextView title, folder, toggle, time, download;
   SeekBar position;
+  ImageButton shuffle, repeat;
   String shown = "";
 
   Playing(Main m) {
@@ -239,7 +240,10 @@ final class Playing {
     time = text(column, "", 13, 22, null);
     time.setTextColor(m.muted);
     LinearLayout buttons = new LinearLayout(m);
+    buttons.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(buttons, -1, -2);
+    shuffle = m.icon(buttons, 0);
+    shuffle.setOnClickListener(v -> m.shuffle.performClick());
     text(buttons, "|◀", 24, 70, () -> m.command("prev", null))
         .setContentDescription(t("Önceki", "Previous"));
     toggle = text(buttons, "▶", 30, 70, () -> m.command("toggle", null));
@@ -247,6 +251,8 @@ final class Playing {
     toggle.setBackground(m.round(m.accent));
     text(buttons, "▶|", 24, 70, () -> m.command("next", null))
         .setContentDescription(t("Sonraki", "Next"));
+    repeat = m.icon(buttons, 0);
+    repeat.setOnClickListener(v -> m.repeat.performClick());
     download = text(column, "", 15, 52, () -> m.shelf.download(o.current));
     download.setTextColor(m.accent);
     dialog.setContentView(page);
@@ -274,7 +280,13 @@ final class Playing {
       folder.setText(Catalog.folderName(shown) + (Catalog.parents.containsKey(shown) ? "  ›" : ""));
       folder.setEnabled(Catalog.parents.containsKey(shown));
     }
-    toggle.setText(m.play.getText());
+    m.mode(shuffle, R.drawable.shuffle, o.shuffle, m.shuffle.getContentDescription().toString());
+    m.mode(
+        repeat,
+        o.repeat == 2 ? R.drawable.one : R.drawable.repeat,
+        o.repeat != 0,
+        m.repeat.getContentDescription().toString());
+    toggle.setText(Audio.live != null && Audio.live.playing ? "Ⅱ" : "▶");
     toggle.setContentDescription(m.play.getContentDescription());
     download.setText(
         Offline.has(shown)

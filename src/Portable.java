@@ -88,10 +88,10 @@ final class Portable {
             t(
                 "Parçalar ve liste Drive’ım altında yeni bir klasöre yüklenecek. drive.file izni"
                     + " uygulamayla oluşturulan veya paylaşılan dosyaları düzenlemeye izin verir."
-                    + " Yayıncı kaydı bekleniyor.",
+                    + " Drive test aşamasında.",
                 "Upload audio and playlist to a new My Drive folder. drive.file allows editing"
-                    + " files created by or shared with this app. Publisher registration is"
-                    + " pending."))
+                    + " files created by or shared with this app. Drive access is"
+                    + " in testing."))
         .setNegativeButton(android.R.string.cancel, null)
         .setPositiveButton(
             t("Yükle", "Upload"),

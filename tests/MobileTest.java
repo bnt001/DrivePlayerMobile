@@ -181,7 +181,7 @@ public class MobileTest {
     assertTrue(text.contains("./İlk.MP3"));
     assertFalse(text.contains("demo:"));
     m.shelves.performClick();
-    clickItem(3);
+    clickItem(2);
     clickItem(1);
     ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
     idle();
@@ -263,7 +263,7 @@ public class MobileTest {
     }
     Catalog.lists.put("Road", ids);
     m.shelves.performClick();
-    clickItem(3);
+    clickItem(2);
     clickItem(5);
     ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
     idle();
@@ -496,6 +496,73 @@ public class MobileTest {
   }
 
   @Test
+  public void authorizationInterruptedByRecreation() {
+    org.robolectric.android.controller.ActivityController<Main> controller =
+        Robolectric.buildActivity(Main.class).setup();
+    Main m = controller.get();
+    m.settings();
+    find(content(ShadowDialog.getLatestDialog()), "Google Drive bağla").performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    Intent picker = Shadows.shadowOf(m).getNextStartedActivity();
+    assertArrayEquals(
+        new String[] {"com.google"}, picker.getStringArrayExtra("allowableAccountTypes"));
+    String synthetic = "sample@example.invalid";
+    com.google.android.gms.auth.api.identity.AuthorizationRequest req = Drive.request(synthetic);
+    assertEquals(synthetic, req.getAccount().name);
+    assertTrue(req.getOptOutIncludingGrantedScopes());
+    assertEquals(1, req.getRequestedScopes().size());
+    assertEquals(Drive.SCOPE, req.getRequestedScopes().get(0).getScopeUri());
+    m.onActivityResult(
+        Drive.CHOOSE,
+        Activity.RESULT_OK,
+        new Intent()
+            .putExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME, synthetic)
+            .putExtra(android.accounts.AccountManager.KEY_ACCOUNT_TYPE, "com.google"));
+    assertEquals(synthetic, m.drive.pending);
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Google izni kontrol"));
+    controller.recreate();
+    Main recreated = controller.get();
+    assertTrue(m.isDestroyed());
+    assertEquals("", Drive.user());
+    AlertDialog feedback = ShadowAlertDialog.getLatestAlertDialog();
+    assertSame(
+        "Replacement activity must own the retry prompt",
+        recreated,
+        feedback.getOwnerActivity() == null
+            ? ((android.content.ContextWrapper) feedback.getContext()).getBaseContext()
+            : feedback.getOwnerActivity());
+    assertTrue(feedback.isShowing());
+    assertNotNull(find(content(feedback), "Google izin kontrolü kesildi"));
+    assertNull(recreated.drive.pending);
+  }
+
+  @Test
+  public void consentReturnAfterRecreation() throws Exception {
+    org.robolectric.android.controller.ActivityController<Main> controller =
+        Robolectric.buildActivity(Main.class).setup();
+    Main m = controller.get();
+    m.drive.pending = "sample@example.invalid";
+    controller.recreate();
+    Main current = controller.get();
+    assertEquals("sample@example.invalid", current.drive.pending);
+    Intent denied = new Intent();
+    com.google.android.gms.common.internal.safeparcel.SafeParcelableSerializer
+        .serializeToIntentExtra(
+            new com.google.android.gms.common.api.Status(8, "private diagnostic"),
+            denied,
+            "status");
+    current.onActivityResult(Drive.CONSENT, Activity.RESULT_CANCELED, denied);
+    String message =
+        find(content(ShadowAlertDialog.getLatestAlertDialog()), "Google 8").getText().toString();
+    assertTrue(message.contains("CONSENT"));
+    assertFalse(message.contains("private diagnostic"));
+    assertFalse(message.contains("@"));
+    assertEquals("", Drive.user());
+    assertNull(current.drive.pending);
+  }
+
+  @Test
   public void consentCancellation() {
     Main m = launch();
     m.settings();
@@ -515,6 +582,139 @@ public class MobileTest {
     english = true;
     assertTrue(Drive.status(10).contains("publisher"));
     assertFalse(Drive.apiError(403, "secret-test").contains("secret-test"));
+  }
+
+  @Test
+  public void miniPlayerControls() {
+    Main m = launch();
+    o.current = "demo:a";
+    o.titles.put(o.current, "Rota.flac");
+    o.titles.put("demo:b", "B.wav");
+    Catalog.attach("demo:folder", "Sahil", o.titles.keySet());
+    save(true);
+    assertEquals("Rota", m.title.getText().toString());
+    assertEquals("Sahil", m.subtitle.getText().toString());
+    for (View v : new View[] {m.previous, m.play, m.next}) v.performClick();
+    for (String action : new String[] {"prev", "toggle", "next"})
+      assertEquals(action, Shadows.shadowOf(m).getNextStartedService().getAction());
+    assertNull(m.playing.dialog);
+    m.miniCover.performClick();
+    idle();
+    assertTrue(m.playing.dialog.isShowing());
+    m.playing.shuffle.performClick();
+    assertTrue(o.shuffle && m.shuffle.isSelected() && m.playing.shuffle.isSelected());
+    o.queue.add("demo:b");
+    for (int n : new int[] {1, 2, 0}) {
+      m.playing.repeat.performClick();
+      assertEquals(n, o.repeat);
+      assertEquals(n, prefs.getInt("repeat", -1));
+      assertEquals(n != 0, m.playing.repeat.isSelected());
+      assertEquals(m.repeat.getContentDescription(), m.playing.repeat.getContentDescription());
+      if (n == 2) assertEquals("demo:a", o.step(1, true));
+    }
+    assertEquals("demo:b", o.step(1, true));
+    m.playing.close();
+    m.carButton.performClick();
+    m.car.repeat.performClick();
+    m.car.exit.performClick();
+    m.title.performClick();
+    assertTrue(m.playing.repeat.isSelected());
+  }
+
+  ListView pickerRows(View v) {
+    if (v instanceof ListView) return (ListView) v;
+    if (v instanceof ViewGroup)
+      for (int n = 0; n < ((ViewGroup) v).getChildCount(); n++) {
+        ListView list = pickerRows(((ViewGroup) v).getChildAt(n));
+        if (list != null) return list;
+      }
+    return null;
+  }
+
+  ViewGroup pickerRow(int n) {
+    ListView list = pickerRows(content(ShadowAlertDialog.getLatestAlertDialog()));
+    return (ViewGroup) list.getAdapter().getView(n, null, list);
+  }
+
+  void waitFolders() throws Exception {
+    worker.submit(() -> {}).get();
+    idle();
+  }
+
+  @Test
+  public void multiFolderPicker() throws Exception {
+    Main m = launch();
+    o.titles.put("demo:old", "Old");
+    o.stars.add("demo:old");
+    Catalog.attach("demo:local", "Local", o.titles.keySet());
+    save(true);
+    Drive.Page root = new Drive.Page(), a = new Drive.Page(), b = new Drive.Page();
+    root.parse(new JSONArray("[{id:'a',name:'Road',mimeType:'" + Drive.FOLDER + "'}]"));
+    a.parse(
+        new JSONArray(
+            "[{id:'b',name:'Road',mimeType:'"
+                + Drive.FOLDER
+                + "'},{id:'x',name:'One.mp3',mimeType:'audio/mpeg',capabilities:{canDownload:true}}]"));
+    b.tracks.put("drive:y", "Two.flac");
+    m.drive.showPage("root", "Main", null, root);
+    clickItem(0);
+    pickerRow(1).getChildAt(0).performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-2).performClick();
+    idle();
+    assertEquals(1, o.titles.size());
+    FolderPicker picker =
+        new FolderPicker(m.drive, (id, stop) -> id.equals("a") ? a : id.equals("b") ? b : root);
+    picker.show("root", "Main", root);
+    pickerRow(1).getChildAt(0).performClick();
+    pickerRow(1).getChildAt(1).performClick();
+    waitFolders();
+    assertTrue(((CheckBox) pickerRow(0).getChildAt(0)).isChecked());
+    pickerRow(1).getChildAt(0).performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-3).performClick();
+    waitFolders();
+    assertEquals(2, picker.chosen.size());
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    waitFolders();
+    assertEquals(3, o.titles.size());
+    assertTrue(o.stars.contains("demo:old"));
+    picker.fetch("root", "Main", true);
+    waitFolders();
+    Catalog.load();
+    assertEquals(3, o.titles.size());
+    assertEquals(3, Catalog.folders.size());
+    assertEquals("drive:b", Catalog.parents.get("drive:y"));
+    m.folderTab.performClick();
+    idle();
+    ListView folders = ShadowAlertDialog.getLatestAlertDialog().getListView();
+    assertEquals(4, folders.getCount());
+    assertTrue(folders.getItemAtPosition(1).toString().contains("1"));
+    clickItem(1);
+    assertEquals(4, ShadowAlertDialog.getLatestAlertDialog().getListView().getCount());
+  }
+
+  @Test
+  public void failedBatchIsAtomic() throws Exception {
+    Main m = launch();
+    FolderPicker picker =
+        new FolderPicker(
+            m.drive,
+            (id, stop) -> {
+              if (id.equals("err")) throw new IOException();
+              Drive.Page page = new Drive.Page();
+              page.tracks.put("drive:x", "One.wav");
+              return page;
+            });
+    picker.chosen.put("a", "A");
+    picker.chosen.put("err", "B");
+    picker.fetch("root", "Main", true);
+    waitFolders();
+    assertTrue(o.titles.isEmpty());
+    assertTrue(Catalog.folders.isEmpty());
+    assertNotNull(find(content(ShadowAlertDialog.getLatestAlertDialog()), "Kitaplık değişmedi"));
+    picker.chosen.clear();
+    picker.chosen.put("empty", "Empty");
+    picker.commit(java.util.Collections.singletonMap("empty", new Drive.Page()));
+    assertTrue(Catalog.folders.isEmpty());
   }
 
   @Test

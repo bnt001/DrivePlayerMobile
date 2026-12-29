@@ -146,27 +146,42 @@ final class Shelf {
     ArrayList<String> options =
         new ArrayList<>(
             Arrays.asList(
-                t("Klasörler", "Folders"),
-                t("İndirilenler", "Downloads"),
-                t("＋ Yeni çalma listesi", "＋ New playlist")));
+                t("İndirilenler", "Downloads"), t("＋ Yeni çalma listesi", "＋ New playlist")));
     for (String name : keys) options.add("♫  " + name + "  ·  " + lists.get(name).size());
     menu(
-        t("Listeler ve klasörler", "Playlists and folders"),
+        t("Çalma listeleri", "Playlists"),
         options,
         i -> {
           if (i == 0) {
-            ArrayList<String> ids = new ArrayList<>(folders.keySet()), labels = new ArrayList<>();
-            for (String folder : ids)
-              labels.add(
-                  (folder.startsWith("drive:") ? "Drive  ·  " : t("Cihaz  ·  ", "Device  ·  "))
-                      + folders.get(folder));
-            menu(t("Klasörler", "Folders"), labels, n -> folder(ids.get(n)));
-          } else if (i == 1) {
             List<String> ids = new ArrayList<>();
             for (String id : o.titles.keySet()) if (Offline.has(id)) ids.add(id);
             tracks(t("İndirilenler", "Downloads"), ids);
-          } else if (i == 2) create(null);
-          else playlist(keys.get(i - 3));
+          } else if (i == 1) create(null);
+          else playlist(keys.get(i - 2));
+        });
+  }
+
+  void folders() {
+    ArrayList<String> ids = new ArrayList<>(folders.keySet()), labels = new ArrayList<>();
+    Map<String, Integer> counts = new HashMap<>();
+    for (String id : o.titles.keySet()) {
+      String parent = parents.get(id);
+      if (parent != null) counts.merge(parent, 1, Integer::sum);
+    }
+    for (String key : ids)
+      labels.add(
+          folders.get(key)
+              + "  ·  "
+              + counts.getOrDefault(key, 0)
+              + "  ·  "
+              + (key.startsWith("drive:") ? "Drive" : t("Cihaz", "Device")));
+    labels.add(t("＋ Kaynak ekle", "＋ Add source"));
+    menu(
+        t("Klasörler", "Folders") + "  ·  " + ids.size(),
+        labels,
+        i -> {
+          if (i == ids.size()) m.add();
+          else folder(ids.get(i));
         });
   }
 

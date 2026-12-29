@@ -23,7 +23,8 @@ public class Main extends Activity {
   boolean compact, large;
 
   protected void onSaveInstanceState(Bundle state) {
-    state.putString("pendingAccount", drive.pending);
+    state.putBoolean("checkingDrive", drive.checkingPermission());
+    if (!drive.checkingPermission()) state.putString("pendingAccount", drive.pending);
     state.putString("export", shelf.exporting);
     shelf.edit.saveState(state);
     super.onSaveInstanceState(state);
@@ -48,10 +49,13 @@ public class Main extends Activity {
     else CarLink.denied(this);
   }
 
-  TextView play, title, empty;
+  TextView title, subtitle, empty, folderTab;
+  ImageButton previous, play, next;
+  Playing.Cover miniCover;
+  LinearLayout mini;
   ImageButton shuffle, repeat;
   TextView[] tabs = new TextView[3];
-  SeekBar seek;
+  ProgressBar seek;
   EditText search;
   ArrayList<String> visible = new ArrayList<>();
   Handler handler = new Handler(Looper.getMainLooper());
@@ -119,6 +123,13 @@ public class Main extends Activity {
     }
     if (state != null) drive.pending = state.getString("pendingAccount");
     render();
+    if (state != null && state.getBoolean("checkingDrive")) drive.interrupted();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (drive.checkingPermission()) drive.checking.dismiss();
+    super.onDestroy();
   }
 
   ListView list;
@@ -183,12 +194,31 @@ public class Main extends Activity {
               });
     }
     shelves = label(nav, t("Listeler", "Lists"), 14, 1, shelf::open);
+    folderTab = label(nav, t("Klasörler", "Folders"), 14, 1.22f, shelf::folders);
+    for (int i = 0; i < nav.getChildCount(); i++)
+      ((TextView) nav.getChildAt(i))
+          .setAutoSizeTextTypeUniformWithConfiguration(
+              10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    LinearLayout tools = row();
     search = new EditText(this);
     search.setSingleLine();
     search.setHint(t("Parça ara", "Search tracks"));
     search.setTextSize(16);
     search.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
-    root.addView(search, -1, dp(48));
+    tools.addView(search, new LinearLayout.LayoutParams(0, dp(48), 1));
+    shuffle = icon(tools, 0);
+    shuffle.setOnClickListener(
+        v -> {
+          o.shuffle = !o.shuffle;
+          o.refill();
+          save(false);
+        });
+    repeat = icon(tools, 0);
+    repeat.setOnClickListener(
+        v -> {
+          o.repeat = (o.repeat + 1) % 3;
+          save(false);
+        });
     search.addTextChangedListener(
         new TextWatcher() {
           public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -211,42 +241,51 @@ public class Main extends Activity {
     list.setDivider(new ColorDrawable(bg));
     list.setDividerHeight(dp(6));
     list.setAdapter(adapter);
-    LinearLayout info = row();
-    title = label(info, "", 16, 1, playing::open);
-    title.setTextColor(accent);
-    seek = new SeekBar(this);
+    mini = new LinearLayout(this);
+    mini.setOrientation(1);
+    mini.setBackground(round(panel));
+    LinearLayout bar = new LinearLayout(this);
+    bar.setGravity(Gravity.CENTER_VERTICAL);
+    bar.setPadding(dp(7), 0, dp(4), 0);
+    mini.addView(bar, -1, dp(66));
+    miniCover = new Playing.Cover(this);
+    miniCover.setOnClickListener(v -> playing.open());
+    miniCover.setContentDescription(t("Oynatıcıyı aç", "Open player"));
+    bar.addView(miniCover, dp(50), dp(50));
+    LinearLayout details = new LinearLayout(this);
+    details.setOrientation(1);
+    details.setGravity(Gravity.CENTER_VERTICAL);
+    details.setPadding(dp(8), 0, dp(2), 0);
+    details.setOnClickListener(v -> playing.open());
+    bar.addView(details, new LinearLayout.LayoutParams(0, -1, 1));
+    title = new TextView(this);
+    subtitle = new TextView(this);
+    title.setTypeface(null, 1);
+    title.setTextSize(16);
+    title.setTextColor(0xfffaf8ff);
+    subtitle.setTextSize(13);
+    subtitle.setTextColor(muted);
+    for (TextView v : new TextView[] {title, subtitle}) {
+      v.setSingleLine();
+      v.setEllipsize(TextUtils.TruncateAt.END);
+      details.addView(v, -1, -2);
+    }
+    title.setOnClickListener(v -> playing.open());
+    previous = transport(bar, R.drawable.previous, t("Önceki", "Previous"), "prev");
+    play = transport(bar, R.drawable.start, t("Çal", "Play"), "toggle");
+    GradientDrawable circle = round(accent);
+    circle.setShape(GradientDrawable.OVAL);
+    play.setBackground(circle);
+    play.setColorFilter(bg);
+    next = transport(bar, R.drawable.skip, t("Sonraki", "Next"), "next");
+    seek = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
     seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-    root.addView(seek, -1, dp(36));
-    seek.setOnSeekBarChangeListener(
-        new SeekBar.OnSeekBarChangeListener() {
-          public void onStartTrackingTouch(SeekBar s) {}
-
-          public void onProgressChanged(SeekBar s, int n, boolean u) {}
-
-          public void onStopTrackingTouch(SeekBar s) {
-            if (Audio.live != null) Audio.live.seek(s.getProgress());
-          }
-        });
-    LinearLayout bar = row();
-    shuffle = icon(bar, 1);
-    shuffle.setOnClickListener(
-        v -> {
-          o.shuffle = !o.shuffle;
-          o.refill();
-          save(false);
-        });
-    label(bar, "|◀", 18, 0, () -> command("prev", null))
-        .setContentDescription(t("Önceki", "Previous"));
-    play = label(bar, "▶", 21, 1, () -> command("toggle", null));
-    highlight(play, true);
-    label(bar, "▶|", 18, 0, () -> command("next", null))
-        .setContentDescription(t("Sonraki", "Next"));
-    repeat = icon(bar, 1);
-    repeat.setOnClickListener(
-        v -> {
-          o.repeat = (o.repeat + 1) % 3;
-          save(false);
-        });
+    LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, dp(4));
+    line.setMargins(dp(12), 0, dp(12), dp(4));
+    mini.addView(seek, line);
+    LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(-1, -2);
+    box.setMargins(0, dp(8), 0, dp(6));
+    root.addView(mini, box);
     host = new FrameLayout(this);
     host.addView(root, -1, -1);
     car = new CarScreen(this);
@@ -287,6 +326,15 @@ public class Main extends Activity {
             })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
+  }
+
+  ImageButton transport(LinearLayout row, int drawable, String desc, String action) {
+    ImageButton b = icon(row, 0);
+    b.setImageResource(drawable);
+    b.setColorFilter(0xfffaf8ff);
+    b.setContentDescription(desc);
+    b.setOnClickListener(v -> command(action, null));
+    return b;
   }
 
   ImageButton icon(LinearLayout row, int weight) {
@@ -508,10 +556,12 @@ public class Main extends Activity {
             : t("Liste boş", "List empty"));
     adapter.notifyDataSetChanged();
     String lastTitle = title.getText().toString();
-    title.setText(
-        o.titles.containsKey(o.current)
-            ? (Offline.has(o.current) ? "↓  " : "") + Catalog.title(o.current) + "   ⌃"
-            : t("Parça seçilmedi", "No track selected"));
+    boolean has = o.titles.containsKey(o.current);
+    mini.setVisibility(has ? View.VISIBLE : View.GONE);
+    miniCover.bind(has ? o.current : "");
+    title.setText(has ? Catalog.title(o.current) : "");
+    subtitle.setText(
+        has ? (Offline.has(o.current) ? "↓  " : "") + Catalog.folderName(o.current) : "");
     if (!car.shown
         && title.isShown()
         && !lastTitle.isEmpty()
@@ -531,7 +581,7 @@ public class Main extends Activity {
                 ? t("Tek parça", "One")
                 : o.repeat == 1 ? t("Tümü", "All") : t("Kapalı", "Off")));
     boolean active = Audio.live != null && Audio.live.playing;
-    play.setText(active ? "Ⅱ" : "▶");
+    play.setImageResource(active ? R.drawable.pause : R.drawable.start);
     play.setContentDescription(active ? t("Duraklat", "Pause") : t("Çal", "Play"));
     car.refresh();
     playing.refresh();

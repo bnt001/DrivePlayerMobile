@@ -1,5 +1,23 @@
 # Değişiklikler / Changes
 
+## 0.5.0 · Android Preview
+
+**Türkçe**
+
+- Kapak, parça adı, klasör ve üç oynatma düğmesi alt çubukta tek sırada. Kapak veya ad tam ekranı açar. İlerlemek için tam ekrandaki zaman çubuğunu kullan.
+- Aramanın yanındaki ve tam ekrandaki karıştırma ile tekrar düğmeleri araç moduyla aynı durumu gösterir.
+- **＋ → Google Drive → Birden çok klasör seç**. Kutuları işaretle, alt klasörlere **›** ile gir, **↑ Üst** ile dön. **Ekle** yalnız seçilen klasörlerin doğrudan içindeki erişilebilir parçaları getirir. Önceden eklenenler korunur. İptal veya okuma hatası kitaplığı değiştirmez.
+- **Klasörler** sekmesinde cihaz ve Drive kaynaklarını parça sayılarıyla gör. Çalma listeleri **Listeler** bölümünde.
+- İzin kontrolü ekran yenilenirken kesilirse yeniden deneme sunulur. Hatalar işlem adımını gösterir. Google OAuth hâlâ test aşamasında. 0.4.1’de bir test hesabıyla bağlantı ve tek klasör ekleme kullanıcı tarafından doğrulandı. Bu sürümde çoklu seçim örnek verilerle sınandı.
+
+**English**
+
+- One compact bottom bar shows artwork, title, folder and playback controls. Tap artwork or title to open the full player and seek.
+- Shuffle and repeat beside search and in the full player share state with car mode.
+- **＋ → Google Drive → Select multiple folders**. Check rows, use **›** to browse children and **↑ Up** to return. **Add** imports accessible tracks directly inside checked folders. Earlier imports stay. Cancelling or a read failure leaves the library unchanged.
+- Open **Folders** for device and Drive sources with track counts. Playlists stay under **Lists**.
+- Interrupted authorization checks offer a retry after screen recreation. Errors identify the failed step. Google OAuth is still in testing. A user confirmed sign-in and single-folder import on 0.4.1 with a test account. Multi-selection was tested with simulated data.
+
 ## 0.4.1 · Android Preview
 
 **TR** Listeler → liste adı → Parçaları ve listeyi dışa aktar → Klasör seç. Yeni klasöre numaralı ses kopyaları ve en son göreli Playlist.m3u8 yazılır. Kaynaklar korunur. Yalnız M3U8 seçeneği de duruyor. İptal veya bağlantı kesintisinde kısmi dosyalar kalabilir. Mini oynatıcı, sekmeler ve mod düğmelerine kısa geçişler eklendi. Sistem animasyon ayarı ve araç modu gözetilir.

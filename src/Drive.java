@@ -25,6 +25,22 @@ final class Drive {
   static final String FOLDER = "application/vnd.google-apps.folder";
   final Main m;
   String pending;
+  AlertDialog checking;
+
+  boolean checkingPermission() {
+    return checking != null && checking.isShowing();
+  }
+
+  void interrupted() {
+    explain(
+        t(
+            "Google izin kontrolü kesildi. Tekrar dene.",
+            "Google authorization was interrupted. Please retry."));
+  }
+
+  static String diagnosis(Throwable error, String step) {
+    return describe(error) + "\n" + t("Adım", "Step") + " · " + step;
+  }
 
   Drive(Main activity) {
     m = activity;
@@ -89,9 +105,9 @@ final class Drive {
 
   static String oauth() {
     return t(
-        "Drive erişimi bu hesap için henüz hazır olmayabilir. Uygulama yayıncısının Google kaydını"
-            + " ve test erişimini tamamlaması gerekir.",
-        "Drive may not be available for this account yet. The publisher must complete Google"
+        "Drive erişimi bu hesap için henüz hazır olmayabilir. Uygulama yayıncısının OAuth"
+            + " ayarlarını ve test erişimini kontrol etmesi gerekir.",
+        "Drive may not be available for this account yet. The publisher must check Google"
             + " registration and test access.");
   }
 
@@ -110,10 +126,10 @@ final class Drive {
             t(
                 "Google yetkilendirmesinde iç hata (INTERNAL_ERROR). Tekrar dene. Ağını ve Google"
                     + " Play Hizmetleri güncellemelerini kontrol et. Sürerse yayıncıya Google 8"
-                    + " kodunu bildir. Yayıncı OAuth kaydı henüz doğrulanmadı.",
+                    + " kodunu bildir. Drive test aşamasında.",
                 "Google authorization returned INTERNAL_ERROR. Retry, check your network and Play"
                     + " services updates. If it persists, report Google 8 to the publisher."
-                    + " Publisher OAuth registration is unverified.");
+                    + " Drive access is in testing.");
         break;
       case 10:
       case 12500:
@@ -233,6 +249,7 @@ final class Drive {
             .setMessage(t("Google izni kontrol ediliyor…", "Checking Google authorization…"))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
+    checking = progress;
     Runnable timeout =
         () -> {
           if (alive() && progress.isShowing()) {
@@ -241,7 +258,11 @@ final class Drive {
           }
         };
     m.handler.postDelayed(timeout, 30000);
-    progress.setOnDismissListener(d -> m.handler.removeCallbacks(timeout));
+    progress.setOnDismissListener(
+        d -> {
+          m.handler.removeCallbacks(timeout);
+          if (checking == progress) checking = null;
+        });
     try {
       Identity.getAuthorizationClient(m)
           .authorize(request(name))
@@ -254,7 +275,7 @@ final class Drive {
                   return;
                 }
                 if (!task.isSuccessful()) {
-                  explain(describe(task.getException()));
+                  explain(diagnosis(task.getException(), "AUTH"));
                   return;
                 }
                 try {
@@ -269,7 +290,7 @@ final class Drive {
               });
     } catch (Exception e) {
       progress.dismiss();
-      explain(describe(e));
+      explain(diagnosis(e, "AUTH"));
     }
   }
 
@@ -303,7 +324,7 @@ final class Drive {
       }
       authorize(name);
     } catch (Exception e) {
-      explain(describe(e));
+      explain(diagnosis(e, code == CONSENT ? "CONSENT" : "ACCOUNT"));
     }
   }
 
@@ -450,6 +471,35 @@ final class Drive {
     }
   }
 
+  Page loadPage(String name, String folder, java.util.concurrent.atomic.AtomicBoolean cancelled)
+      throws Exception {
+    Page page = new Page();
+    String cursor = "";
+    do {
+      if (cancelled.get() || !name.equals(user())) throw new InterruptedIOException();
+      Uri.Builder b =
+          Uri.parse(API)
+              .buildUpon()
+              .appendQueryParameter(
+                  "q",
+                  "'"
+                      + folder
+                      + "' in parents and trashed=false and (mimeType='"
+                      + FOLDER
+                      + "' or mimeType contains 'audio/')")
+              .appendQueryParameter(
+                  "fields", "nextPageToken,files(id,name,mimeType,capabilities(canDownload))")
+              .appendQueryParameter("pageSize", "500")
+              .appendQueryParameter("orderBy", "name_natural");
+      if (!cursor.isEmpty()) b.appendQueryParameter("pageToken", cursor);
+      JSONObject obj =
+          new JSONObject(read(open(m.getApplicationContext(), name, b.build().toString())));
+      page.parse(obj.getJSONArray("files"));
+      cursor = obj.optString("nextPageToken", "");
+    } while (!cursor.isEmpty());
+    return page;
+  }
+
   void browse(String folder, String title, Runnable parent) {
     String name = user();
     AlertDialog loading =
@@ -464,31 +514,7 @@ final class Drive {
     worker.execute(
         () -> {
           try {
-            Page page = new Page();
-            String cursor = "";
-            do {
-              if (cancelled.get()) return;
-              Uri.Builder b =
-                  Uri.parse(API)
-                      .buildUpon()
-                      .appendQueryParameter(
-                          "q",
-                          "'"
-                              + folder
-                              + "' in parents and trashed=false and (mimeType='"
-                              + FOLDER
-                              + "' or mimeType contains 'audio/')")
-                      .appendQueryParameter(
-                          "fields",
-                          "nextPageToken,files(id,name,mimeType,capabilities(canDownload))")
-                      .appendQueryParameter("pageSize", "500")
-                      .appendQueryParameter("orderBy", "name_natural");
-              if (!cursor.isEmpty()) b.appendQueryParameter("pageToken", cursor);
-              JSONObject obj =
-                  new JSONObject(read(open(m.getApplicationContext(), name, b.build().toString())));
-              page.parse(obj.getJSONArray("files"));
-              cursor = obj.optString("nextPageToken", "");
-            } while (!cursor.isEmpty());
+            Page page = loadPage(name, folder, cancelled);
             m.runOnUiThread(
                 () -> {
                   if (m.isDestroyed() || !loading.isShowing() || !user().equals(name)) return;
@@ -500,7 +526,7 @@ final class Drive {
                 () -> {
                   if (!m.isDestroyed() && loading.isShowing()) {
                     loading.dismiss();
-                    explain(describe(ex));
+                    explain(diagnosis(ex, "BROWSE"));
                   }
                 });
           }
@@ -513,24 +539,25 @@ final class Drive {
             .setTitle(title + " · " + page.tracks.size())
             .setNegativeButton(android.R.string.cancel, null);
     if (parent != null) dialog.setNeutralButton(t("↑ Üst", "↑ Up"), (d, i) -> parent.run());
-    if (page.ids.isEmpty())
-      dialog.setMessage(
-          t(
-              "Bu klasörde çalınabilir ses veya alt klasör yok. Hesabı ve dosya izinlerini kontrol"
-                  + " et.",
-              "No playable audio or subfolders here. Check the account and file permissions."));
-    else
-      dialog.setItems(
-          page.labels.toArray(new String[0]),
-          (d, i) -> {
-            String key = page.ids.get(i);
-            if (key.startsWith("drive:")) {
-              Catalog.attach("drive:" + folder, title, Collections.singleton(key));
-              insert(Collections.singletonMap(key, page.tracks.get(key)));
-              m.command("open", key);
-            } else
-              browse(key, page.labels.get(i).substring(3), () -> browse(folder, title, parent));
-          });
+    ArrayList<String> entries = new ArrayList<>(page.labels);
+    entries.add(0, t("☑  Birden çok klasör seç", "☑  Select multiple folders"));
+    if (page.ids.isEmpty()) entries.add(t("Çalınabilir dosya yok", "No playable files"));
+    dialog.setItems(
+        entries.toArray(new String[0]),
+        (d, i) -> {
+          if (i == 0) {
+            new FolderPicker(this).show(folder, title, page);
+            return;
+          }
+          i--;
+          if (i >= page.ids.size()) return;
+          String key = page.ids.get(i);
+          if (key.startsWith("drive:")) {
+            Catalog.attach("drive:" + folder, title, Collections.singleton(key));
+            insert(Collections.singletonMap(key, page.tracks.get(key)));
+            m.command("open", key);
+          } else browse(key, page.labels.get(i).substring(3), () -> browse(folder, title, parent));
+        });
     if (!page.tracks.isEmpty())
       dialog.setPositiveButton(
           t("Tümünü ekle", "Add all"),

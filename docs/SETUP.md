@@ -2,7 +2,7 @@
 
 [Uygulama kullanıcıları için yardım / Listener help](DRIVE.md)
 
-**Önizleme / Preview** • Yayıncı kaydı ve genel erişim doğrulanmadı. Publisher registration and public access are unverified.
+**Önizleme / Preview** • Android istemcisi kaydedildi. Drive erişimi test hesaplarıyla sınırlı. The Android client is registered. Drive access is limited to approved test accounts.
 
 ## Türkçe
 

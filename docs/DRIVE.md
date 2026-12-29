@@ -2,7 +2,7 @@
 
 ## Türkçe
 
-**Kişisel Google Cloud projesi, API anahtarı veya JSON gerekmez.** Uygulamanın Google kaydı yayıncıya aittir. Bu önizlemede yayıncı kaydı ve genel erişim doğrulanmadı. Test aşamasında yalnızca yayıncının izin verdiği hesaplar kullanılabilir.
+**Kişisel Google Cloud projesi, API anahtarı veya JSON gerekmez.** Uygulamanın Google kaydı yayıncıya aittir. Android istemcisi kaydedildi. Google OAuth hâlâ test aşamasında. Test aşamasında yalnızca yayıncının izin verdiği hesaplar kullanılabilir.
 
 1. Telefonda **＋ → Google Drive → Hesap seç** yolunu izle. Bağlıysan klasörler doğrudan açılabilir.
 2. Google’ın gösterdiği erişimi incele. Salt okunur izin tüm Drive dosyalarını görüntüleme ve indirmeyi kapsar. Onay verirsen **Drive’ım** içinde müzik klasörünü aç. Parçaya dokun veya **Tümünü ekle** seç.
@@ -13,7 +13,7 @@
 
 ## English
 
-**No personal Google Cloud project, API key or JSON is needed.** The publisher handles registration. Publisher setup and public access remain unverified in this preview. During testing, only publisher-approved accounts are eligible.
+**No personal Google Cloud project, API key or JSON is needed.** The publisher handles registration. The Android client is registered. Public access is pending. During testing, only publisher-approved accounts are eligible.
 
 1. Tap **＋ → Google Drive → Choose account**. Returning users may go straight to folders.
 2. Review Google's permission to view and download all Drive files. If you agree, open your folder under **My Drive** and tap a track or **Add all**.
@@ -24,8 +24,8 @@
 
 ### Google 8 · INTERNAL_ERROR
 
-Google yetkilendirme işlemi bir iç hata döndürdü. Tekrar dene, bağlantıyı ve Play Hizmetleri güncellemelerini kontrol et. Kod 8 tek başına nedeni göstermez. Sürerse sürüm ve kodu yayıncıya ilet. Bu sürümde yayıncı OAuth kaydı tamamlanmadı. Yayıncının paket, imza SHA-1, test kullanıcıları ve API ayarlarını kontrol etmesi gerekir.
+Google yetkilendirme işlemi bir iç hata döndürdü. Tekrar dene, bağlantıyı ve Play Hizmetleri güncellemelerini kontrol et. Kod 8 tek başına nedeni göstermez. Sürerse sürüm ve kodu yayıncıya ilet. Hata mesajındaki adımı da ilet (AUTH, CONSENT, BROWSE veya FOLDERS). Yayıncının paket, imza SHA-1, test kullanıcıları ve API ayarlarını kontrol etmesi gerekir.
 
-Google authorization returned an internal error. Retry, check connectivity and Play services updates, then report the version and code if it persists. Code 8 alone cannot establish the cause. Publisher registration remains incomplete. The publisher must check package, SHA-1, test users and API configuration.
+Google authorization returned an internal error. Retry, check connectivity and Play services updates, then report the version and code if it persists. Code 8 alone cannot establish the cause. Include the displayed step (AUTH, CONSENT, BROWSE or FOLDERS). The publisher must check package, SHA-1, test users and API configuration.
 
 [Google CommonStatusCodes](https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes) · [AuthorizationClient](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)

@@ -179,7 +179,7 @@ final class CarScreen {
       v.setEnabled(has);
       v.setAlpha(has ? 1f : 0.4f);
     }
-    play.setText(m.play.getText());
+    play.setText(Audio.live != null && Audio.live.playing ? "Ⅱ" : "▶");
     play.setContentDescription(m.play.getContentDescription());
     mode(shuffle, R.drawable.shuffle, o.shuffle, m.shuffle.getContentDescription());
     mode(
