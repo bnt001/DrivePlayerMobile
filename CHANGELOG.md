@@ -1,5 +1,21 @@
 # Değişiklikler / Changes
 
+## 0.10.0-beta.3 · Android Beta
+
+**Türkçe**
+
+- Oynat/duraklat, önceki ve sonraki düğmelerinin her biri 56 dp. Tam ekran oynatıcıda yuvarlak kapak, 22–42 sp arasında yerleşen parça adı ve 17 sp klasör adı araç modundaki ölçüleri izler. Araç modu değişmedi.
+- Ayarlar → Arka plan menüsünde gül incisi, gök mavisi, nane, şeftali ve leylak önizlemelerini deneyebilirsin. Önceki arka planlar ve fotoğraf ayarı korunur.
+- Drive’a kopyalarken uygulama önce mevcut klasör yetkisini denetler. Google seçicisi açılırsa aynı hesapta hedef klasörün kendisini seç. Telefon dosyasını okuma, Google hesabı, klasör erişimi ve yükleme hataları ayrı gösterilir. Gerçek Google hesabında doğrulama bekleniyor.
+- Beta.2’de önizlemeleri açıp güncellemeleri denetle veya imzalı APK’yı mevcut uygulamanın üzerine kur.
+
+**English**
+
+- Play/pause, previous and next now each measure 56 dp. The full player follows car mode sizing with a circular cover, an adaptive 22–42 sp title and 17 sp folder name. Car mode is unchanged.
+- Preview Rose pearl, Sky blue, Mint, Peach and Lilac in Settings → Background. Existing backgrounds and photo settings are preserved.
+- Copy to Drive checks existing folder access first. If Google Picker opens, select the destination folder itself with the connected account. Source read, account, folder and upload failures are distinguished. Live Google account validation is pending.
+- On beta.2 enable preview updates or install the signed APK over the existing app.
+
 ## 0.10.0-beta.2 · Android Beta
 
 **Türkçe**

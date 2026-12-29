@@ -330,8 +330,8 @@ final class Portable {
     String url =
         in == null
             ? Drive.API + "?fields=id,name"
-            : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,size";
-    HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+            : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,size,parents";
+    HttpURLConnection h = m.grant.api.connect(url);
     try {
       h.setInstanceFollowRedirects(false);
       h.setConnectTimeout(15000);
@@ -364,21 +364,20 @@ final class Portable {
           out.write(("\r\n--" + boundary + "--\r\n").getBytes("UTF-8"));
         }
       }
-      if (h.getResponseCode() != 200) {
-        int code = h.getResponseCode();
-        String reason = "";
-        try (InputStream err = h.getErrorStream()) {
-          if (err != null) {
-            byte[] bytes = new byte[8192];
-            int n = err.read(bytes);
-            if (n > 0) reason = new String(bytes, 0, n, "UTF-8");
-          }
-        }
-        throw new Drive.Problem(Drive.apiError(code, reason));
-      }
+      if (h.getResponseCode() != 200) throw WriteApi.rejection(h, "files.create");
       JSONObject result = new JSONObject(Drive.read(h));
       if (!name.equals(result.getString("name")) || in != null && result.getLong("size") != size)
         throw new IOException();
+      if (in != null
+          && remote != null
+          && (result.optJSONArray("parents") == null
+              || result.getJSONArray("parents").length() != 1
+              || !remote.equals(result.getJSONArray("parents").optString(0))))
+        throw new Drive.Problem(
+            t(
+                "files.create · Hedef doğrulanamadı. Tekrar yüklemeden önce Drive’ı kontrol et.",
+                "files.create · Destination unconfirmed. Check Drive before uploading again."));
+      if (result.optString("id").isEmpty()) throw new IOException();
       return result.getString("id");
     } finally {
       h.disconnect();

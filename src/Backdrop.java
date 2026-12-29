@@ -19,11 +19,48 @@ final class Backdrop {
   static int generation;
 
   static int choice() {
-    return Math.max(0, Math.min(PHOTO, prefs.getInt("wall", 0)));
+    return Math.max(0, Math.min(9, prefs.getInt("wall", 0)));
   }
 
   static AtomicFile file(Context c) {
     return new AtomicFile(new File(c.getNoBackupFilesDir(), "backdrop.jpg"));
+  }
+
+  static final int[][] colors = {
+    {0xff25262a, 0xff08090b, 0xff131416},
+    {0xff41454b, 0xff101316, 0xff22252a},
+    {0xff223855, 0xff0b1221, 0xff25223d},
+    {0xff473138, 0xff1a101b, 0xff302536},
+    {}, // Keep the existing photo preference at index 4.
+    {0xff835066, 0xff57324c, 0xff211620, 0xff633844},
+    {0xff3977a4, 0xff2d4776, 0xff101d38, 0xff335a73},
+    {0xff367965, 0xff215056, 0xff102426, 0xff38554b},
+    {0xff975540, 0xff68373e, 0xff29152a, 0xff723d2c},
+    {0xff765296, 0xff443373, 0xff201736, 0xff463768}
+  };
+
+  static Drawable sky(int id) {
+    GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors[id]);
+    if (id < 5) return base;
+    GradientDrawable glow = new GradientDrawable();
+    glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+    glow.setGradientCenter(.86f, .27f);
+    glow.setGradientRadius(260);
+    glow.setColors(new int[] {0x2affffff, 0x00ffffff});
+    return new LayerDrawable(new Drawable[] {base, glow});
+  }
+
+  static CharSequence[] samples(Main m, String[] names) {
+    CharSequence[] labels = java.util.Arrays.copyOf(names, names.length, CharSequence[].class);
+    for (int i = 1; i < names.length - 1; i++) {
+      if (i == PHOTO) continue;
+      Drawable preview = sky(i);
+      preview.setBounds(0, 0, m.dp(44), m.dp(24));
+      android.text.SpannableString label = new android.text.SpannableString("   " + names[i]);
+      label.setSpan(new android.text.style.ImageSpan(preview), 0, 1, 0);
+      labels[i] = label;
+    }
+    return labels;
   }
 
   static void paint(Main m, View v) {
@@ -32,12 +69,6 @@ final class Backdrop {
       v.setBackgroundColor(m.bg);
       return;
     }
-    int[][] colors = {
-      {0xff25262a, 0xff08090b, 0xff131416},
-      {0xff41454b, 0xff101316, 0xff22252a},
-      {0xff223855, 0xff0b1221, 0xff25223d},
-      {0xff473138, 0xff1a101b, 0xff302536}
-    };
     Drawable field;
     if (id == PHOTO && photo != null) {
       field =
@@ -71,9 +102,7 @@ final class Backdrop {
               c.restoreToCount(n);
             }
           };
-    } else
-      field =
-          new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors[id == PHOTO ? 0 : id]);
+    } else field = sky(id == PHOTO ? 0 : id);
     field.setAlpha(
         id == 0 ? 255 : prefs.getInt("visibility", 70) * (id == PHOTO ? 100 : 255) / 100);
     v.setBackground(
@@ -169,6 +198,11 @@ final class Backdrop {
       t("Gece", "Midnight"),
       t("Alacakaranlık", "Twilight"),
       t("Fotoğraf seç", "Choose photo"),
+      t("Gül incisi", "Rose pearl"),
+      t("Gök mavisi", "Sky blue"),
+      t("Nane", "Mint"),
+      t("Şeftali", "Peach"),
+      t("Leylak", "Lilac"),
       t("Sıfırla ve yerel kopyayı sil", "Reset and delete local copy")
     };
     o.local(
@@ -179,7 +213,7 @@ final class Backdrop {
             new Sheet(m)
                 .setTitle(t("Arka plan", "Background"))
                 .setSingleChoiceItems(
-                    names,
+                    samples(m, names),
                     choice(),
                     (d, i) -> {
                       d.dismiss();
@@ -198,7 +232,7 @@ final class Backdrop {
                         return;
                       }
                       generation++;
-                      if (i == 5) {
+                      if (i == names.length - 1) {
                         photo = null;
                         disk.execute(() -> file(m).delete());
                         prefs.edit().remove("wall").remove("visibility").apply();

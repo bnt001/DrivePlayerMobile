@@ -315,6 +315,7 @@ final class Playing {
     page.setOrientation(landscape ? 0 : 1);
     Glass.backdrop(m, page);
     art = new Cover(m);
+    art.circular = true;
     page.addView(art, new LinearLayout.LayoutParams(landscape ? 0 : -1, landscape ? -1 : 0, 1));
     LinearLayout column = new LinearLayout(m);
     column.setOrientation(1);
@@ -332,17 +333,23 @@ final class Playing {
       head.setBackground(new Glass(m, false));
       if (!landscape) {
         column.setBackground(new Glass(m, true));
-        column.setPadding(m.dp(5), m.dp(10), m.dp(5), m.dp(8));
+        column.setPadding(m.dp(5), 0, m.dp(5), 0);
       }
     }
     if (landscape) column.addView(head, -1, -2);
     else page.addView(head, 0, new LinearLayout.LayoutParams(-1, -2));
-    title = text(column, "", 26, 44, null);
+    int height = m.getResources().getConfiguration().screenHeightDp;
+    title =
+        text(
+            column, "", 42, landscape ? 60 : Math.min(120, Math.max(58, (height - 316) / 4)), null);
+    title.setMaxLines(landscape ? 1 : 3);
+    title.setAutoSizeTextTypeUniformWithConfiguration(
+        22, 42, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
     folder =
         text(
             column,
             "",
-            16,
+            17,
             48,
             () -> {
               dialog.dismiss();
@@ -361,8 +368,8 @@ final class Playing {
             if (Audio.live != null && Audio.live.ready) Audio.live.seek(s.getProgress());
           }
         });
-    column.addView(position, -1, m.dp(40));
-    time = text(column, "", 13, 22, null);
+    column.addView(position, -1, m.dp(32));
+    time = text(column, "", 13, 20, null);
     time.setTextColor(m.muted);
     LinearLayout buttons = new LinearLayout(m);
     buttons.setGravity(Gravity.CENTER_VERTICAL);
@@ -375,12 +382,12 @@ final class Playing {
     toggle.setColorFilter(m.bg);
     toggle.setBackground(m.round(m.accent));
     toggle.setOnClickListener(v -> m.command("toggle", null));
-    toggle.getLayoutParams().width = toggle.getLayoutParams().height = m.dp(72);
+
     buttons.addView(new View(m), new LinearLayout.LayoutParams(0, 1, 1));
     ImageButton next = m.transport(buttons, R.drawable.skip, t("Sonraki", "Next"), "next");
-    for (ImageButton control : new ImageButton[] {prev, next})
-      control.getLayoutParams().width = control.getLayoutParams().height = m.dp(60);
-    buttons.setPadding(m.dp(12), m.dp(6), m.dp(12), m.dp(12));
+    for (ImageButton control : new ImageButton[] {prev, toggle, next})
+      control.getLayoutParams().width = control.getLayoutParams().height = m.dp(56);
+    buttons.setPadding(m.dp(12), 0, m.dp(12), m.dp(6));
     LinearLayout actions = new LinearLayout(m);
     actions.setGravity(Gravity.CENTER_VERTICAL);
     column.addView(actions, -1, -2);
@@ -397,7 +404,7 @@ final class Playing {
     car.setOnClickListener(v -> m.car.enter());
     repeat = m.icon(actions, 1);
     repeat.setOnClickListener(v -> m.repeat.performClick());
-    download = text(column, "", 15, 52, () -> m.shelf.download(o.current));
+    download = text(column, "", 15, 48, () -> m.shelf.download(o.current));
     download.setTextColor(m.accent);
     dialog.setContentView(page);
     dialog.getWindow().setWindowAnimations(0);

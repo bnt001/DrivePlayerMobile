@@ -198,6 +198,11 @@ final class Drive {
       hint = t("İstek sınırı doldu. Daha sonra dene.", "Request limit reached. Retry later.");
     else if (reason.contains("storageQuotaExceeded"))
       hint = t("Drive depolama alanı dolu.", "Drive storage is full.");
+    else if (reason.contains("appNotAuthorizedToFile"))
+      hint =
+          t(
+              "Uygulamaya klasör izni verilmedi. Google seçicisinde hedef klasörün kendisini seç.",
+              "App access missing. Select the target folder itself in Google Picker.");
     else if (reason.contains("insufficientFilePermissions"))
       hint =
           t("Klasör sahibinden düzenleme izni iste.", "Ask the folder owner for editing access.");

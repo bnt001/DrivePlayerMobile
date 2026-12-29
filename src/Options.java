@@ -323,7 +323,7 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v0.10.0-beta.2");
+    heading(t("Güncellemeler", "Updates") + "    ·    v0.10.0-beta.3");
     int[] periods = {0, 1, 7, 30};
     String[] choices = {
       t("Elle", "Manual"),

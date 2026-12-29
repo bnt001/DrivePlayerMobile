@@ -233,6 +233,7 @@ public class Main extends Activity {
   @Override
   protected void onDestroy() {
     if (drive.checkingPermission()) drive.checking.dismiss();
+    if (isFinishing()) grant.releaseSource();
     grant.close();
     super.onDestroy();
   }

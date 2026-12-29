@@ -1751,7 +1751,7 @@ public class MobileTest {
     assertEquals("demo:t", Catalog.lists.get("Mix").get(0));
     next.gear.performClick();
     find(next.options.body, "Arka plan").performClick();
-    clickItem(5);
+    clickItem(10);
     Backdrop.disk.submit(() -> {}).get();
     assertFalse(Backdrop.file(next).getBaseFile().exists());
     assertTrue(sample.exists());
@@ -1786,6 +1786,185 @@ public class MobileTest {
       next.songs.key = next.shelf.edit.key = "drive:abc";
       next.songs.track = next.shelf.edit.name = "changed";
       assertFalse(next.grant.matches(code));
+    }
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h720dp-xhdpi")
+  public void betaThreePlayer() throws Exception {
+    Main m = launch();
+    m.gear.performClick();
+    Options settings = m.options;
+    for (int i = 5; i < 10; i++) {
+      find(settings.body, "Arka plan").performClick();
+      settle();
+      if (i == 5)
+        render(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView(), "palettes");
+      clickItem(i);
+      assertEquals(i, Backdrop.choice());
+    }
+    settings.dialog.dismiss();
+    o.current = "demo:long";
+    o.titles.put(o.current, "Ufukta Yavaşça Kaybolan Yıldızların Ardında · Akşam Yolculuğu");
+    m.refreshList();
+    m.title.performClick();
+    settle();
+    render(m.playing.page, "long-title");
+    assertTrue(m.playing.title.getLineCount() <= 3);
+    assertTrue(m.playing.title.getLineCount() > 1);
+    assertEquals(
+        42 * (int) m.getResources().getDisplayMetrics().density,
+        m.playing.title.getAutoSizeMaxTextSize());
+    ViewGroup row = (ViewGroup) m.playing.toggle.getParent();
+    assertEquals(m.dp(56), row.getChildAt(0).getWidth());
+    assertEquals(row.getChildAt(0).getWidth(), m.playing.toggle.getWidth());
+    assertEquals(row.getChildAt(4).getWidth(), m.playing.toggle.getWidth());
+    assertTrue(m.playing.art.getHeight() > m.dp(200));
+  }
+
+  static class Reply extends java.net.HttpURLConnection {
+    ByteArrayOutputStream body = new ByteArrayOutputStream();
+    int status;
+    String response;
+
+    Reply(String url, int code, String json) throws Exception {
+      super(new java.net.URL(url));
+      status = code;
+      response = json;
+    }
+
+    public void connect() {}
+
+    public void disconnect() {}
+
+    public boolean usingProxy() {
+      return false;
+    }
+
+    public OutputStream getOutputStream() {
+      return body;
+    }
+
+    public int getResponseCode() {
+      return status;
+    }
+
+    public InputStream getErrorStream() {
+      return new ByteArrayInputStream(response.getBytes());
+    }
+
+    public InputStream getInputStream() throws IOException {
+      if (body.size() > 0) {
+        try {
+          String posted = body.toString("UTF-8");
+          JSONObject meta =
+              new JSONObject(posted.substring(posted.indexOf("{"), posted.indexOf("}") + 1));
+          return new ByteArrayInputStream(
+              meta.put("size", 4).put("id", "copy").toString().getBytes());
+        } catch (Exception ex) {
+          throw new IOException();
+        }
+      }
+      return getErrorStream();
+    }
+  }
+
+  @Test
+  public void betaThreeWrite() throws Exception {
+    Main m = launch();
+    prefs.edit().putString("account", "demo").apply();
+    Catalog.folders.put("drive:abc", "Demo");
+    m.songs.key = "drive:abc";
+    m.songs.owner = "demo";
+    Uri source = Uri.parse("content://test.local/test.wav");
+    Shadows.shadowOf(m.getContentResolver())
+        .registerInputStreamSupplier(
+            source, () -> new ByteArrayInputStream(new byte[] {1, 2, 3, 4}));
+    m.onActivityResult(
+        Songs.FILE,
+        Activity.RESULT_OK,
+        new Intent().setData(source).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    worker.submit(() -> {}).get();
+    idle();
+    assertEquals(source.toString(), m.songs.track);
+    assertNotNull(m.songs.raw);
+    ShadowAlertDialog.getLatestAlertDialog().dismiss();
+    m.songs.raw = "Tone.wav";
+    m.grant.capture(Songs.WRITE, "drive:abc", "demo");
+    m.grant.pending = Songs.WRITE;
+    Bundle saved = new Bundle();
+    m.onSaveInstanceState(saved);
+    Main next =
+        Robolectric.buildActivity(Main.class).create(saved).start().resume().visible().get();
+    assertTrue(next.grant.consume(Songs.WRITE));
+    java.util.List<Reply> calls = new java.util.ArrayList<>();
+    next.grant.api =
+        new WriteApi() {
+          java.net.HttpURLConnection connect(String url) throws IOException {
+            try {
+              Reply reply =
+                  new Reply(
+                      url,
+                      200,
+                      url.contains("about?")
+                          ? "{user:{emailAddress:'demo'}}"
+                          : "{id:'abc',mimeType:'application/vnd.google-apps.folder',isAppAuthorized:true,capabilities:{canAddChildren:true}}");
+              calls.add(reply);
+              return reply;
+            } catch (Exception ex) {
+              throw new IOException();
+            }
+          }
+        };
+    Bundle params = new Bundle();
+    params.putString("picked_file_ids", "abc");
+    next.grant.checked(Songs.WRITE, "mock", params, null);
+    worker.submit(() -> {}).get();
+    idle();
+    Offline.jobs.submit(() -> {}).get();
+    idle();
+    assertEquals(3, calls.size());
+    assertTrue(calls.get(1).getURL().toString().contains("isAppAuthorized"));
+    assertTrue(calls.get(2).body.toString("UTF-8").contains("\"parents\":[\"abc\"]"));
+    assertEquals("drive:abc", Catalog.parents.get("drive:copy"));
+    assertFalse(next.grant.consume(Songs.WRITE));
+    params.putString("picked_file_ids", "xyz");
+    next.grant.checked(Songs.WRITE, "mock", params, null);
+    assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+    assertEquals(3, calls.size());
+  }
+
+  @Test
+  public void betaThreeErrors() throws Exception {
+    Main m = launch();
+    for (String reason :
+        new String[] {
+          "authError", "appNotAuthorizedToFile", "insufficientFilePermissions", "private-value"
+        }) {
+      int code = reason.equals("authError") ? 401 : 403;
+      Reply r =
+          new Reply(
+              "https://example.org",
+              code,
+              "{error:{errors:[{reason:'" + reason + "',message:'private-value'}]}}");
+      WriteApi.Rejection e = WriteApi.rejection(r, "files.create");
+      assertTrue(e.detail.contains("HTTP " + code));
+      assertEquals(reason.equals("appNotAuthorizedToFile"), e.needsPicker());
+      assertFalse(e.detail.contains("private-value"));
+    }
+    Uri denied = Uri.parse("content://test.local/unreadable");
+    Shadows.shadowOf(m.getContentResolver())
+        .registerInputStreamSupplier(
+            denied,
+            () -> {
+              throw new SecurityException("private-value");
+            });
+    try {
+      Songs.local(m.getContentResolver(), denied);
+      fail();
+    } catch (Drive.Problem ex) {
+      assertEquals(Songs.sourceError(), ex.detail);
     }
   }
 }

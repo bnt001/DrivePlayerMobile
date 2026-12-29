@@ -67,7 +67,9 @@ final class Songs {
                   new Intent(Intent.ACTION_OPEN_DOCUMENT)
                       .addCategory(Intent.CATEGORY_OPENABLE)
                       .setType("audio/*")
-                      .addFlags(65),
+                      .addFlags(
+                          Intent.FLAG_GRANT_READ_URI_PERMISSION
+                              | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),
                   FILE);
             } catch (Exception e) {
               error();
@@ -110,8 +112,15 @@ final class Songs {
         return;
       }
       track = u.toString();
+      raw = null;
       worker.execute(
           () -> {
+            try (InputStream probe = local(m.getContentResolver(), u)) {
+              if (probe.read() == -1) throw new IOException();
+            } catch (Exception ex) {
+              m.runOnUiThread(() -> m.grant.fail(sourceError()));
+              return;
+            }
             String name = FolderEdit.label(m.getContentResolver(), u);
             m.runOnUiThread(
                 () -> {
@@ -123,6 +132,32 @@ final class Songs {
           });
     } catch (Exception e) {
       error();
+    }
+  }
+
+  static String sourceError() {
+    return t(
+        "Telefon · Kaynak okunamadı. Dosyalar uygulamasında ses dosyasını tekrar seç ve"
+            + " indirildiğini kontrol et. Drive izni bu dosyayı açmaz.",
+        "Phone · Cannot read source. Select the audio file again in Files and check it is"
+            + " downloaded. Drive permission cannot open this local file.");
+  }
+
+  static InputStream local(ContentResolver resolver, Uri uri) throws Drive.Problem {
+    try {
+      InputStream stream = resolver.openInputStream(uri);
+      if (stream == null) throw new IOException();
+      return new FilterInputStream(stream) {
+        public int read(byte[] b, int off, int len) throws IOException {
+          try {
+            return super.read(b, off, len);
+          } catch (IOException | SecurityException e) {
+            throw new Drive.Problem(sourceError());
+          }
+        }
+      };
+    } catch (Exception e) {
+      throw new Drive.Problem(sourceError());
     }
   }
 
@@ -195,10 +230,13 @@ final class Songs {
   }
 
   static AuthorizationRequest folderRequest(String user, String folder) {
-    return AuthorizationRequest.builder()
-        .setAccount(Drive.account(user))
-        .setOptOutIncludingGrantedScopes(true)
-        .setRequestedScopes(Collections.singletonList(new Scope(FolderEdit.WRITE)))
+    AuthorizationRequest.Builder builder =
+        AuthorizationRequest.builder()
+            .setAccount(Drive.account(user))
+            .setOptOutIncludingGrantedScopes(true)
+            .setRequestedScopes(Collections.singletonList(new Scope(FolderEdit.WRITE)));
+    if (folder == null) return builder.build();
+    return builder
         .setPrompt(AuthorizationRequest.Prompt.CONSENT)
         .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_OAUTH_TRIGGER, "true")
         .addResourceParameter(
@@ -248,23 +286,6 @@ final class Songs {
     m.grant.begin(WRITE, key, owner);
   }
 
-  static JSONObject info(String token, String path) throws Exception {
-    HttpURLConnection h =
-        (HttpURLConnection)
-            new java.net.URL("https://www.googleapis.com/drive/v3/" + path).openConnection();
-    h.setInstanceFollowRedirects(false);
-    h.setConnectTimeout(15000);
-    h.setReadTimeout(20000);
-    h.setRequestProperty("Authorization", "Bearer " + token);
-    try {
-      if (h.getResponseCode() != 200)
-        throw new Drive.Problem(Drive.apiError(h.getResponseCode(), ""));
-      return new JSONObject(Drive.read(h));
-    } finally {
-      h.disconnect();
-    }
-  }
-
   static boolean allowed(JSONObject f, String dest) {
     return FolderGrant.allowed(f, dest, WRITE);
   }
@@ -291,14 +312,14 @@ final class Songs {
             if (local != null && local.length() > 0) {
               input = new FileInputStream(local);
               size = local.length();
-            } else if (stored != null) input = m.getContentResolver().openInputStream(stored);
+            } else if (stored != null) input = local(m.getContentResolver(), stored);
             else if (source.startsWith("drive:")) {
               h =
                   Drive.open(
                       m, user, Drive.API + "/" + Uri.encode(source.substring(6)) + "?alt=media");
               size = h.getContentLengthLong();
               input = h.getInputStream();
-            } else input = m.getContentResolver().openInputStream(Uri.parse(source));
+            } else input = local(m.getContentResolver(), Uri.parse(source));
             String result, actual = name;
             try (InputStream in = input) {
               if (in == null) throw new IOException();
@@ -328,6 +349,7 @@ final class Songs {
                 () -> {
                   if (m.isDestroyed()) return;
                   progress.dismiss();
+                  if (token != null) m.grant.releaseSource();
                   if (job.cancelled
                       || !Catalog.folders.containsKey(dest)
                       || !user.equals(Drive.user())) return;
@@ -342,8 +364,11 @@ final class Songs {
                 () -> {
                   if (!m.isDestroyed()) {
                     progress.dismiss();
+                    if (job.cancelled && token != null) m.grant.releaseSource();
                     if (!job.cancelled) {
-                      if (e instanceof Drive.Problem) denied(Drive.describe(e));
+                      if (token != null && e instanceof WriteApi.Rejection)
+                        m.grant.rejected(WRITE, token, (WriteApi.Rejection) e);
+                      else if (e instanceof Drive.Problem) m.grant.fail(Drive.describe(e));
                       else if (token != null)
                         m.grant.fail(
                             t(

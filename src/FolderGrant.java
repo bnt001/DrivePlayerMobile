@@ -13,6 +13,39 @@ import org.json.JSONObject;
 final class FolderGrant {
   final Main m;
   int pending;
+  String borrowed;
+
+  // Only hold a new document grant across the external Google UI. Library grants belong to the
+  // user.
+  void retainSource() {
+    if (operation == null || !operation.startsWith("content://") || o.titles.containsKey(operation))
+      return;
+    Uri u = Uri.parse(operation);
+    ContentResolver resolver = m.getContentResolver();
+    try {
+      for (UriPermission existing : resolver.getPersistedUriPermissions())
+        if (existing.isReadPermission() && existing.getUri().equals(u)) return;
+      resolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      borrowed = operation;
+    } catch (SecurityException | IllegalArgumentException ignored) {
+      // Providers may only grant temporary access until the task ends.
+    }
+  }
+
+  void releaseSource() {
+    String source = borrowed;
+    borrowed = null;
+    if (source == null || o.titles.containsKey(source)) return;
+    try {
+      m.getContentResolver()
+          .releasePersistableUriPermission(
+              Uri.parse(source), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    } catch (SecurityException | IllegalArgumentException ignored) {
+    }
+  }
+
+  WriteApi api = new WriteApi();
+  boolean picked, refreshed;
   String key, owner, operation, filename;
   AlertDialog busy;
 
@@ -21,6 +54,8 @@ final class FolderGrant {
   }
 
   void save(Bundle b) {
+    b.putString("borrowedDocument", borrowed);
+    b.putBoolean("pickerRefreshed", refreshed);
     b.putInt("pickerRequest", pending);
     b.putString("pickerOperation", operation);
     b.putString("pickerFilename", filename);
@@ -31,6 +66,9 @@ final class FolderGrant {
 
   void restore(Bundle b) {
     pending = b.getInt("pickerRequest");
+    picked = pending != 0;
+    borrowed = b.getString("borrowedDocument");
+    refreshed = b.getBoolean("pickerRefreshed");
     operation = b.getString("pickerOperation");
     filename = b.getString("pickerFilename");
     key = b.getString("pickerFolder");
@@ -60,6 +98,7 @@ final class FolderGrant {
 
   void fail(String message) {
     if (m.isDestroyed() || m.isFinishing()) return;
+    releaseSource();
     close();
     new Sheet(m)
         .setTitle("Google Drive")
@@ -95,6 +134,14 @@ final class FolderGrant {
   void begin(int request, String dest, String user) {
     if (pending != 0) return;
     capture(request, dest, user);
+    if (request == Songs.WRITE && matches(request)) retainSource();
+    refreshed = false;
+    authorize(request, request == FolderEdit.CONSENT);
+  }
+
+  void authorize(int request, boolean picker) {
+    picked = picker;
+    String user = owner, dest = key;
     if (!matches(request)) {
       fail(m.songs.limited());
       return;
@@ -102,7 +149,7 @@ final class FolderGrant {
     progress();
     try {
       Identity.getAuthorizationClient(m)
-          .authorize(Songs.folderRequest(user, dest.substring(6)))
+          .authorize(Songs.folderRequest(user, picker ? dest.substring(6) : null))
           .addOnSuccessListener(
               r -> {
                 if (m.isDestroyed() || m.isFinishing()) return;
@@ -113,6 +160,10 @@ final class FolderGrant {
                 }
                 try {
                   if (r.hasResolution()) {
+                    if (!picker) {
+                      authorize(request, true);
+                      return;
+                    }
                     pending = request;
                     m.startIntentSenderForResult(
                         r.getPendingIntent().getIntentSender(), request, null, 0, 0, 0);
@@ -159,10 +210,24 @@ final class FolderGrant {
         || auth.getAccessToken() == null
         || auth.getGrantedScopes() == null
         || !auth.getGrantedScopes().contains(FolderEdit.WRITE)) {
+      fail(
+          t(
+              "Google · drive.file · Geçerli yazma izni alınamadı. Bağlı hesabı ve Google izin"
+                  + " ekranını kontrol et.",
+              "Google · drive.file · No valid write grant. Check the connected account and consent"
+                  + " screen."));
+      return;
+    }
+    checked(request, auth.getAccessToken(), auth.getTokenResponseParams(), auth);
+  }
+
+  void checked(int request, String token, Bundle params, AuthorizationResult auth) {
+    if (!matches(request) || token == null || token.isEmpty()) {
       fail(m.songs.limited());
       return;
     }
-    if (!Songs.exact(auth.getTokenResponseParams(), key)) {
+    if ((picked || params != null && params.containsKey("picked_file_ids"))
+        && !Songs.exact(params, key)) {
       fail(
           t(
               "Google aynı klasörü doğrulamadı. Play hizmetlerini güncelle ve yalnız hedef klasörü"
@@ -171,24 +236,53 @@ final class FolderGrant {
                   + " target. Nothing changed."));
       return;
     }
+    inspect(request, token, auth);
+  }
+
+  void rejected(int request, String token, WriteApi.Rejection error) {
+    if (m.isDestroyed() || m.isFinishing()) return;
+    if (!matches(request)) {
+      fail(m.songs.limited());
+      return;
+    }
+    if (error.status == 401 && !refreshed) {
+      refreshed = true;
+      progress();
+      try {
+        Identity.getAuthorizationClient(m)
+            .clearToken(ClearTokenRequest.builder().setToken(token).build())
+            .addOnSuccessListener(
+                v -> {
+                  if (!m.isDestroyed()) authorize(request, false);
+                })
+            .addOnFailureListener(e -> fail(error.detail))
+            .addOnCanceledListener(() -> fail(error.detail));
+      } catch (Exception e) {
+        fail(error.detail);
+      }
+    } else if (!picked && error.needsPicker()) authorize(request, true);
+    else fail(error.detail);
+  }
+
+  void inspect(int request, String token, AuthorizationResult auth) {
     progress();
-    String dest = key, user = owner, token = auth.getAccessToken();
+    String dest = key, user = owner;
     worker.execute(
         () -> {
           try {
             String email =
-                Songs.info(token, "about?fields=user(emailAddress)")
+                api.info(token, "about?fields=user(emailAddress)")
                     .getJSONObject("user")
                     .optString("emailAddress");
             if (email.isEmpty() || !user.equalsIgnoreCase(email))
               throw new Drive.Problem(
                   t("Bağlı Drive hesabını seç.", "Select the connected Drive account."));
             JSONObject f =
-                Songs.info(
+                api.info(
                     token,
                     "files/"
                         + Uri.encode(dest.substring(6))
-                        + "?supportsAllDrives=true&fields=id,name,mimeType,trashed,capabilities(canAddChildren,canRename)");
+                        + "?supportsAllDrives=true&fields=id,name,mimeType,trashed,isAppAuthorized,capabilities(canAddChildren,canRename)");
             m.runOnUiThread(
                 () -> {
                   if (m.isDestroyed() || m.isFinishing()) return;
@@ -196,13 +290,38 @@ final class FolderGrant {
                     fail(m.songs.limited());
                     return;
                   }
-                  if (!allowed(f, dest, request)) {
+                  if (request == Songs.WRITE
+                      && dest.equals("drive:" + f.optString("id"))
+                      && !f.optBoolean("isAppAuthorized")) {
+                    if (!picked) authorize(request, true);
+                    else
+                      fail(
+                          t(
+                              "files.get · isAppAuthorized=false. Hedef klasörü aynı hesapla Google"
+                                  + " seçicisinde aç.",
+                              "files.get · isAppAuthorized=false. Select the target folder with the"
+                                  + " same Google account."));
+                    return;
+                  }
+                  if (!dest.equals("drive:" + f.optString("id"))
+                      || !Drive.FOLDER.equals(f.optString("mimeType"))
+                      || f.optBoolean("trashed")) {
                     fail(
                         t(
-                            "Bu hesap bu değişikliği yapamıyor. Klasör sahibinden düzenleme izni"
-                                + " iste.",
-                            "This account cannot make this change. Ask the folder owner for edit"
-                                + " access."));
+                            "files.get · Hedef eşleşmedi. Klasörü yenile.",
+                            "files.get · Destination mismatch. Refresh the folder."));
+                    return;
+                  }
+                  if (!allowed(f, dest, request)) {
+                    fail(
+                        (request == Songs.WRITE
+                                ? "files.get · canAddChildren=false\n"
+                                : "files.get · canRename=false\n")
+                            + t(
+                                "Bu hesap bu değişikliği yapamıyor. Klasör sahibinden düzenleme"
+                                    + " izni iste.",
+                                "This account cannot make this change. Ask the folder owner for"
+                                    + " edit access."));
                     return;
                   }
                   if (request == FolderEdit.CONSENT) m.shelf.edit.change(auth);
@@ -211,6 +330,8 @@ final class FolderGrant {
                     m.songs.copy(token, null);
                   }
                 });
+          } catch (WriteApi.Rejection error) {
+            m.runOnUiThread(() -> rejected(request, token, error));
           } catch (Exception e) {
             m.runOnUiThread(() -> fail(Drive.describe(e)));
           }
