@@ -2,7 +2,7 @@
 
 # Drive Player Mobile
 
-[**1.0.0 APK indir / Download APK**](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v1.0.0/release/DrivePlayerMobile.apk) · [1.0.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v1.0.0)
+[**1.1.0 APK indir / Download APK**](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v1.1.0/release/DrivePlayerMobile.apk) · [1.1.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v1.1.0)
 
 **Android 10+ · Türkçe / English · MIT**
 
@@ -16,7 +16,13 @@
 
 Telefonundaki müzikleri ve erişim iznin olan Drive klasörlerini tek kitaplıkta dinle. Listeler oluştur, sıradaki parçaları düzenle ve çevrimdışı dinlemek için kopyalar indir.
 
-**1.0.0** Google Drive bağlantısı test aşamasında ve yalnızca yayıncının izin verdiği hesaplara açık. Google doğrulaması ve tüm hesaplara erişim henüz teyit edilmedi. Yerel müzikler için Google hesabı gerekmez.
+**1.1.0** Google Drive erişimi hesap politikalarına ve Google doğrulamasına bağlıdır. Tüm hesaplarda erişim doğrulanmadı. Yerel müzikler için Google hesabı gerekmez.
+
+### Tekrar dinlerken daha az veri
+
+**Ayarlar → Müzik önbelleği** varsayılan olarak 300 MB kullanabilir. Tamamen alınmış bir Drive parçası hâlâ aynı hesabın önbelleğindeyse tekrar dinlerken yeniden indirilmez. Kullanılan alanı görebilir, önbelleği temizleyebilir veya kapatabilirsin. Sınır seçenekleri 100, 200, 300, 500, 1000 ve 2000 MB.
+
+Yer gerektiğinde en uzun süredir kullanılmayan parçalar çıkarılır. Android de geçici kopyaları silebilir. İnternetsiz dinlemek için **İndir** düğmesini kullan. Önbelleği temizlemek bu indirmeleri silmez. Drive’da bir dosyanın içeriğini aynı kimlikle değiştirirsen yeni kaydı almak için önbelleği temizle.
 
 ### İlk dinleme
 
@@ -41,7 +47,13 @@ Android dosya seçicisiyle yalnız seçtiğin dosya ve klasörlere erişim verir
 
 Play local music and authorized Google Drive folders in one library. Build playlists, rearrange upcoming tracks and download offline copies.
 
-**1.0.0** Drive sign-in is still in testing and restricted to approved accounts. Google verification and access for all accounts have not been confirmed. Local playback requires no Google account.
+**1.1.0** Drive access depends on account policies and Google verification. Access for all accounts has not been confirmed. Local playback requires no Google account.
+
+### Use less data on replay
+
+**Settings → Music cache** defaults to 300 MB. A fully retrieved Drive track plays without a second download while it remains in the same account’s cache. Check usage, clear or disable the cache, or choose 100, 200, 300, 500, 1000 or 2000 MB.
+
+The least recently used tracks go first. Android can also reclaim temporary storage. Use **Download** for offline listening. Clearing the cache preserves those downloads. If you replace the contents of a Drive file without changing its ID, clear the cache to fetch the new version.
 
 ### First listen
 

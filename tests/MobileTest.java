@@ -135,6 +135,27 @@ public class MobileTest {
   }
 
   @Test
+  public void musicCacheSettings() {
+    Main m = launch();
+    m.gear.performClick();
+    View v = content(ShadowDialog.getLatestDialog());
+    assertTrue(find(v, "Önbellek sınırı").getText().toString().contains("300 MB"));
+    find(v, "Önbellek sınırı").performClick();
+    clickItem(4);
+    assertEquals(500, DriveCache.limitMb());
+    idle();
+    assertTrue(find(v, "Önbellek sınırı").getText().toString().contains("500 MB"));
+    find(v, "Önbelleği temizle").performClick();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    assertEquals(500, DriveCache.limitMb());
+    assertEquals(0L, DriveCache.bytes(m));
+    find(v, "Önbellek sınırı").performClick();
+    clickItem(0);
+    assertEquals(0, DriveCache.limitMb());
+    prefs.edit().remove(DriveCache.LIMIT).commit();
+  }
+
+  @Test
   public void phaseSettings() {
     Main m = launch();
     m.settings();
@@ -1038,6 +1059,7 @@ public class MobileTest {
             "[{tag_name:'v0.3.0',prerelease:true},{tag_name:'v0.4.0',draft:true},{tag_name:'v0.2.1'}]");
     assertEquals("v0.2.1", Updates.latest(data, "0.2.0", false).getString("tag_name"));
     assertEquals("v0.3.0", Updates.latest(data, "0.2.0", true).getString("tag_name"));
+    assertTrue(Updates.newer("v1.1.0", "1.0.0"));
     assertEquals("a".repeat(64), Updates.checksum("APK SHA-256 " + "a".repeat(64)));
     assertThrows(IOException.class, () -> Updates.checksum("bad"));
   }

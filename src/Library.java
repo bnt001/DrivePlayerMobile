@@ -42,6 +42,7 @@ public class Library extends Application {
     }
     Catalog.load();
     Offline.clean(this);
+    DriveCache.clean(this);
     o.current = prefs.getString("current", "");
     o.refill();
   }

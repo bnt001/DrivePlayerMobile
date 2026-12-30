@@ -289,6 +289,8 @@ public class Audio extends Service {
   }
 
   void failed(MediaPlayer p) {
+    String failedKey = p == player ? o.current : p == mix.next ? mix.key : null;
+    DriveCache.remove(this, Drive.user(), failedKey);
     if (p != player) {
       mix.failed(p);
       return;

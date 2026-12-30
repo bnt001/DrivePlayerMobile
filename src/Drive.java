@@ -72,11 +72,11 @@ final class Drive {
         .setMessage(
             t(
                 "Google, tüm Drive dosyalarını okuma ve indirme izni isteyecek. Uygulama yalnızca"
-                    + " gezdiğin klasörleri listeler ve seçtiğin sesleri çalmak için geçici olarak"
-                    + " alır. Yazma izni istemez.",
+                    + " gezdiğin klasörleri listeler ve çaldığın sesleri ayarlanabilir önbellekte"
+                    + " geçici olarak tutar. Yazma izni istemez.",
                 "Google will ask to view and download all Drive files. The app only lists folders"
-                    + " you browse and temporarily fetches selected audio for playback. No write"
-                    + " access."))
+                    + " you browse and temporarily retains played audio in an adjustable cache. No"
+                    + " write access."))
         .setPositiveButton(
             t("Hesap seç", "Choose account"),
             (d, i) -> {
@@ -351,6 +351,7 @@ final class Drive {
       explain(oauth());
       return;
     }
+    if (!pending.equals(user())) DriveCache.clear(m);
     prefs.edit().putString("account", pending).apply();
     pending = null;
     browse("root", t("Drive'ım", "My Drive"), null);
@@ -377,6 +378,7 @@ final class Drive {
               }
               Offline.clear(m, true);
               prefs.edit().remove("account").apply();
+              DriveCache.clear(m);
               o.titles.keySet().removeIf(k -> k.startsWith("drive:"));
               o.queue.removeIf(k -> k.startsWith("drive:"));
               o.stars.removeIf(k -> k.startsWith("drive:"));
@@ -605,28 +607,56 @@ final class Drive {
     save(true);
   }
 
+  interface PlaybackSource {
+    HttpURLConnection open(Context context, String account, String url) throws Exception;
+  }
+
   static void play(Audio service, android.media.MediaPlayer p, String key) throws Exception {
+    play(service, p, key, Drive::open);
+  }
+
+  static void play(Audio service, android.media.MediaPlayer p, String key, PlaybackSource source)
+      throws Exception {
     String name = user();
-    HttpURLConnection h =
-        open(service, name, API + "/" + Uri.encode(key.substring(6)) + "?alt=media");
-    File file = File.createTempFile("drive", ".tmp", service.getCacheDir());
-    try (InputStream stream = h.getInputStream();
-        FileOutputStream out = new FileOutputStream(file)) {
-      byte[] buf = new byte[65536];
-      long size = 0;
-      int n;
-      while ((n = stream.read(buf)) != -1) {
-        if (!service.accepts(p) || !name.equals(user())) return;
-        if ((size += n) > 268435456L)
-          throw new Problem(t("Parça 256 MiB sınırını aşıyor.", "Track exceeds 256 MiB."));
-        out.write(buf, 0, n);
+    if (name.isEmpty()) throw new Expired();
+    long started = DriveCache.generation();
+    ParcelFileDescriptor cached = DriveCache.open(service, name, key);
+    if (cached != null) {
+      long length = cached.getStatSize();
+      if (length > 0 && service.accepts(p) && name.equals(user())) {
+        service.prepare(p, cached, 0, length);
+        return;
       }
-      if (!name.equals(user()) || size == 0) throw new IOException();
-      service.prepare(
-          p, ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), 0, size);
+      cached.close();
+      if (!service.accepts(p) || !name.equals(user())) return;
+      DriveCache.remove(service, name, key);
+    }
+    HttpURLConnection h =
+        source.open(service, name, API + "/" + Uri.encode(key.substring(6)) + "?alt=media");
+    File file = null;
+    try {
+      file = File.createTempFile("drive", ".tmp", service.getCacheDir());
+      long expected = h.getContentLengthLong(), size = 0;
+      try (InputStream stream = h.getInputStream();
+          FileOutputStream out = new FileOutputStream(file)) {
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = stream.read(buf)) != -1) {
+          if (!service.accepts(p) || !name.equals(user())) return;
+          if ((size += n) > 268435456L)
+            throw new Problem(t("Parça 256 MiB sınırını aşıyor.", "Track exceeds 256 MiB."));
+          out.write(buf, 0, n);
+        }
+      }
+      if (!service.accepts(p) || !name.equals(user())) return;
+      if (size == 0 || (expected >= 0 && expected != size)) throw new EOFException();
+      ParcelFileDescriptor fd =
+          ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+      DriveCache.retain(service, name, key, file, started);
+      service.prepare(p, fd, 0, size);
     } finally {
       h.disconnect();
-      file.delete();
+      if (file != null) file.delete();
     }
   }
 }

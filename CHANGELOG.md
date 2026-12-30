@@ -4,6 +4,11 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.1.0 · Android
+
+- **TR:** Drive parçaları tekrar dinlemek için cihazda geçici saklanır. Ayarlar → Müzik önbelleği bölümünde varsayılan 300 MB sınırı değiştirilebilir, kapatılabilir ve temizlenebilir. Sınır aşılınca en uzun süredir kullanılmayan parçalar kaldırılır. Önbellek temizlendiğinde çevrimdışı indirmeler korunur.
+- **EN:** Drive tracks can be reused from an adjustable on-device playback cache. The default is 300 MB; Settings → Music cache lets you change the limit, disable or clear it. Least recently used tracks are evicted. Clearing the cache preserves offline downloads.
+
 ## 1.0.0 · Android
 
 **Türkçe**

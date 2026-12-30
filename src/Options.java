@@ -283,6 +283,51 @@ final class Options {
     note(
         "Sırayı boşaltmak müziği kesmez. Durdurmak oynatma hizmetini kapatır.",
         "Clearing the queue keeps playback going. Stop ends the playback service.");
+    heading(t("Müzik önbelleği", "Music cache"));
+    int cacheLimit = DriveCache.limitMb();
+    String cacheLabel = t("Önbellek sınırı", "Cache limit");
+    String[] cacheChoices = new String[DriveCache.SIZES.length];
+    int checkedCache = 0;
+    for (int i = 0; i < DriveCache.SIZES.length; i++) {
+      int mb = DriveCache.SIZES[i];
+      cacheChoices[i] = mb == 0 ? t("Kapalı", "Off") : mb + " MB";
+      if (cacheLimit == mb) checkedCache = i;
+    }
+    final int selectedCache = checkedCache;
+    local(
+        cacheLabel + "   ·   " + cacheChoices[selectedCache],
+        () ->
+            new Sheet(m)
+                .setTitle(cacheLabel)
+                .setSingleChoiceItems(
+                    cacheChoices,
+                    selectedCache,
+                    (d, i) -> {
+                      d.dismiss();
+                      DriveCache.setLimit(m, DriveCache.SIZES[i]);
+                      apply();
+                    })
+                .show());
+    String used = String.format(java.util.Locale.ROOT, "%.1f MB", DriveCache.bytes(m) / 1000000d);
+    local(
+        t("Önbelleği temizle", "Clear cache") + "   ·   " + used,
+        () ->
+            new Sheet(m)
+                .setTitle(t("Müzik önbelleğini temizle?", "Clear music cache?"))
+                .setMessage(t("Çevrimdışı indirmeler korunur.", "Offline downloads are kept."))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(
+                    t("Temizle", "Clear"),
+                    (d, i) -> {
+                      DriveCache.clear(m);
+                      apply();
+                    })
+                .show());
+    note(
+        "Yeniden dinlerken Drive’dan tekrar indirmemek için son çalınan şarkılar geçici saklanır."
+            + " Sınır dolunca en eski kullanılan parçalar silinir. İndirmelerin etkilenmez.",
+        "Recently played Drive tracks are temporarily retained to avoid downloading them again."
+            + " Least recently used tracks are removed when full. Offline downloads stay.");
     heading(t("İndirmeler", "Downloads"));
     action(t("Konumu aç", "Open location") + "  ·  " + Storage.label(), () -> Storage.open(m));
     action(t("İndirme konumunu değiştir", "Change download folder"), () -> Storage.choose(m));
@@ -307,7 +352,7 @@ final class Options {
             + " kopyalar kalır.",
         "Clearing removes entries and private copies. Originals and copies in your chosen folder"
             + " stay.");
-    heading(t("Güncellemeler", "Updates") + "    ·    v1.0.0");
+    heading(t("Güncellemeler", "Updates") + "    ·    v1.1.0");
     int[] periods = {0, 1, 7, 30};
     String[] choices = {
       t("Elle", "Manual"),

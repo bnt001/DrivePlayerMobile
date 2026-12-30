@@ -482,6 +482,7 @@ public class Main extends Activity {
                 }
               o.current = "";
               Offline.clear(this, false);
+              DriveCache.clear(this);
               Catalog.lists.clear();
               o.titles.clear();
               o.stars.clear();
