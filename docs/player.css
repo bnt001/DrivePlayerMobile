@@ -1,0 +1,29 @@
+:root{color-scheme:dark;--ink:#f8f7ff;--muted:#bebbd1;--line:#333142;--mint:#a4f6ec}
+*{box-sizing:border-box}
+body{margin:auto;width:min(100% - 40px,1060px);background:#0b0a11;color:var(--ink);font:17px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+header,footer,.brand,nav,.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line);font-size:.94rem}
+footer{border-top:1px solid var(--line);border-bottom:0;margin:54px auto 0;padding-bottom:46px;color:var(--muted)}
+.brand{gap:9px;color:var(--ink);text-decoration:none;font-weight:700}
+a{color:#d0bcff;text-underline-offset:4px}
+a:hover{color:white}
+a:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:7%;align-items:center;padding:64px 0}
+h1,h2,h3{line-height:1.13;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(2.4rem,6.1vw,4.8rem);margin:18px 0}
+h2{font-size:clamp(1.7rem,4vw,2.5rem);margin:14px 0}
+h3{font-size:1.27rem;margin:30px 0 8px}
+p{margin:10px 0 20px;color:#dedcea}
+small,code{color:var(--mint)}
+small{font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.note,figcaption{color:var(--muted);font-size:.9rem}
+.actions{margin:26px 0 18px}
+.primary{padding:12px 20px;background:#c5a8ff;color:#151123;border-radius:32px;font-weight:700;text-decoration:none}
+.primary:hover{background:#e0ceff;color:#151123}
+figure{display:flex;align-items:center;gap:4%;margin:0;position:relative;background:radial-gradient(ellipse,#342350,transparent 72%)}
+figure img{width:48%;border:1px solid #545067;border-radius:22px;box-shadow:0 14px 35px #0008}
+figcaption{position:absolute;top:103%;width:100%;text-align:center;font-size:.76rem}
+section,article{max-width:760px;margin:auto;padding:42px 0 20px;scroll-margin-top:8px}
+section,article+article{border-top:1px solid var(--line)}
+article h1{font-size:clamp(2.1rem,5vw,3.5rem)}
+@media(max-width:740px){.hero{display:block;padding:34px 0 58px}figure{max-width:380px;margin:30px auto 0}header,footer{gap:12px}body{font-size:16px}section,article{padding-top:28px}.actions{gap:14px}}

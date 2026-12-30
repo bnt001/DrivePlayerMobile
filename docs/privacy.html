@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Drive Player Mobile · Gizlilik Politikası</title>
+<meta name="description" content="Google Drive permissions, local storage, sharing and deletion in Drive Player Mobile.">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://bnt001.github.io/DrivePlayerMobile/privacy.html">
+<link rel="icon" href="player.svg" type="image/svg+xml">
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img width="40" height="40" src="player.svg" alt="">Drive Player Mobile</a>
+<nav aria-label="Language"><a href="#en">English</a><a href="#tr" lang="tr">Türkçe</a></nav></header>
+<main>
+<article id="en"><small>Drive Player Mobile · Android</small>
+<h1>Privacy Policy</h1>
+<p>Published by <a href="https://github.com/bnt001/DrivePlayerMobile">bnt001</a> for Drive Player Mobile 1.0.0. This policy covers the Android app and this site. You can listen to local music without connecting Google Drive.</p>
+<h3>What Google data is used?</h3>
+<p>When you choose Google Drive, Google handles sign-in and consent. The app keeps the selected account name (usually an email address) on your device to reconnect and identify the active library. It does not receive your password. It requests access tokens through Google Play services and uses them in memory for authorized requests. The app does not save tokens in library preferences.</p>
+<p><code>drive.readonly</code> permits viewing and downloading all files in your Drive. The app queries folders and audio in the locations you browse. It uses folder and file IDs, names, parent relationships, file types and permission information to build and refresh the library, show available tracks and check allowed operations. Audio is downloaded directly from Google for playback, preparing the next track, offline listening or an export you request. Embedded artwork and track information can appear in the player, Android media controls, lock screen and connected media devices.</p>
+<p><code>drive.file</code> permits creating and editing files created by the app or specifically shared with it. On a separate request, the app can check a folder’s permissions and change its actual name, or create a new Drive folder and upload a playlist and copies of the selected tracks. These actions require your confirmation and sufficient Google permissions. Files you export may be visible to people with access to the destination.</p>
+<h3>Local files and device permissions</h3>
+<p>Android’s picker provides access to files and folders you choose. The app retains file references and access grants where supported. Explicit actions may write exports or rename a local folder. An edited personal wallpaper stays in private app storage. Optional Bluetooth access reads paired devices and connection status and stores the selected device address for automatic car mode. Android uses a foreground media service for background playback.</p>
+<h3>Storage, security and deletion</h3>
+<p>The app connects to Google over HTTPS. Library entries, account name, folder links, favorites, queue, playlists and settings use Android app-private storage. Android backup is disabled for the app. Playback uses temporary cache files that the app attempts to delete after preparing playback or on failure. If interrupted, cache files can remain until cleanup or until you clear the app cache.</p>
+<ul>
+<li>Private downloads stay until you remove them or clear app data. <strong>Settings → Disconnect</strong> removes the local account association, Drive entries and their private copies and requests Google authorization revocation. Also review or revoke access in <a href="https://myaccount.google.com/connections">Google Account connections</a>. Revocation alone does not erase previously saved files.</li>
+<li>Other local data remains until changed, deleted or cleared. Use Android Settings → Apps → Drive Player → Storage → Clear data, or uninstall, to remove remaining private app data.</li>
+<li>Originals, downloads in a folder you chose and exported files in shared storage or Drive survive disconnection and uninstall. Delete those copies at their destination. Disconnecting does not undo renames.</li>
+</ul>
+<h3>Sharing and Limited Use</h3>
+<p>There is no developer-operated server for your library, music or account. The app does not sell user data, include advertising or analytics SDKs, use Google data for AI training or send your library to the developer for human review. Google handles authorization and Drive operations. A storage provider you select processes the files you send to it.</p>
+<p>Drive Player Mobile’s use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> and the <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">Google Workspace API User Data and Developer Policy</a>, including the Limited Use requirements.</p>
+<h3>Website, updates and support</h3>
+<p>GitHub hosts this site and provides release information and APK downloads. Visiting the site, checking for updates or downloading a build sends ordinary network information such as IP address and user agent to <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. Update requests do not include your Google credentials or music library. You control the check frequency and approve installation in Android. This site runs no analytics scripts.</p>
+<p>For questions or privacy requests, contact bnt001 via <a href="https://github.com/bnt001/DrivePlayerMobile/issues">GitHub Issues</a>. Issues are public. Do not post account details, tokens, file links, logs or personal media. Policy changes will appear on this page.</p></article>
+<article lang="tr" id="tr"><small>Drive Player Mobile · Android</small>
+<h2>Gizlilik Politikası</h2>
+<p>Bu politika <a href="https://github.com/bnt001/DrivePlayerMobile">bnt001</a> tarafından yayımlanan Drive Player Mobile 1.0.0 Android uygulamasını ve bu siteyi kapsar. Yerel müzikleri Google Drive’a bağlanmadan dinleyebilirsin.</p>
+<h3>Hangi Google verileri kullanılır?</h3>
+<p>Drive’ı seçtiğinde oturum ve izin işlemlerini Google yönetir. Uygulama etkin kitaplığı tanımak ve tekrar bağlanmak için hesap adını (genellikle e-posta adresini) cihazında saklar. Parolanı almaz. Google Play hizmetlerinden aldığı erişim belirteçlerini yetkili istekler için bellekte kullanır ve kitaplık ayarlarına kaydetmez.</p>
+<p><code>drive.readonly</code> tüm Drive dosyalarını görme ve indirme yetkisi verir. Uygulama gezdiğin konumlardaki klasörleri ve sesleri sorgular. Kitaplığı oluşturmak, yenilemek, erişilebilir parçaları göstermek ve izinleri denetlemek için klasör ve dosya kimlikleri, adlar, üst klasör ilişkileri, dosya türleri ve izin bilgilerini kullanır. Çalma, sıradaki parçayı hazırlama, çevrimdışı dinleme veya istediğin dışa aktarma için sesi doğrudan Google’dan indirir. Kapak ve parça bilgileri oynatıcıda, Android medya kontrollerinde, kilit ekranında ve bağlı medya cihazlarında görünebilir.</p>
+<p><code>drive.file</code> uygulamanın oluşturduğu veya özel olarak uygulamayla paylaşılan dosyalar üzerinde oluşturma ve düzenleme yetkisi sağlar. Ayrı bir istekle klasör izinleri kontrol edilip kaynak klasörün adı değiştirilebilir veya Drive’da yeni klasör açılıp seçilen liste ve ses kopyaları yüklenebilir. Bu işlemler onayını ve yeterli Google iznini gerektirir. Hedefe erişebilen kişiler dışa aktarılan dosyaları görebilir.</p>
+<h3>Yerel dosyalar ve cihaz izinleri</h3>
+<p>Android seçicisi izin verdiğin dosya ve klasörlere erişim sağlar. Uygulama desteklendiğinde dosya bağlantılarını ve erişim izinlerini saklar. İsteğinle yerel klasör adı değiştirebilir veya dosya dışa aktarabilir. Düzenlenen kişisel duvar kâğıdı uygulamanın özel alanında kalır. İsteğe bağlı Bluetooth izni eşleşmiş cihazları ve bağlantı durumunu okumak içindir. Otomatik araç modu için seçilen cihazın adresi saklanır. Android arka planda çalmak için ön plan medya hizmetini kullanır.</p>
+<h3>Saklama, güvenlik ve silme</h3>
+<p>Google bağlantıları HTTPS kullanır. Kitaplık, hesap adı, klasör bağlantıları, favoriler, sıra, listeler ve ayarlar Android’in uygulamaya özel alanında tutulur. Android yedeklemesi uygulama için kapalıdır. Çalma hazırlığı tamamlandığında veya hata oluştuğunda geçici ses dosyalarını silme işlemi yapılır. İşlem yarıda kesilirse dosyalar temizlenene veya önbelleği temizleyene kadar kalabilir.</p>
+<ul>
+<li>Özel indirmeler sen silene veya uygulama verilerini temizleyene kadar kalır. <strong>Ayarlar → Hesabı ayır</strong> yerel hesap bağlantısını, Drive kayıtlarını ve bunların özel kopyalarını kaldırır, Google’dan iznin iptalini ister. <a href="https://myaccount.google.com/connections">Google Hesabı bağlantılarından</a> erişimi ayrıca kontrol edebilir veya kaldırabilirsin. İzni iptal etmek tek başına kaydedilmiş dosyaları silmez.</li>
+<li>Diğer yerel veriler değiştirilene veya silinene kadar saklanır. Kalan özel verileri kaldırmak için Android Ayarlar → Uygulamalar → Drive Player → Depolama → Verileri sil yolunu kullan veya uygulamayı kaldır.</li>
+<li>Kaynak dosyalar, seçtiğin klasördeki indirmeler ve ortak depolamaya ya da Drive’a aktarılan dosyalar hesabı ayırınca veya uygulamayı kaldırınca silinmez. Bu kopyaları hedef konumdan silebilirsin. Bağlantıyı kesmek ad değişikliklerini geri almaz.</li>
+</ul>
+<h3>Paylaşım ve sınırlı kullanım</h3>
+<p>Yayıncı kitaplık, müzik veya hesap verileri için bir sunucu işletmez. Uygulama kullanıcı verilerini satmaz, reklam veya analiz SDK’sı içermez, Google verilerini yapay zekâ eğitimi için kullanmaz ve kitaplığını insan incelemesi için geliştiriciye göndermez. Yetkilendirmeyi ve Drive işlemlerini Google yürütür. Seçtiğin depolama sağlayıcısı kendisine gönderdiğin dosyaları işler.</p>
+<p>Drive Player Mobile, Google API’lerinden alınan bilgileri kullanırken ve başka uygulamalara aktarırken sınırlı kullanım (Limited Use) gereklilikleri dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a> ile <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">Google Workspace API Kullanıcı Verileri ve Geliştirici Politikası</a> kurallarına uyar.</p>
+<h3>Site, güncellemeler ve destek</h3>
+<p>Bu siteyi, sürüm bilgilerini ve APK dosyalarını GitHub sunar. Ziyaret, güncelleme kontrolü veya indirme sırasında IP adresi ve istemci bilgileri gibi olağan ağ verileri <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’a</a> ulaşır. Güncelleme istekleri Google kimlik bilgilerini veya kitaplığını içermez. Kontrol sıklığını sen belirlersin, kurulumu Android’de sen onaylarsın. Sitede analiz betiği yoktur.</p>
+<p>Sorular ve gizlilik talepleri için <a href="https://github.com/bnt001/DrivePlayerMobile/issues">GitHub Issues</a> üzerinden bnt001’e ulaşabilirsin. Bildirimler herkese açıktır. Hesap bilgisi, belirteç, özel dosya bağlantısı, günlük veya kişisel medya paylaşma. Politika değişiklikleri bu sayfada yayımlanır.</p></article>
+</main>
+<footer><span>Drive Player Mobile · bnt001</span>
+<a href="./">Home / Ana sayfa</a>
+<a href="privacy.html">Privacy Policy / Gizlilik Politikası</a>
+<a href="https://github.com/bnt001/DrivePlayerMobile/issues">Support / Destek</a></footer>
+</body>
+</html>
