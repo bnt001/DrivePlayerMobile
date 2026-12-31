@@ -18,6 +18,8 @@ Telefonundaki müzikleri ve erişim iznin olan Drive klasörlerini tek kitaplık
 
 ### 1.2.0 beta · Klasör eşitleme
 
+Beta 2’de aynı hesaptaki manuel indirmeler, Drive’daki güncel içerikle eşleşirse yerinde kullanılır. **Denetleniyor** sırasında Drive dosya bilgileri alınır. Yeni ses indirmelerinin sayısı sonuçta ayrıca gösterilir. Sağlama toplamı yoksa manuel kopyaya güvenilmez. Android 12 ve üzerinde iş durursa sistemin verdiği neden veya kod gösterilir.
+
 **Klasörler → Drive klasörü → Klasör işlemleri → Otomatik eşitleme → Etkinleştir**. Başlangıçta her klasörde kapalıdır. İlk kopyalama ve yaklaşık saatlik denetimler için Android uygun ağ, pil ve depolama koşullarını bekler. Uygulama açık kalmak zorunda değildir. Her klasörde yalnız Wi-Fi kullanılır. İstersen **Mobil veriye izin ver** seçeneğini aç.
 
 - Yalnız bu klasördeki sesler eşitlenir. Alt klasörleri ayrı etkinleştir. Drive'a hiçbir şey yazılmaz.
@@ -57,6 +59,8 @@ Android dosya seçicisiyle yalnız seçtiğin dosya ve klasörlere erişim verir
 Play local music and authorized Google Drive folders in one library. Build playlists, rearrange upcoming tracks and download offline copies.
 
 ### 1.2.0 beta · Folder sync
+
+Beta 2 reuses matching manual downloads from the same account in place. **Checking** uses Drive metadata. New audio downloads are counted separately. A missing checksum prevents manual reuse. On Android 12 and newer, interrupted jobs show the system stop reason or code.
 
 **Folders → Drive folder → Folder actions → Auto sync → Enable**. Off by default for each folder. Android schedules the first copy and roughly hourly checks subject to connectivity, battery and storage constraints, even when the app is closed. Wi-Fi only unless you choose **Allow mobile data** for that folder.
 

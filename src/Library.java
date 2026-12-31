@@ -41,6 +41,7 @@ public class Library extends Application {
     } catch (JSONException ignored) {
     }
     Catalog.load();
+    Offline.migrateOwners();
     Offline.clean(this);
     DriveCache.clean(this);
     FolderSync.restore(this);

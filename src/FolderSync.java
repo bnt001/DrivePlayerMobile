@@ -171,7 +171,7 @@ public final class FolderSync extends JobService {
                   .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                   .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                   .build());
-        if (i == 0) j.setPeriodic(3600000);
+        if (i == 0) j.setPeriodic(3600000, 900000);
         if (s.schedule(j.build()) != JobScheduler.RESULT_SUCCESS) throw new IllegalStateException();
       }
     } catch (RuntimeException e) {
@@ -243,7 +243,7 @@ public final class FolderSync extends JobService {
                         : t(
                             "Tamamlanamadı. Ağı ve klasör erişimini kontrol et.",
                             "Incomplete. Check network and folder access.");
-            r.status(msg);
+            r.status(msg + " · " + r.count());
           }
           boolean again = retry;
           main.post(
@@ -254,15 +254,36 @@ public final class FolderSync extends JobService {
     return true;
   }
 
+  static String pauseReason(JobParameters p) {
+    int code = Build.VERSION.SDK_INT >= 31 ? p.getStopReason() : -1;
+    String why;
+    switch (code) {
+      case JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY:
+        why = t("Ağ koşulu değişti", "Network constraint changed");
+        break;
+      case JobParameters.STOP_REASON_TIMEOUT:
+        why = t("Android süre sınırı", "Android time limit");
+        break;
+      case JobParameters.STOP_REASON_QUOTA:
+        why = t("Android arka plan kotası", "Android background quota");
+        break;
+      case JobParameters.STOP_REASON_CONSTRAINT_STORAGE_NOT_LOW:
+        why = t("Depolama alanı az", "Low storage");
+        break;
+      default:
+        why =
+            t("Android işi durdurdu", "Android stopped the job")
+                + (code < 0 ? "" : " (" + code + ")");
+    }
+    return why + t(" · tekrar denenecek", " · will retry");
+  }
+
   public boolean onStopJob(JobParameters p) {
     Run r = running.remove(p.getJobId());
     if (r != null) {
       r.cancelled = true;
-      if (r.current())
-        prefs
-            .edit()
-            .putString("state/" + r.k, t("Duraklatıldı · tekrar denenecek", "Paused · will retry"))
-            .apply();
+      if (r.current() && !r.finished)
+        prefs.edit().putString("state/" + r.k, pauseReason(p) + " · " + r.count()).apply();
     }
     return r != null && r.current();
   }
@@ -274,7 +295,21 @@ public final class FolderSync extends JobService {
     final String k, owner, token;
     final Network net;
     final File root;
-    volatile boolean cancelled;
+    volatile boolean cancelled, finished;
+    volatile int completed, total, downloaded, reused;
+
+    String count() {
+      return completed + "/" + total;
+    }
+
+    String result() {
+      return t("Tamamlandı · ", "Complete · ")
+          + count()
+          + t(" · yeni indirme ", " · downloaded ")
+          + downloaded
+          + t(" · manuel ", " · manual ")
+          + reused;
+    }
 
     Run(Context c, String key, Network network) {
       this.c = c;
@@ -311,7 +346,7 @@ public final class FolderSync extends JobService {
     void status(String s) {
       main.post(
           () -> {
-            if (valid()) prefs.edit().putString("state/" + k, s).apply();
+            if (valid() && !finished) prefs.edit().putString("state/" + k, s).apply();
           });
     }
 
@@ -379,10 +414,51 @@ public final class FolderSync extends JobService {
       return f.getString("version") + "-" + f.getString("modifiedTime") + "-" + f.getLong("size");
     }
 
+    boolean matches(InputStream stream, JSONObject f) throws Exception {
+      try (InputStream in = stream) {
+        if (in == null) return false;
+        long size = f.getLong("size"), bytes = 0;
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+          if (!valid()) throw new InterruptedIOException();
+          if ((bytes += n) > size) return false;
+          md.update(buf, 0, n);
+        }
+        return bytes == size
+            && size > 0
+            && String.format(Locale.ROOT, "%032x", new java.math.BigInteger(1, md.digest()))
+                .equalsIgnoreCase(f.getString("md5Checksum"));
+      }
+    }
+
+    String manual(String id, JSONObject f) throws Exception {
+      if (!owner.equals(prefs.getString(Offline.OWNER + id, ""))
+          || !f.optString("md5Checksum").matches("(?i)[0-9a-f]{32}")) return null;
+      String locator = prefs.getString(Offline.PREFIX + id, "");
+      File privateFile = Offline.file(c, id);
+      Uri uri = Storage.copyUri(id);
+      if (privateFile == null && uri == null) return null;
+      if (privateFile != null && privateFile.length() != f.getLong("size")) return null;
+      try {
+        if (matches(
+            privateFile != null
+                ? new FileInputStream(privateFile)
+                : c.getContentResolver().openInputStream(uri),
+            f)) return locator;
+      } catch (IOException | SecurityException unreadable) {
+        check();
+      }
+      return null;
+    }
+
     void transfer(String id, JSONObject f, File dst) throws Exception {
       long length = f.getLong("size");
       if (length <= 0) throw new IOException();
-      if (dst.length() == length) return;
+      if (dst.length() == length && (!f.has("md5Checksum") || matches(new FileInputStream(dst), f)))
+        return;
+      status(t("İndiriliyor · tamamlanan ", "Downloading · completed ") + count());
       if (free() - RESERVE < length) throw new Space();
       File part = new File(root, "incoming.tmp");
       try {
@@ -412,6 +488,7 @@ public final class FolderSync extends JobService {
                     get(Drive.API + "/" + id.substring(6) + "?fields=version,modifiedTime,size"))))
           throw new IOException();
         if (!part.renameTo(dst)) throw new IOException();
+        downloaded++;
       } finally {
         part.delete();
       }
@@ -439,20 +516,31 @@ public final class FolderSync extends JobService {
       for (String id : prefs.getStringSet("members/" + k, Collections.emptySet()))
         keep.add(prefs.getString("copy/" + id, ""));
       clean(keep);
-      int i = 0;
+      total = rows.size();
+      completed = downloaded = reused = 0;
+      finished = false;
+      Map<String, String> borrowed = new HashMap<>();
       for (String id : rows.keySet()) {
         check();
-        File dst = new File(root, paths.get(id));
-        if (dst.length() != rows.get(id).getLong("size"))
-          status(t("İndiriliyor ", "Downloading ") + (i + 1) + " / " + rows.size());
-        transfer(id, rows.get(id), dst);
-        i++;
+        status(t("Denetleniyor · tamamlanan ", "Checking · completed ") + count());
+        String locator = manual(id, rows.get(id));
+        if (locator != null) {
+          borrowed.put(id, locator);
+          paths.put(id, "");
+          reused++;
+        } else transfer(id, rows.get(id), new File(root, paths.get(id)));
+        completed++;
       }
       check();
       FutureTask<Boolean> publish =
           new FutureTask<>(
               () -> {
                 if (!valid()) return false;
+                for (Map.Entry<String, String> ref : borrowed.entrySet()) {
+                  if (!ref.getValue().equals(prefs.getString(Offline.PREFIX + ref.getKey(), ""))
+                      || !owner.equals(prefs.getString(Offline.OWNER + ref.getKey(), "")))
+                    throw new IOException();
+                }
                 SharedPreferences.Editor e = prefs.edit();
                 for (String id : prefs.getStringSet("members/" + k, Collections.emptySet()))
                   if (!paths.containsKey(id)) {
@@ -464,24 +552,25 @@ public final class FolderSync extends JobService {
                     }
                   }
                 for (String id : rows.keySet()) {
-                  File file = new File(root, paths.get(id));
+
                   e.putString("source/" + id, k)
-                      .putString("copy/" + id, file.getName())
-                      .putLong("bytes/" + id, file.length());
+                      .putString("copy/" + id, paths.get(id))
+                      .putLong("bytes/" + id, rows.get(id).getLong("size"));
                 }
                 e.putStringSet("members/" + k, new HashSet<>(paths.keySet()))
                     .putLong("last/" + k, System.currentTimeMillis())
-                    .putString("state/" + k, t("Tamamlandı · ", "Complete · ") + paths.size())
+                    .putString("state/" + k, result())
                     .apply();
                 o.titles.putAll(names);
                 Catalog.attach(k, Catalog.folders.getOrDefault(k, "Drive"), names.keySet());
                 save(true);
+                finished = true;
                 return true;
               });
       if (Looper.myLooper() == Looper.getMainLooper()) publish.run();
       else main.post(publish);
       if (publish.get() && prefs.edit().commit()) {
-        for (String id : paths.keySet()) DriveCache.remove(c, owner, id);
+
         clean(new HashSet<>(paths.values()));
       }
     }

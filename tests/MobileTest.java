@@ -25,6 +25,88 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  @Test
+  public void existingFolderUsesVerifiedManualCopies() throws Exception {
+    Main m = syncSetup();
+    Mirror base = new Mirror(m);
+    java.util.Map<String, JSONObject> tracks = new java.util.LinkedHashMap<>();
+    java.util.Map<String, File> originals = new java.util.LinkedHashMap<>();
+    Offline.dir(m).mkdirs();
+    prefs.edit().remove("offlineOwnersBound").apply();
+    for (int i = 0; i < 44; i++) {
+      String id = "drive:s" + i;
+      File file = new File(Offline.dir(m), java.util.UUID.randomUUID().toString());
+      java.nio.file.Files.write(file.toPath(), new byte[3]);
+      originals.put(id, file);
+      prefs.edit().putString(Offline.PREFIX + id, file.getName()).apply();
+      tracks.put(
+          id,
+          new JSONObject(base.song.toString())
+              .put("id", "s" + i)
+              .put("md5Checksum", "693e9af84d3dfcc71e640e005bdc5e2e"));
+    }
+    Offline.migrateOwners();
+    m.section(4, folderKey);
+    m.sources.action.performClick();
+    clickItem(4);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    Mirror r =
+        new Mirror(m) {
+          @Override
+          java.util.Map<String, JSONObject> scan() {
+            return tracks;
+          }
+
+          @Override
+          InputStream media(String id) {
+            reads++;
+            return new ByteArrayInputStream(
+                new byte[shortRead ? 2 : tracks.get(id).optInt("size")]);
+          }
+
+          @Override
+          JSONObject get(String url) {
+            return tracks.get("drive:" + url.substring(Drive.API.length() + 1, url.indexOf('?')));
+          }
+        };
+    r.execute();
+    assertEquals(0, r.reads);
+    assertEquals(44, r.reused);
+    assertEquals(0, r.root.list().length);
+    assertTrue(prefs.getString("state/" + folderKey, "").contains("44/44"));
+    m.downloads.collect();
+    assertEquals(44, m.downloads.folders.get(folderKey).size());
+    tracks.put("drive:new", new JSONObject(base.song.toString()).put("id", "new"));
+    r.execute();
+    assertEquals(1, r.reads);
+    assertEquals(1, r.downloaded);
+    assertEquals(1, r.root.list().length);
+    r.execute();
+    assertEquals(1, r.reads);
+    java.nio.file.Files.write(originals.get("drive:s0").toPath(), new byte[] {1, 2, 3});
+    prefs.edit().putString(Offline.OWNER + "drive:s1", "other").apply();
+    tracks
+        .get("drive:s2")
+        .put("version", 2)
+        .put("size", 4)
+        .put("md5Checksum", "f1d3ff8443297732862df21dc4e57262");
+    r.shortRead = true;
+    assertThrows(IOException.class, r::execute);
+    assertTrue(FolderSync.local(m, "drive:new").exists());
+    assertTrue(originals.get("drive:s0").exists());
+    r.shortRead = false;
+
+    r.execute();
+    assertEquals(3, r.downloaded);
+    assertEquals(4, FolderSync.local(m, "drive:s2").length());
+    assertEquals(3, originals.get("drive:s2").length());
+    assertArrayEquals(
+        new byte[] {1, 2, 3}, java.nio.file.Files.readAllBytes(originals.get("drive:s0").toPath()));
+    FolderSync.stop(m, folderKey);
+    for (File f : originals.values()) assertTrue(f.exists());
+  }
+
   final String folderKey = "drive:demoFolder", trackId = "drive:demoAudio";
 
   Main syncSetup() {

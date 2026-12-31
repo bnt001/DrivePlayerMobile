@@ -19,6 +19,22 @@ final class Offline {
   static final long RESERVE = 32L * 1024 * 1024;
   static final String PREFIX = "offline/";
 
+  static final String OWNER = "offlineOwner/";
+
+  // Earlier releases supported one connected account and cleared Drive entries on disconnect.
+  // Bind only existing entries at upgrade, never infer ownership later from the active session.
+  static void migrateOwners() {
+    if (prefs.getBoolean("offlineOwnersBound", false)) return;
+    String active = Drive.user();
+    SharedPreferences.Editor edit = prefs.edit();
+    for (String key : prefs.getAll().keySet())
+      if (key.startsWith(PREFIX + "drive:")) {
+        String id = key.substring(PREFIX.length());
+        if (!prefs.contains(OWNER + id)) edit.putString(OWNER + id, active);
+      }
+    edit.putBoolean("offlineOwnersBound", true).apply();
+  }
+
   static File dir(Context c) {
     return new File(c.getFilesDir(), "audio");
   }
@@ -43,7 +59,7 @@ final class Offline {
 
   static void remove(Context c, String id) {
     File f = file(c, id);
-    prefs.edit().remove(PREFIX + id).apply();
+    prefs.edit().remove(PREFIX + id).remove(OWNER + id).apply();
     if (f != null) jobs.execute(() -> f.delete());
   }
 
@@ -193,7 +209,9 @@ final class Offline {
                   done.delete();
                   break;
                 }
-                prefs.edit().putString(PREFIX + id, locator).apply();
+                SharedPreferences.Editor entry = prefs.edit().putString(PREFIX + id, locator);
+                if (id.startsWith("drive:")) entry.putString(OWNER + id, account);
+                entry.apply();
               }
               added++;
             } catch (Exception e) {

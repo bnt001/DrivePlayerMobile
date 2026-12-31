@@ -4,6 +4,11 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.0-beta.2 · Android
+
+- **TR** — Eşitleme, aynı hesaba ait manuel indirmeleri Drive dosya kimliği, boyut ve güncel sağlama toplamıyla denetler. Eşleşen sesleri yeniden indirmez veya ikinci kez saklamaz. Yeni ya da değişmiş sesler ayrı kaydedilir. İlerleme, yeni indirme sayısı ve Android’in bildirdiği duraklama nedeni gösterilir.
+- **EN** — Sync checks manual downloads for the same account against the Drive file ID, size and current checksum. Matching audio is reused without a second download or copy. New or changed audio is stored separately. Progress, new download counts and Android stop reasons are displayed.
+
 ## 1.2.0-beta.1 · Android
 
 - **TR** — Drive klasörleri için isteğe bağlı, tek yönlü çevrimdışı eşitleme. Her klasörde Wi-Fi veya mobil veri, son başarı, şimdi eşitleme ve iptal denetimleri var. Eksik taramada önceki kopyalar korunur.

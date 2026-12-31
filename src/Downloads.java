@@ -34,7 +34,10 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
       final Set<String> manual = job;
       List<String> items = Catalog.members(k);
       items.removeIf(
-          id -> (!manual.contains(id) || !Offline.has(id)) && FolderSync.local(m, id) == null);
+          id ->
+              ((!manual.contains(id) && !k.equals(prefs.getString("source/" + id, "")))
+                      || !Offline.has(id))
+                  && FolderSync.local(m, id) == null);
       if (!items.isEmpty()) {
         folders.put(k, items);
         grouped.addAll(items);
