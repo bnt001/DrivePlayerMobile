@@ -351,6 +351,7 @@ final class Drive {
       explain(oauth());
       return;
     }
+    if (!pending.equals(user())) FolderSync.clear(m);
     if (!pending.equals(user())) DriveCache.clear(m);
     prefs.edit().putString("account", pending).apply();
     pending = null;
@@ -376,6 +377,7 @@ final class Drive {
                 m.stopService(new Intent(m, Audio.class));
                 o.current = "";
               }
+              FolderSync.clear(m);
               Offline.clear(m, true);
               prefs.edit().remove("account").apply();
               DriveCache.clear(m);
@@ -408,6 +410,11 @@ final class Drive {
   static class Expired extends IOException {}
 
   static HttpURLConnection open(Context c, String name, String url) throws Exception {
+    return open(c, name, url, null);
+  }
+
+  static HttpURLConnection open(Context c, String name, String url, android.net.Network net)
+      throws Exception {
     if (name.isEmpty() || !name.equals(user())) throw new Expired();
     AuthorizationClient client = Identity.getAuthorizationClient(c);
     for (int attempt = 0; attempt < 2; attempt++) {
@@ -417,7 +424,9 @@ final class Drive {
       if (auth.getGrantedScopes() == null || !auth.getGrantedScopes().contains(SCOPE))
         throw new Problem(scope());
       if (!url.startsWith(API)) throw new SecurityException();
-      HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+      HttpURLConnection h =
+          (HttpURLConnection)
+              (net == null ? new URL(url).openConnection() : net.openConnection(new URL(url)));
       h.setInstanceFollowRedirects(false);
       h.setConnectTimeout(15000);
       h.setReadTimeout(30000);

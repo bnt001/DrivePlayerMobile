@@ -25,6 +25,160 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  final String folderKey = "drive:demoFolder", trackId = "drive:demoAudio";
+
+  Main syncSetup() {
+    Main m = launch();
+    prefs.edit().putString("account", "fixture").apply();
+    o.titles.put(trackId, "Demo");
+    Catalog.attach(folderKey, "Sample", java.util.Collections.singleton(trackId));
+    save(true);
+    return m;
+  }
+
+  @Test
+  public void mirrorUi() {
+    Main m = syncSetup();
+    assertFalse(FolderSync.enabled(folderKey));
+    m.section(4, folderKey);
+    m.sources.action.performClick();
+    clickItem(4);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    assertTrue(FolderSync.enabled(folderKey));
+    prefs.edit().putString("state/" + folderKey, "Demo status").apply();
+    idle();
+    assertTrue(
+        ShadowAlertDialog.getLatestAlertDialog()
+            .getListView()
+            .getItemAtPosition(0)
+            .toString()
+            .contains("Demo status"));
+    android.app.job.JobScheduler js = m.getSystemService(android.app.job.JobScheduler.class);
+    int n = FolderSync.job(folderKey);
+    assertTrue(js.getPendingJob(n).isPersisted());
+    assertTrue(js.getPendingJob(n).isPeriodic());
+    assertTrue(
+        js.getPendingJob(n + 1)
+            .getRequiredNetwork()
+            .hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI));
+    clickItem(2);
+    assertTrue(prefs.getBoolean("mobile/" + folderKey, false));
+    clickItem(1);
+    assertEquals(n, FolderSync.job(folderKey));
+    js.cancel(n);
+    FolderSync.restore(m);
+    assertNotNull(js.getPendingJob(n));
+    clickItem(3);
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    assertFalse(FolderSync.enabled(folderKey));
+    assertNull(js.getPendingJob(n));
+    assertNull(js.getPendingJob(n + 1));
+  }
+
+  class Mirror extends FolderSync.Run {
+    JSONObject song;
+    int reads;
+    boolean shortRead, noSpace, partial, empty, lost;
+
+    Mirror(Main m) throws Exception {
+      super(m, folderKey, null);
+      song =
+          new JSONObject()
+              .put("id", "demoAudio")
+              .put("version", 1)
+              .put("modifiedTime", "a")
+              .put("size", 3)
+              .put("name", "Demo.mp3")
+              .put("capabilities", new JSONObject().put("canDownload", true));
+    }
+
+    @Override
+    void check() throws IOException {
+      if (!valid() || lost) throw new InterruptedIOException();
+    }
+
+    @Override
+    long free() {
+      return noSpace ? 0 : Long.MAX_VALUE;
+    }
+
+    @Override
+    JSONObject get(String url) throws Exception {
+      if (url.contains("trashed") && !url.contains("pageSize"))
+        return new JSONObject().put("trashed", false).put("mimeType", Drive.FOLDER);
+      if (url.contains("pageSize"))
+        return new JSONObject()
+            .put("incompleteSearch", partial)
+            .put("files", empty ? new JSONArray() : new JSONArray().put(song));
+      return song;
+    }
+
+    @Override
+    InputStream media(String id) {
+      reads++;
+      return new ByteArrayInputStream(new byte[shortRead ? 2 : 3]);
+    }
+  }
+
+  @Test
+  public void mirrorUpdates() throws Exception {
+    Main m = syncSetup();
+    FolderSync.start(m, folderKey, false);
+    Mirror r = new Mirror(m);
+    r.execute();
+    File first = FolderSync.local(m, trackId);
+    assertEquals(3, first.length());
+    r.execute();
+    assertEquals(1, r.reads);
+    r.song.put("version", 2).put("name", "New.mp3");
+    r.execute();
+    assertFalse(first.exists());
+    assertEquals("New", Catalog.title(trackId));
+    m.downloads.collect();
+    assertTrue(m.downloads.folders.get(folderKey).contains(trackId));
+    prefs.edit().putString("account", "other").apply();
+    assertNull(FolderSync.local(m, trackId));
+    assertFalse(r.valid());
+    prefs.edit().putString("account", "fixture").apply();
+    prefs.edit().putString(Offline.PREFIX + trackId, "manual").apply();
+    r.empty = true;
+    r.execute();
+    assertNull(FolderSync.local(m, trackId));
+    assertTrue(Offline.has(trackId));
+  }
+
+  @Test
+  public void mirrorFailures() throws Exception {
+    Main m = syncSetup();
+    FolderSync.start(m, folderKey, false);
+    Mirror r = new Mirror(m);
+    r.execute();
+    File old = FolderSync.local(m, trackId);
+    r.song.put("modifiedTime", "b");
+    r.shortRead = true;
+    assertThrows(IOException.class, r::execute);
+    assertFalse(new File(r.root, "incoming.tmp").exists());
+    r.shortRead = false;
+    r.noSpace = true;
+    assertThrows(FolderSync.Space.class, r::execute);
+    r.noSpace = false;
+    r.partial = true;
+    assertThrows(IOException.class, r::execute);
+    r.partial = false;
+    r.lost = true;
+    assertThrows(InterruptedIOException.class, r::execute);
+    r.lost = false;
+    r.cancelled = true;
+    assertThrows(InterruptedIOException.class, r::execute);
+    assertEquals(old, FolderSync.local(m, trackId));
+    assertTrue(old.exists());
+    Mirror stale = new Mirror(m);
+    FolderSync.start(m, folderKey, true);
+    assertFalse(stale.valid());
+  }
+
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   public void phaseDial() throws Exception {
@@ -1159,7 +1313,8 @@ public class MobileTest {
     m.sources.action.performClick();
     idle();
     AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
-    assertEquals(4, sheet.getListView().getCount());
+    assertEquals(5, sheet.getListView().getCount());
+    assertEquals(t("Otomatik eşitleme", "Auto sync"), sheet.getListView().getItemAtPosition(4));
     assertEquals(
         Gravity.BOTTOM, sheet.getWindow().getAttributes().gravity & Gravity.VERTICAL_GRAVITY_MASK);
     sheet.dismiss();

@@ -225,7 +225,8 @@ final class Portable {
           () -> {
             if (dialog != null && dialog.isShowing()) dialog.setMessage(status);
           });
-      File local = Offline.file(m, id);
+      File local = FolderSync.local(m, id);
+      if (local == null) local = Offline.file(m, id);
       HttpURLConnection h = null;
       try {
         InputStream input;

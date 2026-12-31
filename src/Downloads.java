@@ -30,9 +30,11 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
     Set<String> grouped = new HashSet<>();
     for (String k : Catalog.folders.keySet()) {
       Set<String> job = prefs.getStringSet(group(k), null);
-      if (job == null) continue;
+      if (job == null) job = Collections.emptySet();
+      final Set<String> manual = job;
       List<String> items = Catalog.members(k);
-      items.removeIf(id -> !job.contains(id) || !Offline.has(id));
+      items.removeIf(
+          id -> (!manual.contains(id) || !Offline.has(id)) && FolderSync.local(m, id) == null);
       if (!items.isEmpty()) {
         folders.put(k, items);
         grouped.addAll(items);
@@ -56,7 +58,7 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
               + "   ·   "
               + ids.size()
               + " / "
-              + prefs.getStringSet(group(k), Collections.emptySet()).size());
+              + Math.max(ids.size(), prefs.getStringSet(group(k), Collections.emptySet()).size()));
     }
     List<String> tracks = new ArrayList<>(single);
     m.shelf.menu(

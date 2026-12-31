@@ -177,6 +177,17 @@ public class Audio extends Service {
     worker.execute(
         () -> {
           if (!accepts(p)) return;
+          java.io.File synced = FolderSync.local(this, id);
+          if (synced != null)
+            try {
+              prepare(
+                  p,
+                  ParcelFileDescriptor.open(synced, ParcelFileDescriptor.MODE_READ_ONLY),
+                  0,
+                  synced.length());
+              return;
+            } catch (java.io.IOException ignored) {
+            }
           java.io.File local = Offline.file(this, id);
           if (local != null) {
             try {

@@ -90,6 +90,7 @@ final class Catalog {
   static void persist() {
     parents.keySet().retainAll(o.titles.keySet());
     Set<String> used = new HashSet<>(parents.values());
+    used.addAll(FolderSync.keys());
     folders.keySet().retainAll(used);
     layout.keySet().retainAll(folders.keySet());
     for (List<String> group : layout.values()) group.removeIf(id -> !o.titles.containsKey(id));

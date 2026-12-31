@@ -4,6 +4,11 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.0-beta.1 · Android
+
+- **TR** — Drive klasörleri için isteğe bağlı, tek yönlü çevrimdışı eşitleme. Her klasörde Wi-Fi veya mobil veri, son başarı, şimdi eşitleme ve iptal denetimleri var. Eksik taramada önceki kopyalar korunur.
+- **EN** — Optional one-way offline sync for Drive folders. Choose network policy, review last success, refresh or cancel per folder. Incomplete scans preserve previous copies.
+
 ## 1.1.0 · Android
 
 - **TR:** Drive parçaları tekrar dinlemek için cihazda geçici saklanır. Ayarlar → Müzik önbelleği bölümünde varsayılan 300 MB sınırı değiştirilebilir, kapatılabilir ve temizlenebilir. Sınır aşılınca en uzun süredir kullanılmayan parçalar kaldırılır. Önbellek temizlendiğinde çevrimdışı indirmeler korunur.

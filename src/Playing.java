@@ -93,7 +93,8 @@ final class Playing {
       Context app = getContext().getApplicationContext();
       worker.execute(
           () -> {
-            File saved = Offline.file(app, id);
+            File saved = FolderSync.local(app, id);
+            if (saved == null) saved = Offline.file(app, id);
             Uri external = Storage.copyUri(id);
             if (id.startsWith("drive:") && saved == null && external == null) return;
             MediaMetadataRetriever r = new MediaMetadataRetriever();

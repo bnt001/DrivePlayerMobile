@@ -190,6 +190,7 @@ final class Shelf {
                 t("Klasörü indir", "Download folder"),
                 t("Kaynağı yeniden adlandır", "Rename source folder"),
                 t("Klasörü yenile", "Refresh folder")));
+    if (key.startsWith("drive:")) labels.add(t("Otomatik eşitleme", "Auto sync"));
     menu(
         name,
         labels,
@@ -205,6 +206,7 @@ final class Shelf {
             Offline.start(m, ids);
           } else if (i == 3) refreshFolder(key);
           else if (i == 2) edit.rename(key);
+          else if (i == 4) FolderSync.show(m, key);
         });
   }
 

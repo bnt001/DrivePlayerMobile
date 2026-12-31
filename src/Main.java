@@ -481,6 +481,7 @@ public class Main extends Activity {
                 } catch (SecurityException ignored) {
                 }
               o.current = "";
+              FolderSync.clear(this);
               Offline.clear(this, false);
               DriveCache.clear(this);
               Catalog.lists.clear();
@@ -833,7 +834,10 @@ public class Main extends Activity {
       };
 
   boolean unavailable(String id) {
-    return downloads.offline && id.startsWith("drive:") && !Offline.has(id);
+    return downloads.offline
+        && id.startsWith("drive:")
+        && !Offline.has(id)
+        && FolderSync.local(this, id) == null;
   }
 
   void refreshList() {
