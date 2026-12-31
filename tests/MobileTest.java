@@ -25,6 +25,77 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  ImageButton downloadRow(Main m) {
+    ViewGroup row = (ViewGroup) m.adapter.getView(m.visible.indexOf(trackId), null, m.list);
+    return (ImageButton) row.getChildAt(5);
+  }
+
+  @Test
+  public void syncedBadgeAfterBackgroundPublish() throws Exception {
+    Main m = syncSetup();
+    m.section(4, folderKey);
+    FolderSync.start(m, folderKey, false);
+    o.current = trackId;
+    save(true);
+    m.title.performClick();
+    settle();
+    assertFalse(m.playing.download.isActivated());
+    Mirror r = new Mirror(m);
+    r.execute();
+    idle();
+    File file = FolderSync.local(m, trackId);
+    assertTrue(m.playing.download.isActivated());
+    assertTrue(m.subtitle.getText().toString().startsWith("↓"));
+    assertTrue(downloadRow(m).isActivated());
+    assertTrue(downloadRow(m).getContentDescription().toString().contains("Otomatik eşitleme"));
+    m.downloads.offline = true;
+    assertFalse(m.unavailable(trackId));
+    m.playing.download.performClick();
+    idle();
+    AlertDialog info = ShadowAlertDialog.getLatestAlertDialog();
+    assertTrue(find(content(info), "Bu parça otomatik") != null);
+    info.getButton(-1).performClick();
+    idle();
+    assertFalse(Offline.has(trackId));
+    assertTrue(file.exists());
+    prefs.edit().putString("account", "different").apply();
+    m.refreshList();
+    assertFalse(downloadRow(m).isActivated());
+    assertFalse(m.playing.download.isActivated());
+    prefs.edit().putString("account", "fixture").apply();
+    java.nio.file.Files.write(file.toPath(), new byte[] {1});
+    assertFalse(downloadRow(m).isActivated());
+    assertTrue(m.unavailable(trackId));
+    file.delete();
+    m.refreshList();
+    assertFalse(m.playing.download.isActivated());
+  }
+
+  @Test
+  public void deletingManualKeepsSyncBadge() throws Exception {
+    Main m = syncSetup();
+    m.section(4, folderKey);
+    FolderSync.start(m, folderKey, false);
+    new Mirror(m).execute();
+    Offline.dir(m).mkdirs();
+    File manual = new File(Offline.dir(m), java.util.UUID.randomUUID().toString());
+    java.nio.file.Files.write(manual.toPath(), new byte[] {1});
+    prefs
+        .edit()
+        .putString(Offline.PREFIX + trackId, manual.getName())
+        .putString(Offline.OWNER + trackId, Drive.user())
+        .apply();
+    downloadRow(m).performClick();
+    idle();
+    ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();
+    idle();
+    assertFalse(Offline.has(trackId));
+    assertTrue(downloadRow(m).isActivated());
+    assertNotNull(FolderSync.local(m, trackId));
+    FolderSync.stop(m, folderKey);
+    assertFalse(downloadRow(m).isActivated());
+  }
+
   @Test
   public void existingFolderUsesVerifiedManualCopies() throws Exception {
     Main m = syncSetup();

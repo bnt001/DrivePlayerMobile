@@ -48,6 +48,28 @@ final class Offline {
     return prefs.contains(PREFIX + id);
   }
 
+  // Ownership stays separate: only explicit downloads may be deleted by the track action.
+  static boolean manual(Context c, String id) {
+    if (!has(id)) return false;
+    if (!id.startsWith("drive:")) return true;
+    if (!Drive.user().equals(prefs.getString(OWNER + id, ""))) return false;
+    File f = file(c, id);
+    if (f == null) return Storage.copyUri(id) != null;
+    return f.isFile() && f.canRead() && f.length() > 0;
+  }
+
+  static boolean available(Context c, String id) {
+    return manual(c, id) || FolderSync.local(c, id) != null;
+  }
+
+  static String label(Context c, String id) {
+    if (manual(c, id))
+      return t("İndirildi · Manuel kopyayı sil", "Downloaded · Remove manual copy");
+    return FolderSync.local(c, id) != null
+        ? t("İndirildi · Otomatik eşitleme", "Downloaded · Auto sync")
+        : t("Çevrimdışı indir", "Save offline");
+  }
+
   static void move(String old, String id) {
     if (!old.equals(id) && has(old))
       prefs

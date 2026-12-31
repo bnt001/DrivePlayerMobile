@@ -4,6 +4,11 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.0-beta.3 · Android
+
+- **TR** — Otomatik eşitlemeyle indirilen parçaların indirme işareti liste ve oynatıcılarda düzeltildi. Manuel kopya silindiğinde eşitlenmiş kopya varsa işaret kalır.
+- **EN** — Fixed download indicators for synced tracks across the list and players. Removing a manual copy keeps the indicator when a synced copy remains.
+
 ## 1.2.0-beta.2 · Android
 
 - **TR** — Eşitleme, aynı hesaba ait manuel indirmeleri Drive dosya kimliği, boyut ve güncel sağlama toplamıyla denetler. Eşleşen sesleri yeniden indirmez veya ikinci kez saklamaz. Yeni ya da değişmiş sesler ayrı kaydedilir. İlerleme, yeni indirme sayısı ve Android’in bildirdiği duraklama nedeni gösterilir.

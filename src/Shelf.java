@@ -99,9 +99,7 @@ final class Shelf {
             Arrays.asList(
                 t("＋ Yeni çalma listesi", "＋ New playlist"),
                 t("Sıraya ekle", "Add to queue"),
-                Offline.has(id)
-                    ? t("Çevrimdışı kopyayı sil", "Delete offline copy")
-                    : t("Çevrimdışı indir", "Save offline"),
+                Offline.label(m, id),
                 t("Klasöre git", "Open folder")));
     for (String key : keys) options.add("♫  " + key);
     menu(
@@ -128,7 +126,21 @@ final class Shelf {
   }
 
   void download(String id) {
-    if (!Offline.has(id)) {
+    boolean synced = FolderSync.local(m, id) != null;
+    if (!Offline.manual(m, id) && synced) {
+      new Sheet(m)
+          .setTitle(title(id))
+          .setMessage(
+              t(
+                  "Bu parça otomatik eşitlemeyle indirildi. Çevrimdışı dinleyebilirsin. Kopyayı"
+                      + " klasörün eşitleme ayarı yönetir.",
+                  "Downloaded by auto sync and available offline. This copy is managed by the"
+                      + " folder's sync setting."))
+          .setPositiveButton(android.R.string.ok, null)
+          .show();
+      return;
+    }
+    if (!Offline.manual(m, id)) {
       Offline.start(m, Collections.singletonList(id));
       return;
     }
@@ -136,8 +148,12 @@ final class Shelf {
         .setTitle(title(id))
         .setMessage(
             t(
-                "Yalnızca indirilen kopya bulunduğu konumdan silinsin mi?",
-                "Delete only the app's offline copy?"))
+                synced
+                    ? "Manuel kopya silinsin mi? Eşitleme kopyası kalacak."
+                    : "Yalnızca indirilen kopya bulunduğu konumdan silinsin mi?",
+                synced
+                    ? "Delete the manual copy? The synced copy will remain."
+                    : "Delete only the app's offline copy?"))
         .setPositiveButton(
             t("Sil", "Delete"),
             (d, i) -> {

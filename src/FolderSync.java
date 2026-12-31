@@ -43,7 +43,15 @@ public final class FolderSync extends JobService {
     String file = prefs.getString("copy/" + id, "");
     if (file.isEmpty()) return null;
     File f = new File(dir(c, job(k)), file);
-    return f.length() > 0 && f.length() == prefs.getLong("bytes/" + id, -1) ? f : null;
+    long size = f.length();
+    long verified = prefs.getLong("verifiedTime/" + id, 0);
+    return size > 0
+            && size == prefs.getLong("bytes/" + id, -1)
+            && f.isFile()
+            && f.canRead()
+            && (verified == 0 || f.lastModified() == verified)
+        ? f
+        : null;
   }
 
   static void show(Main m, String k) {
@@ -191,7 +199,10 @@ public final class FolderSync extends JobService {
 
   static void forget(SharedPreferences.Editor e, String k, String id) {
     if (k.equals(prefs.getString("source/" + id, "")))
-      e.remove("copy/" + id).remove("source/" + id).remove("bytes/" + id);
+      e.remove("copy/" + id)
+          .remove("source/" + id)
+          .remove("bytes/" + id)
+          .remove("verifiedTime/" + id);
   }
 
   static void stop(Context c, String k) {
@@ -555,7 +566,12 @@ public final class FolderSync extends JobService {
 
                   e.putString("source/" + id, k)
                       .putString("copy/" + id, paths.get(id))
-                      .putLong("bytes/" + id, rows.get(id).getLong("size"));
+                      .putLong("bytes/" + id, rows.get(id).getLong("size"))
+                      .putLong(
+                          "verifiedTime/" + id,
+                          borrowed.containsKey(id)
+                              ? 0
+                              : new File(root, paths.get(id)).lastModified());
                 }
                 e.putStringSet("members/" + k, new HashSet<>(paths.keySet()))
                     .putLong("last/" + k, System.currentTimeMillis())

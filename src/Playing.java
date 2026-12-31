@@ -653,14 +653,9 @@ final class Playing {
     toggle.setImageResource(
         Audio.live != null && Audio.live.playing ? R.drawable.pause : R.drawable.start);
     toggle.setContentDescription(m.play.getContentDescription());
-    boolean saved = Offline.has(shown);
+    boolean saved = Offline.available(m, shown);
     m.mode(
-        download,
-        saved ? R.drawable.saved : R.drawable.download,
-        false,
-        saved
-            ? t("İndirildi · Kopyayı sil", "Downloaded · Remove copy")
-            : t("Çevrimdışı indir", "Save offline"));
+        download, saved ? R.drawable.saved : R.drawable.download, false, Offline.label(m, shown));
     download.setActivated(saved);
     if (saved) download.setColorFilter(m.accent);
     tick();

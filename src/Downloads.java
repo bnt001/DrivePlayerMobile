@@ -36,7 +36,7 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
       items.removeIf(
           id ->
               ((!manual.contains(id) && !k.equals(prefs.getString("source/" + id, "")))
-                      || !Offline.has(id))
+                      || !Offline.manual(m, id))
                   && FolderSync.local(m, id) == null);
       if (!items.isEmpty()) {
         folders.put(k, items);
@@ -44,7 +44,7 @@ final class Downloads extends ConnectivityManager.NetworkCallback {
       }
     }
     for (String id : o.titles.keySet())
-      if (Offline.has(id) && !grouped.contains(id)) single.add(id);
+      if (Offline.manual(m, id) && !grouped.contains(id)) single.add(id);
   }
 
   void show() {

@@ -762,13 +762,11 @@ public class Main extends Activity {
           if (handle.getVisibility() == View.VISIBLE) new Arrange(Main.this, id).bind(handle);
           TextView track = (TextView) name.getChildAt(0), detail = (TextView) name.getChildAt(1);
           ImageButton dl = (ImageButton) r.getChildAt(5);
-          boolean saved = Offline.has(id);
+          boolean saved = Offline.available(Main.this, id);
+          dl.setActivated(saved);
           dl.setImageResource(saved ? R.drawable.saved : R.drawable.download);
           dl.setColorFilter(saved ? accent : muted);
-          dl.setContentDescription(
-              (saved ? t("İndirildi", "Downloaded") : t("İndir", "Download"))
-                  + " · "
-                  + Catalog.title(id));
+          dl.setContentDescription(Offline.label(Main.this, id) + " · " + Catalog.title(id));
           dl.setOnClickListener(v -> shelf.download(id));
           boolean current = id.equals(o.current);
           if (frost) r.setBackground(round(current ? 0xdd424246 : 0xad101012));
@@ -834,10 +832,7 @@ public class Main extends Activity {
       };
 
   boolean unavailable(String id) {
-    return downloads.offline
-        && id.startsWith("drive:")
-        && !Offline.has(id)
-        && FolderSync.local(this, id) == null;
+    return downloads.offline && id.startsWith("drive:") && !Offline.available(this, id);
   }
 
   void refreshList() {
@@ -894,7 +889,9 @@ public class Main extends Activity {
     miniCover.bind(has ? o.current : "");
     title.setText(has ? Catalog.title(o.current) : "");
     subtitle.setText(
-        has ? (Offline.has(o.current) ? "↓  " : "") + Catalog.folderName(o.current) : "");
+        has
+            ? (Offline.available(this, o.current) ? "↓  " : "") + Catalog.folderName(o.current)
+            : "");
     if (!car.shown
         && title.isShown()
         && !lastTitle.isEmpty()
