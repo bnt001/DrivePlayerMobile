@@ -4,6 +4,14 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.1-beta.2 · Android
+
+### Türkçe
+Araç modunda **Ekranı açık tut** anahtarının yerini küçük bir TV düğmesi aldı. Beyaz ekran ve ışınlar ayarın açık olduğunu, boş çerçeve kapalı olduğunu gösterir. Önceki tercihin korunur. İlk kullanımda açıktır.
+
+### English
+In car mode, tap the small TV between shuffle and repeat to toggle **Keep screen on**. A white screen with rays means on. An empty outline means off. Your existing choice is preserved. The default is on.
+
 ## 1.2.1-beta.1 · Android
 
 ### Türkçe

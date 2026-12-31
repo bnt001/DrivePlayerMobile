@@ -27,6 +27,36 @@ import org.robolectric.shadows.*;
 public class MobileTest {
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w320dp-h640dp-xhdpi")
+  public void screenButtonContrast() throws Exception {
+    Main m = launch();
+    for (boolean dark : new boolean[] {true, false}) {
+      english = !dark;
+      prefs.edit().putBoolean("oled", dark).apply();
+      m.render();
+      if (!dark) m.panel = Color.rgb(232, 232, 232);
+      m.carButton.performClick();
+      settle();
+      CheckBox b = m.car.keep;
+      assertEquals(dark ? "Ekranı açık tut" : "Keep screen on", b.getContentDescription());
+      assertTrue(b.getText().length() == 0);
+      for (boolean on : new boolean[] {true, false}) {
+        if (b.isChecked() != on) b.performClick();
+        render(m.car.screen, "screen-" + (dark ? "oled" : "light") + (on ? "-on" : "-off"));
+        assertTrue(b.getWidth() >= m.dp(48) && b.getHeight() >= m.dp(48));
+        assertEquals(on, m.car.screen.getKeepScreenOn());
+        Bitmap bitmap = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        b.draw(new Canvas(bitmap));
+        assertEquals(
+            on ? Color.WHITE : m.panel, bitmap.getPixel(b.getWidth() / 2, b.getHeight() / 2));
+      }
+      m.car.exit.performClick();
+      settle();
+    }
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
   @Config(qualifiers = "w360dp-h760dp-xhdpi")
   public void keepScreenOnlyWhileDrivingInForeground() throws Exception {
     var ctl = Robolectric.buildActivity(Main.class).setup();
@@ -121,6 +151,7 @@ public class MobileTest {
       a.onTaskRemoved(new Intent());
       assertFalse(CarMediaButton.eligible());
     } finally {
+      prefs.edit().remove(CarLink.KEY).apply();
       ctl.destroy();
     }
   }

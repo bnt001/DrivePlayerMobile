@@ -15,7 +15,49 @@ final class CarScreen {
   ImageButton play, previous, next;
   ImageButton shuffle, repeat;
   boolean shown;
-  Switch keep;
+  CheckBox keep;
+
+  final class ScreenButton extends CheckBox {
+    private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float[] rays = {
+      -8, -10, -10, -13, 0, -11, 0, -15, 8, -10, 10, -13, -14, -6, -17, -8, 14, -6, 17, -8, -14, 1,
+      -18, 1, 14, 1, 18, 1
+    };
+
+    ScreenButton() {
+      super(CarScreen.this.m);
+      setButtonDrawable(null);
+      setBackground(m.round(m.panel));
+      setContentDescription(t("Ekranı açık tut", "Keep screen on"));
+      setMinHeight(m.dp(48));
+      setMinWidth(m.dp(48));
+      pen.setStrokeCap(Paint.Cap.ROUND);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      int state = canvas.save();
+      canvas.translate(getWidth() / 2f, getHeight() / 2f + m.dp(2));
+      float scale = getResources().getDisplayMetrics().density;
+      canvas.scale(scale, scale);
+      boolean bright = Color.luminance(m.panel) > .18f;
+      pen.setStyle(Paint.Style.STROKE);
+      pen.setStrokeWidth(1.8f);
+      pen.setColor(bright ? Color.BLACK : Color.WHITE);
+      canvas.drawLine(0, 6, 0, 10, pen);
+      canvas.drawLine(-5, 10, 5, 10, pen);
+      if (isChecked()) {
+        canvas.drawLines(rays, pen);
+        pen.setStyle(Paint.Style.FILL);
+        pen.setColor(Color.WHITE);
+        canvas.drawRoundRect(-11, -7, 11, 6, 2.4f, 2.4f, pen);
+      }
+      pen.setColor(bright ? Color.BLACK : Color.WHITE);
+      pen.setStyle(Paint.Style.STROKE);
+      canvas.drawRoundRect(-11, -7, 11, 6, 2.4f, 2.4f, pen);
+      canvas.restoreToCount(state);
+    }
+  }
 
   // The car view moves between the activity and full-player dialog. Let Android
   // apply FLAG_KEEP_SCREEN_ON only to the window currently hosting this view.
@@ -519,22 +561,16 @@ final class CarScreen {
     next.setContentDescription(t("Sonraki", "Next"));
     LinearLayout modes = row(shortScreen ? 52 : 68);
     shuffle = modeButton(modes, () -> m.shuffle.performClick());
-    keep = new Switch(m);
-    keep.setText(t("Ekranı açık tut", "Keep screen on"));
-    keep.setTextColor(Color.WHITE);
-    keep.setTextSize(14);
-    keep.setMaxLines(2);
-    keep.setGravity(Gravity.CENTER_VERTICAL);
-    keep.setSwitchPadding(m.dp(6));
-    keep.setPadding(m.dp(10), 0, m.dp(10), 0);
-    keep.setBackground(m.round(m.panel));
+    keep = new ScreenButton();
     keep.setChecked(prefs.getBoolean("carKeepScreen", true));
     keep.setOnCheckedChangeListener(
         (v, on) -> {
           prefs.edit().putBoolean("carKeepScreen", on).apply();
           applyScreenPolicy();
         });
-    modes.addView(keep, new LinearLayout.LayoutParams(0, -1, 2.5f));
+    LinearLayout.LayoutParams keepLayout = new LinearLayout.LayoutParams(m.dp(64), -1);
+    keepLayout.setMargins(m.dp(4), 0, m.dp(4), 0);
+    modes.addView(keep, keepLayout);
     repeat = modeButton(modes, () -> m.repeat.performClick());
     m.host.addView(screen, -1, -1);
   }
