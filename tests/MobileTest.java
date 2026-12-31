@@ -1367,6 +1367,9 @@ public class MobileTest {
     assertEquals("v0.2.1", Updates.latest(data, "0.2.0", false).getString("tag_name"));
     assertEquals("v0.3.0", Updates.latest(data, "0.2.0", true).getString("tag_name"));
     assertTrue(Updates.newer("v1.1.0", "1.0.0"));
+    assertTrue(Updates.newer("v1.2.0", "1.1.0"));
+    assertTrue(Updates.newer("v1.2.0", "1.2.0-beta.3"));
+    assertFalse(Updates.newer("v1.2.0", "1.2.0"));
     assertEquals("a".repeat(64), Updates.checksum("APK SHA-256 " + "a".repeat(64)));
     assertThrows(IOException.class, () -> Updates.checksum("bad"));
   }

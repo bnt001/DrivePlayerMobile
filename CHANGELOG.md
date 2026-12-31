@@ -4,6 +4,28 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.0 · Android
+
+### Türkçe
+
+Drive klasöründeki yeni ve değişen şarkıları çevrimdışı dinlemek için **Klasörler → Drive klasörü → Klasör işlemleri → Otomatik eşitleme → Etkinleştir** yolunu izle.
+
+- Eşitleme her klasörde başlangıçta kapalıdır. Varsayılan bağlantı Wi-Fi. Android, pil ve ağ koşullarına göre yaklaşık saatte bir kontrol planlar. İstersen **Şimdi eşitle** seçeneğini kullan.
+- Aynı hesaptaki doğrulanmış manuel indirmeler yeniden kullanılabilir. ✓ işareti çevrimdışı erişimi gösterir. Eşitlemeyi kapattığında manuel indirmeler korunur.
+- Eşitleme yalnız Drive’dan telefona çalışır. Eşitleme kopyaları 300 MB müzik önbelleğinin dışındadır.
+
+Mevcut uygulamayı kaldırmadan güncelle. Google OAuth doğrulaması henüz tamamlanmadı. Drive erişimi her hesapta kullanılamayabilir.
+
+### English
+
+To keep new and updated music available offline, open **Folders → Drive folder → Folder actions → Auto sync → Enable**.
+
+- Sync is off by default for each folder and uses Wi-Fi unless you opt into mobile data. Android schedules checks roughly hourly, subject to battery and network conditions. Choose **Sync now** to request a check.
+- Verified manual downloads from the same account can be reused. A ✓ marks songs available offline. Turning off sync keeps manual downloads.
+- Sync works one way from Drive to your phone. Synced copies are separate from the 300 MB music cache.
+
+Update without uninstalling. Google OAuth verification is still pending. Drive access may be unavailable for some accounts.
+
 ## 1.2.0-beta.3 · Android
 
 - **TR** — Otomatik eşitlemeyle indirilen parçaların indirme işareti liste ve oynatıcılarda düzeltildi. Manuel kopya silindiğinde eşitlenmiş kopya varsa işaret kalır.

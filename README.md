@@ -2,7 +2,7 @@
 
 # Drive Player Mobile
 
-[**1.1.0 APK indir / Download APK**](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v1.1.0/release/DrivePlayerMobile.apk) · [1.1.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v1.1.0)
+[**1.2.0 APK indir / Download APK**](https://raw.githubusercontent.com/bnt001/DrivePlayerMobile/v1.2.0/release/DrivePlayerMobile.apk) · [1.2.0](https://github.com/bnt001/DrivePlayerMobile/releases/tag/v1.2.0)
 
 **Android 10+ · Türkçe / English · MIT**
 
@@ -16,18 +16,18 @@
 
 Telefonundaki müzikleri ve erişim iznin olan Drive klasörlerini tek kitaplıkta dinle. Listeler oluştur, sıradaki parçaları düzenle ve çevrimdışı dinlemek için kopyalar indir.
 
-### 1.2.0 beta · Klasör eşitleme
+### 1.2.0 · Klasör eşitleme
 
-Beta 2’de aynı hesaptaki manuel indirmeler, Drive’daki güncel içerikle eşleşirse yerinde kullanılır. **Denetleniyor** sırasında Drive dosya bilgileri alınır. Yeni ses indirmelerinin sayısı sonuçta ayrıca gösterilir. Sağlama toplamı yoksa manuel kopyaya güvenilmez. Android 12 ve üzerinde iş durursa sistemin verdiği neden veya kod gösterilir.
+Aynı hesaptaki manuel indirmeler, Drive’daki güncel içerikle eşleşirse yerinde kullanılır. **Denetleniyor** sırasında Drive dosya bilgileri alınır. Yeni ses indirmelerinin sayısı sonuçta ayrıca gösterilir. Sağlama toplamı yoksa manuel kopyaya güvenilmez. Android 12 ve üzerinde iş durursa sistemin verdiği neden veya kod gösterilir.
 
 **Klasörler → Drive klasörü → Klasör işlemleri → Otomatik eşitleme → Etkinleştir**. Başlangıçta her klasörde kapalıdır. İlk kopyalama ve yaklaşık saatlik denetimler için Android uygun ağ, pil ve depolama koşullarını bekler. Uygulama açık kalmak zorunda değildir. Her klasörde yalnız Wi-Fi kullanılır. İstersen **Mobil veriye izin ver** seçeneğini aç.
 
 - Yalnız bu klasördeki sesler eşitlenir. Alt klasörleri ayrı etkinleştir. Drive'a hiçbir şey yazılmaz.
 - Durum satırına dokunarak son başarıyı ve varsa hatayı yenile. **Şimdi eşitle** yeni kontrol planlar. **İptal et ve kapat** yalnız eşitleme kopyalarını kaldırır.
 - **İndirilenler → İndirilen klasörler** üzerinden çevrimdışı dinle. Özel kopyalar 300 MB sınırının dışındadır. Yeni bir sürüm alınırken eski ve yeni dosyalar için birlikte alan gerekir.
-- Google'ın herkese açık OAuth doğrulaması tamamlanmadı. Beta gerçek Drive hesabı ve telefonda doğrulanmayı bekliyor. Yukarıdaki 1.1.0 bağlantısı kararlı sürümdür.
+- Liste ve oynatıcıdaki ✓ simgesi, parçanın çevrimdışı dinlenebildiğini gösterir. Simgeye dokunarak kopyanın nasıl yönetildiğini görebilirsin.
 
-**1.1.0** Google Drive erişimi hesap politikalarına ve Google doğrulamasına bağlıdır. Tüm hesaplarda erişim doğrulanmadı. Yerel müzikler için Google hesabı gerekmez.
+**Google Drive** için herkese açık OAuth doğrulaması henüz tamamlanmadı. Erişim hesap politikalarına bağlıdır. Yerel müzikler için Google hesabı gerekmez.
 
 ### Tekrar dinlerken daha az veri
 
@@ -58,18 +58,18 @@ Android dosya seçicisiyle yalnız seçtiğin dosya ve klasörlere erişim verir
 
 Play local music and authorized Google Drive folders in one library. Build playlists, rearrange upcoming tracks and download offline copies.
 
-### 1.2.0 beta · Folder sync
+### 1.2.0 · Folder sync
 
-Beta 2 reuses matching manual downloads from the same account in place. **Checking** uses Drive metadata. New audio downloads are counted separately. A missing checksum prevents manual reuse. On Android 12 and newer, interrupted jobs show the system stop reason or code.
+The app reuses matching manual downloads from the same account in place. **Checking** uses Drive metadata. New audio downloads are counted separately. A missing checksum prevents manual reuse. On Android 12 and newer, interrupted jobs show the system stop reason or code.
 
 **Folders → Drive folder → Folder actions → Auto sync → Enable**. Off by default for each folder. Android schedules the first copy and roughly hourly checks subject to connectivity, battery and storage constraints, even when the app is closed. Wi-Fi only unless you choose **Allow mobile data** for that folder.
 
 - Only direct audio files are included. Enable subfolders separately. Sync never writes to Drive.
 - Tap the status row to refresh the last success and any error. **Sync now** schedules a check. **Cancel and turn off** removes only sync copies.
 - Listen offline in **Downloads → Downloaded folders**. Private copies are outside the 300 MB cache limit. Leave room for both old and new revisions during updates.
-- Public Google OAuth verification is pending. Real account and phone tests are still needed. The 1.1.0 link above is the stable version.
+- A ✓ in the library and player means the song is available offline. Tap it to see how the copy is managed.
 
-**1.1.0** Drive access depends on account policies and Google verification. Access for all accounts has not been confirmed. Local playback requires no Google account.
+**Google Drive** access depends on account policies. Public Google OAuth verification is pending. Local playback requires no Google account.
 
 ### Use less data on replay
 
