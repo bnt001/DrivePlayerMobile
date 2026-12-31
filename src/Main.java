@@ -933,6 +933,20 @@ public class Main extends Activity {
         }
       };
 
+  boolean foreground;
+
+  protected void onResume() {
+    super.onResume();
+    foreground = true;
+    car.applyScreenPolicy();
+  }
+
+  protected void onPause() {
+    foreground = false;
+    car.applyScreenPolicy();
+    super.onPause();
+  }
+
   protected void onStart() {
     super.onStart();
     downloads.watch(true);

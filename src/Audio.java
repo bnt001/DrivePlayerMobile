@@ -14,6 +14,16 @@ import android.widget.Toast;
 public class Audio extends Service {
   static Audio live;
   boolean dismissed;
+  int restoreMs;
+
+  void rememberCarPosition(int ms) {
+    prefs.edit().putString("carResumeTrack", o.current).putInt("carResumeMs", ms).apply();
+  }
+
+  void forgetCarPosition() {
+    prefs.edit().remove("carResumeTrack").remove("carResumeMs").apply();
+  }
+
   final java.util.Map<MediaPlayer, MediaArt> artwork = new java.util.WeakHashMap<>();
   android.graphics.Bitmap placeholder;
   String placeholderId = "";
@@ -25,6 +35,7 @@ public class Audio extends Service {
 
   public void onTaskRemoved(Intent root) {
     dismissed = true;
+    forgetCarPosition();
     clear();
     session.setActive(false);
     session.setCallback(null);
@@ -77,6 +88,7 @@ public class Audio extends Service {
     getSystemService(NotificationManager.class)
         .createNotificationChannel(new NotificationChannel("audio", "Drive Player", 2));
     session = new MediaSession(this, "Drive Player");
+    CarMediaButton.register(this, session);
     session.setCallback(
         new MediaSession.Callback() {
           public void onPlay() {
@@ -88,6 +100,7 @@ public class Audio extends Service {
           }
 
           public void onStop() {
+            forgetCarPosition();
             stopSelf();
           }
 
@@ -109,6 +122,16 @@ public class Audio extends Service {
   public int onStartCommand(Intent i, int flags, int id) {
     if (dismissed || i == null) return START_NOT_STICKY;
     String action = i.getAction();
+    if ("carResume".equals(action)) {
+      if (!CarMediaButton.eligible() || !CarMediaButton.selectedOutput(this)) {
+        if (player == null) stopSelf();
+        return START_NOT_STICKY;
+      }
+      if (player == null) restoreMs = prefs.getInt("carResumeMs", 0);
+      resume();
+      return START_NOT_STICKY;
+    }
+    restoreMs = 0;
     if ("open".equals(action)) {
       o.current = i.getStringExtra("id");
       o.history.clear();
@@ -124,6 +147,7 @@ public class Audio extends Service {
   void step(int d, boolean automatic) {
     String id = o.step(d, automatic);
     if (id == null) {
+      forgetCarPosition();
       stopSelf();
       return;
     }
@@ -155,6 +179,8 @@ public class Audio extends Service {
         m -> {
           if (m == player) {
             ready = true;
+            if (restoreMs > 0 && restoreMs < m.getDuration()) m.seekTo(restoreMs);
+            restoreMs = 0;
             resume();
           }
         });
@@ -163,7 +189,10 @@ public class Audio extends Service {
           if (m == player) {
             if (mix.promote()) return;
             if (prefs.getBoolean("autoplay", true)) step(1, true);
-            else stopSelf();
+            else {
+              forgetCarPosition();
+              stopSelf();
+            }
           }
         });
     p.setOnErrorListener(
@@ -332,6 +361,7 @@ public class Audio extends Service {
     }
     player.start();
     playing = true;
+    rememberCarPosition(0);
     mix.sync();
     update();
   }
@@ -344,6 +374,7 @@ public class Audio extends Service {
     }
     if (playing) {
       player.pause();
+      rememberCarPosition(player.getCurrentPosition());
       playing = false;
       manager.abandonAudioFocusRequest(focus);
       update();

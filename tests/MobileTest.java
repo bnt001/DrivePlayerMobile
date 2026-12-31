@@ -25,6 +25,106 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(qualifiers = "w360dp-h760dp-xhdpi")
+  public void keepScreenOnlyWhileDrivingInForeground() throws Exception {
+    var ctl = Robolectric.buildActivity(Main.class).setup();
+    Main m = ctl.get();
+    assertFalse(prefs.contains("carKeepScreen"));
+    m.carButton.performClick();
+    idle();
+    settle();
+    assertTrue(m.car.keep.isChecked());
+    assertTrue(m.car.screen.getKeepScreenOn());
+    render(m.car.screen, "car-keep-screen");
+    assertTrue(m.car.keep.getHeight() >= m.dp(48));
+    ctl.pause().stop();
+    assertFalse(m.car.screen.getKeepScreenOn());
+    ctl.restart().resume().visible();
+    assertTrue(m.car.screen.getKeepScreenOn());
+    m.car.keep.performClick();
+    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(prefs.getBoolean("carKeepScreen", true));
+    ctl.recreate();
+    m = ctl.get();
+    if (!m.car.shown) m.carButton.performClick();
+    assertFalse(m.car.keep.isChecked());
+    assertFalse(m.car.screen.getKeepScreenOn());
+    m.car.keep.performClick();
+    assertTrue(m.car.screen.getKeepScreenOn());
+    m.car.exit.performClick();
+    assertFalse(m.car.screen.getKeepScreenOn());
+    o.current = "demo:car";
+    o.titles.put(o.current, "Demo");
+    m.refreshList();
+    m.title.performClick();
+    idle();
+    m.car.enter();
+    assertTrue(m.car.screen.getKeepScreenOn());
+    m.car.leave();
+    assertFalse(m.car.screen.getKeepScreenOn());
+  }
+
+  @Test
+  public void mediaButtonRequiresExplicitPlayAndCar() {
+    Main m = launch();
+    o.current = "demo:track";
+    o.titles.put(o.current, "Example");
+    var ctl = Robolectric.buildService(Audio.class).create();
+    Audio a = ctl.get();
+    try {
+      Intent i =
+          new Intent(Intent.ACTION_MEDIA_BUTTON)
+              .putExtra(
+                  Intent.EXTRA_KEY_EVENT,
+                  new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY));
+      assertTrue(CarMediaButton.playRequest(i));
+      assertFalse(CarMediaButton.eligible());
+      a.rememberCarPosition(5500);
+      assertTrue(CarMediaButton.eligible());
+      new CarMediaButton().onReceive(m, i);
+      assertNull(Shadows.shadowOf(m).getNextStartedService());
+      Shadows.shadowOf(m.getApplication())
+          .grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT);
+      android.media.AudioDeviceInfo output =
+          AudioDeviceInfoBuilder.newBuilder()
+              .setType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+              .build();
+      Object port = org.robolectric.util.ReflectionHelpers.getField(output, "mPort");
+      org.robolectric.util.ReflectionHelpers.setField(port, "mAddress", "02:00:00:00:00:01");
+      Shadows.shadowOf(m.getSystemService(android.media.AudioManager.class))
+          .setOutputDevices(java.util.Collections.singletonList(output));
+      prefs.edit().putString(CarLink.KEY, "02:00:00:00:00:02").apply();
+      new CarMediaButton().onReceive(m, i);
+      assertNull(Shadows.shadowOf(m).getNextStartedService());
+      prefs.edit().putString(CarLink.KEY, output.getAddress()).apply();
+      new CarMediaButton().onReceive(m, i);
+      assertEquals("carResume", Shadows.shadowOf(m).getNextStartedService().getAction());
+      assertFalse(
+          CarMediaButton.playRequest(new Intent(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)));
+      assertFalse(
+          CarMediaButton.playRequest(
+              i.putExtra(
+                  Intent.EXTRA_KEY_EVENT,
+                  new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))));
+      assertFalse(
+          CarMediaButton.playRequest(
+              i.putExtra(
+                  Intent.EXTRA_KEY_EVENT,
+                  new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))));
+      assertTrue(
+          CarMediaButton.playRequest(
+              i.putExtra(
+                  Intent.EXTRA_KEY_EVENT,
+                  new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))));
+      a.onTaskRemoved(new Intent());
+      assertFalse(CarMediaButton.eligible());
+    } finally {
+      ctl.destroy();
+    }
+  }
+
   ImageButton downloadRow(Main m) {
     ViewGroup row = (ViewGroup) m.adapter.getView(m.visible.indexOf(trackId), null, m.list);
     return (ImageButton) row.getChildAt(5);
@@ -720,23 +820,28 @@ public class MobileTest {
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
+      assertTrue(m.car.screen.getKeepScreenOn());
       m.car.exit.performClick();
       CarLink.observer.receiver.onReceive(m, event);
       assertFalse(m.car.shown);
+      assertFalse(m.car.screen.getKeepScreenOn());
       connected.remove(car);
       CarLink.observer.receiver.onReceive(m, event);
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
+      assertTrue(m.car.screen.getKeepScreenOn());
       connected.remove(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertFalse(m.car.shown);
+      assertFalse(m.car.screen.getKeepScreenOn());
       m.carButton.performClick();
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       connected.clear();
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
+      assertTrue(m.car.screen.getKeepScreenOn());
       assertNull(Shadows.shadowOf(m).getNextStartedService());
       m.car.exit.performClick();
       connected.add(car);

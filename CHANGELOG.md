@@ -4,6 +4,18 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.1-beta.1 · Android
+
+### Türkçe
+Araç modundaki **Ekranı açık tut** anahtarı varsayılan olarak açık. Tercihin hatırlanır. Araç modundan çıkınca veya uygulama arka plana geçince normal zaman aşımı geri gelir. Güç tuşuyla kilitleyebilirsin.
+
+Android oynat komutunu Drive Player’a yönlendirirse, seçilen araç Bluetooth ses çıkışı bağlıyken kapanmış oturum son parçaya dönebilir. Sadece bağlantı kurmak müziği başlatmaz. Hangi uygulamanın komutu alacağını Android ve araç sistemi belirler. Gerçek teyple test gerekiyor.
+
+### English
+**Keep screen on** is enabled by default in car mode and remembers your choice. Normal timeout returns when you leave car mode or switch apps. The power button still locks the phone.
+
+If Android routes a play command to Drive Player while the selected car Bluetooth audio output is connected, an inactive session can resume the last track. Connecting alone does not start playback. Android and the head unit determine which app receives the command. Hardware testing is still needed.
+
 ## 1.2.0 · Android
 
 ### Türkçe

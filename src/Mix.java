@@ -146,6 +146,7 @@ final class Mix implements Runnable {
     a.player = p;
     old.release();
     a.listen(p);
+    a.rememberCarPosition(0);
     save(false);
     a.update();
     return true;

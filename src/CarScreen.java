@@ -15,6 +15,14 @@ final class CarScreen {
   ImageButton play, previous, next;
   ImageButton shuffle, repeat;
   boolean shown;
+  Switch keep;
+
+  // The car view moves between the activity and full-player dialog. Let Android
+  // apply FLAG_KEEP_SCREEN_ON only to the window currently hosting this view.
+  void applyScreenPolicy() {
+    if (screen != null) screen.setKeepScreenOn(shown && m.foreground && keep.isChecked());
+  }
+
   private Playing returning;
   Playing.Cover cover;
   TextView folder;
@@ -238,6 +246,7 @@ final class CarScreen {
       m.transition.cancel();
       displayed = "";
       shown = active;
+      applyScreenPolicy();
       if (music != null) music.dismiss();
       if (active && m.options != null && m.options.dialog.isShowing()) m.options.dialog.dismiss();
       if (!active && cover != null) ((Dial) cover).cancelScrub();
@@ -510,6 +519,22 @@ final class CarScreen {
     next.setContentDescription(t("Sonraki", "Next"));
     LinearLayout modes = row(shortScreen ? 52 : 68);
     shuffle = modeButton(modes, () -> m.shuffle.performClick());
+    keep = new Switch(m);
+    keep.setText(t("Ekranı açık tut", "Keep screen on"));
+    keep.setTextColor(Color.WHITE);
+    keep.setTextSize(14);
+    keep.setMaxLines(2);
+    keep.setGravity(Gravity.CENTER_VERTICAL);
+    keep.setSwitchPadding(m.dp(6));
+    keep.setPadding(m.dp(10), 0, m.dp(10), 0);
+    keep.setBackground(m.round(m.panel));
+    keep.setChecked(prefs.getBoolean("carKeepScreen", true));
+    keep.setOnCheckedChangeListener(
+        (v, on) -> {
+          prefs.edit().putBoolean("carKeepScreen", on).apply();
+          applyScreenPolicy();
+        });
+    modes.addView(keep, new LinearLayout.LayoutParams(0, -1, 2.5f));
     repeat = modeButton(modes, () -> m.repeat.performClick());
     m.host.addView(screen, -1, -1);
   }

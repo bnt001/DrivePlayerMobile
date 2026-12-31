@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.bnt001.driveplayermobile'
         minSdk 29
         targetSdk 35
-        versionCode 26
-        versionName '1.2.0'
+        versionCode 27
+        versionName '1.2.1-beta.1'
     }
     buildTypes {
         release {
