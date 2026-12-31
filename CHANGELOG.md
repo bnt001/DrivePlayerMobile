@@ -4,6 +4,14 @@
 
 <!-- Her sürüm için yeni bir bölüm ekle. Add a dated section for each release. -->
 
+## 1.2.1-beta.3 · Android
+
+### Türkçe
+Araç modunda TV simgesine dokunduğunda simge ve ekranı açık tutma ayarı aynı anda güncellenir. Uygulamadan çıkıp geri dönmene gerek kalmaz. Beyaz ekran ve ışınlar açık, boş çerçeve kapalı anlamına gelir. Önceki tercihin korunur.
+
+### English
+Tapping the TV icon in car mode now updates the icon and screen timeout setting together without leaving the app. A white screen with rays means on. An empty outline means off. Your saved choice is preserved.
+
 ## 1.2.1-beta.2 · Android
 
 ### Türkçe

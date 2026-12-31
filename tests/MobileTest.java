@@ -25,6 +25,44 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = Library.class, qualifiers = "w390dp-h844dp-xhdpi")
 public class MobileTest {
+  private static boolean awake(Window window) {
+    return (window.getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  public void liveScreenButton() {
+    Main m = launch();
+    m.carButton.performClick();
+    settle();
+    CheckBox button = m.car.keep;
+    for (boolean on : new boolean[] {false, true, false}) {
+      Shadows.shadowOf(button).clearWasInvalidated();
+      button.performClick();
+      assertSame(button, m.car.keep);
+      assertEquals(on, button.isChecked());
+      assertEquals(on, button.createAccessibilityNodeInfo().isChecked());
+      assertEquals(on, prefs.getBoolean("carKeepScreen", !on));
+      assertTrue(
+          "TV redraw requested before another frame", Shadows.shadowOf(button).wasInvalidated());
+      assertEquals(on, awake(m.getWindow()));
+      Bitmap bitmap =
+          Bitmap.createBitmap(button.getWidth(), button.getHeight(), Bitmap.Config.ARGB_8888);
+      button.draw(new Canvas(bitmap));
+      assertEquals(
+          on ? Color.WHITE : m.panel,
+          bitmap.getPixel(button.getWidth() / 2, button.getHeight() / 2));
+      assertEquals(
+          on ? Color.WHITE : m.panel,
+          bitmap.getPixel(button.getWidth() / 2, button.getHeight() / 2 - m.dp(11)));
+    }
+    m.car.exit.performClick();
+    m.carButton.performClick();
+    assertFalse(m.car.keep.isChecked());
+    assertFalse(awake(m.getWindow()));
+    m.car.exit.performClick();
+  }
+
   @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   @Config(qualifiers = "w320dp-h640dp-xhdpi")
@@ -44,7 +82,7 @@ public class MobileTest {
         if (b.isChecked() != on) b.performClick();
         render(m.car.screen, "screen-" + (dark ? "oled" : "light") + (on ? "-on" : "-off"));
         assertTrue(b.getWidth() >= m.dp(48) && b.getHeight() >= m.dp(48));
-        assertEquals(on, m.car.screen.getKeepScreenOn());
+        assertEquals(on, awake(m.getWindow()));
         Bitmap bitmap = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
         b.draw(new Canvas(bitmap));
         assertEquals(
@@ -66,34 +104,41 @@ public class MobileTest {
     idle();
     settle();
     assertTrue(m.car.keep.isChecked());
-    assertTrue(m.car.screen.getKeepScreenOn());
+    assertTrue(awake(m.getWindow()));
     render(m.car.screen, "car-keep-screen");
     assertTrue(m.car.keep.getHeight() >= m.dp(48));
     ctl.pause().stop();
-    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(awake(m.getWindow()));
     ctl.restart().resume().visible();
-    assertTrue(m.car.screen.getKeepScreenOn());
+    assertTrue(awake(m.getWindow()));
     m.car.keep.performClick();
-    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(awake(m.getWindow()));
     assertFalse(prefs.getBoolean("carKeepScreen", true));
     ctl.recreate();
     m = ctl.get();
     if (!m.car.shown) m.carButton.performClick();
     assertFalse(m.car.keep.isChecked());
-    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(awake(m.getWindow()));
     m.car.keep.performClick();
-    assertTrue(m.car.screen.getKeepScreenOn());
+    assertTrue(awake(m.getWindow()));
     m.car.exit.performClick();
-    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(awake(m.getWindow()));
     o.current = "demo:car";
     o.titles.put(o.current, "Demo");
     m.refreshList();
     m.title.performClick();
     idle();
     m.car.enter();
-    assertTrue(m.car.screen.getKeepScreenOn());
+    Window dialogWindow = m.playing.dialog.getWindow();
+    assertTrue(awake(dialogWindow));
+    assertFalse(awake(m.getWindow()));
+    m.car.keep.performClick();
+    assertFalse(awake(dialogWindow));
+    m.car.keep.performClick();
+    assertTrue(awake(dialogWindow));
     m.car.leave();
-    assertFalse(m.car.screen.getKeepScreenOn());
+    assertFalse(awake(dialogWindow));
+    assertFalse(awake(m.getWindow()));
   }
 
   @Test
@@ -851,28 +896,28 @@ public class MobileTest {
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
-      assertTrue(m.car.screen.getKeepScreenOn());
+      assertTrue(awake(m.getWindow()));
       m.car.exit.performClick();
       CarLink.observer.receiver.onReceive(m, event);
       assertFalse(m.car.shown);
-      assertFalse(m.car.screen.getKeepScreenOn());
+      assertFalse(awake(m.getWindow()));
       connected.remove(car);
       CarLink.observer.receiver.onReceive(m, event);
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
-      assertTrue(m.car.screen.getKeepScreenOn());
+      assertTrue(awake(m.getWindow()));
       connected.remove(car);
       CarLink.observer.receiver.onReceive(m, event);
       assertFalse(m.car.shown);
-      assertFalse(m.car.screen.getKeepScreenOn());
+      assertFalse(awake(m.getWindow()));
       m.carButton.performClick();
       connected.add(car);
       CarLink.observer.receiver.onReceive(m, event);
       connected.clear();
       CarLink.observer.receiver.onReceive(m, event);
       assertTrue(m.car.shown);
-      assertTrue(m.car.screen.getKeepScreenOn());
+      assertTrue(awake(m.getWindow()));
       assertNull(Shadows.shadowOf(m).getNextStartedService());
       m.car.exit.performClick();
       connected.add(car);

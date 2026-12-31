@@ -59,10 +59,13 @@ final class CarScreen {
     }
   }
 
-  // The car view moves between the activity and full-player dialog. Let Android
-  // apply FLAG_KEEP_SCREEN_ON only to the window currently hosting this view.
+  // Apply to the actual host, including when the car view replaces the full player.
   void applyScreenPolicy() {
-    if (screen != null) screen.setKeepScreenOn(shown && m.foreground && keep.isChecked());
+    if (screen == null) return;
+    Window host = returning == null ? m.getWindow() : returning.dialog.getWindow();
+    int flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+    boolean awake = shown && m.foreground && keep.isChecked();
+    host.setFlags(awake ? flag : 0, flag);
   }
 
   private Playing returning;
@@ -565,6 +568,8 @@ final class CarScreen {
     keep.setChecked(prefs.getBoolean("carKeepScreen", true));
     keep.setOnCheckedChangeListener(
         (v, on) -> {
+          // There is no stateful button drawable to invalidate our custom canvas.
+          v.invalidate();
           prefs.edit().putBoolean("carKeepScreen", on).apply();
           applyScreenPolicy();
         });
